@@ -3,9 +3,8 @@ import { jwtDecode } from 'jwt-decode';
 import React, { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { authApi } from '../api/authApi';
-import { setInMemoryAccessToken, setLogoutInProgress, setRefreshTokenCallback } from '../api/client';
+import { cancelPendingApiRequests, setInMemoryAccessToken, setLogoutInProgress, setRefreshTokenCallback } from '../api/client';
 import { handleApiError as categorizeError } from '../api/errorHandler';
-import { subscriptionApi } from '../api/subscriptionApi';
 import { logger } from '../lib/logger';
 import { AuthResponse, AuthState, LoginCredentials, RegisterCredentials, User } from '../types/auth';
 
@@ -287,6 +286,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const login = async (credentials: LoginCredentials): Promise<AuthResponse> => {
     try {
+      // Allow the login request after a previous manual logout.
+      sessionStorage.removeItem('__flatledger_manual_logout');
       logger.log(`[AuthProvider.login] Starting login for user: ${credentials.usernameOrEmail}`);
       const { auth } = await authApi.login(credentials);
 
@@ -299,6 +300,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       // Set skipInitialFetch to true since we just got fresh user data
       skipInitialFetch.current = true;
+      sessionStorage.removeItem('__flatledger_manual_logout');
 
       // Decode JWT and set auth state with full auth response data
       setAuthState(auth.accessToken, auth);
@@ -328,17 +330,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setAuthState(auth.accessToken, auth);
       logger.log(`[AuthProvider.register] Registration successful with user data`);
 
-      // Automatically create trial subscription for new users
-      try {
-        const trialResult = await subscriptionApi.createTrial();
-        if (trialResult) {
-          logger.log(`[AuthProvider.register] Trial subscription created`);
-        }
-      } catch (error) {
-        // Don't fail registration if trial creation fails
-        logger.warn(`[AuthProvider.register] Trial creation failed`, error);
-      }
-
       // Return auth response for caller to check if tokens are present
       return auth;
     } catch (error) {
@@ -353,12 +344,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     logger.log(`[AuthProvider.logout] Starting logout`);
 
     const isSessionExpired = reason === 'session_expired';
-    const currentPath = window.location.pathname;
-    const isAlreadyOnLogin = currentPath === '/login' || currentPath.startsWith('/login/');
-    const target = isSessionExpired ? '/login?reason=session_expired' : '/login';
+    const target = isSessionExpired ? '/login?reason=session_expired' : '/';
+    const tokenToRevoke = state.accessToken;
 
     if (!isSessionExpired) {
       sessionStorage.setItem('__flatledger_manual_logout', '1');
+      cancelPendingApiRequests();
     } else {
       sessionStorage.removeItem('__flatledger_manual_logout');
     }
@@ -367,12 +358,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     // Navigate FIRST — before clearing auth state. This keeps the app on a public
     // route and sends the user to the login page instead of the landing page.
-    if (!isAlreadyOnLogin) {
-      navigate(target, { replace: true });
-      logger.log(`[AuthProvider.logout] Redirected to ${target}`);
-    } else {
-      logger.log(`[AuthProvider.logout] Already on login screen; skipping redirect`);
-    }
+    navigate(target, { replace: true });
+    logger.log(`[AuthProvider.logout] Redirected to ${target}`);
 
     // Clear in-memory access token and React state (no further navigation — already handled above)
     setAuthState(null, undefined, false);
@@ -383,7 +370,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     try {
       // Notify server to revoke the refreshToken httpOnly cookie
-      await authApi.logout();
+      await authApi.logout(tokenToRevoke);
       logger.log(`[AuthProvider.logout] Server logout successful`);
       if (!isSessionExpired) {
         window.dispatchEvent(new CustomEvent('flatledger:logout-success'));
@@ -413,6 +400,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
    * Prevents infinite refresh attempts
    */
   const refreshAccessToken = useCallback(async (): Promise<string | null> => {
+    // A 401 handler may arrive after manual logout; never restore that session.
+    if (sessionStorage.getItem('__flatledger_manual_logout') === '1') return null;
     // Check for max refresh attempts
     if (refreshAttempts.current >= MAX_REFRESH_ATTEMPTS) {
       logger.error(`[AuthProvider.refreshAccessToken] Max refresh attempts (${MAX_REFRESH_ATTEMPTS}) exceeded`);
@@ -428,6 +417,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       // POST /auth/refresh — no body, refreshToken sent automatically via httpOnly cookie
       const authResponse = await authApi.refresh();
+
+      if (sessionStorage.getItem('__flatledger_manual_logout') === '1') return null;
 
       // Update in-memory state with new access token + rotate refresh token
       setAuthState(authResponse.accessToken, authResponse);
@@ -457,6 +448,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       // Skip on public routes — no session cookie exists yet, refresh will always 401
       const currentPath = window.location.pathname;
+      if (sessionStorage.getItem('__flatledger_manual_logout') === '1') {
+        clearAllAuthData();
+        setState({ user: null, accessToken: null, isAuthenticated: false, isLoading: false });
+        return;
+      }
       const isPublicRoute = PUBLIC_ROUTES.some(route =>
         route === currentPath || currentPath.startsWith(route + '/')
       );

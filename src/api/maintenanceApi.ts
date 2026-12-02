@@ -17,10 +17,12 @@ export interface PaymentModeDto {
  */
 export interface MaintenancePaymentDto {
   publicId: string; // UUID - primary identifier
+  receiptId?: string;
   societyPublicId?: string; // UUID - society identifier
   flatPublicId: string; // UUID - flat identifier
   flatNumber: string; // Flat number for display
   amount: number;
+  cashReceived?: number;
   paymentDate: string; // ISO 8601 DateTime format
   paymentModeName: string; // Payment mode display name
   paymentModeCode?: string; // Payment mode code (used for edit form)
@@ -32,6 +34,9 @@ export interface MaintenancePaymentDto {
   recordedByName?: string; // Recorded by user name
   createdAt: string;
   updatedAt?: string;
+  reversedAt?: string | null;
+  reversedBy?: number | null;
+  reversalReason?: string | null;
   // Allocation info (returned inline with list)
   totalPaid?: number;
   allocations?: { billPublicId: string; allocatedAmount: number; period?: string | null }[];
@@ -40,6 +45,7 @@ export interface MaintenancePaymentDto {
   billStatus?: string | null;
   /** Flat's total outstanding immediately after this payment was applied (null for records created before this field was added) */
   outstandingAfterPayment?: number | null;
+  isReversed?: boolean;
 }
 
 /**
@@ -55,6 +61,9 @@ export interface CreateMaintenancePaymentDto {
   referenceNumber?: string;
   receiptUrl?: string;  // URL to receipt/proof
   notes?: string;
+  allocations?: { billPublicId: string; amount: number }[];
+  openingBalanceAllocations?: { adjustmentPublicId: string; amount: number }[];
+  advanceAmount?: number;
   category?: string; // optional category for one-time incomes (e.g., 'lift_usage_charges')
 }
 
@@ -65,6 +74,8 @@ export interface PaymentAllocationDto {
 }
 
 export interface CreateMaintenancePaymentResponse {
+  receiptId?: string;
+  cashReceived?: number;
   totalPaid: number;
   allocations: PaymentAllocationDto[];
   remainingAdvance: number;

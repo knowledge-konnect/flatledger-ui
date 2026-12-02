@@ -96,6 +96,12 @@ export interface FlatLedgerBillDto {
   status?: string;
 }
 
+export interface FlatLedgerOpeningBalanceDto {
+  adjustmentPublicId: string;
+  description?: string | null;
+  remainingAmount: number;
+}
+
 /**
  * Complete ledger for a flat
  * GET /flats/{publicId}/ledger
@@ -105,6 +111,7 @@ export interface FlatLedgerDto {
   flatNo?: string;
   ownerName?: string;
   bills: FlatLedgerBillDto[];
+  openingBalances: FlatLedgerOpeningBalanceDto[];
   totalOutstanding: number;
   totalAdvance: number;
 }

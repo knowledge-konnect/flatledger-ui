@@ -13,6 +13,8 @@ export interface DashboardSnapshot {
   total_flats: number;
   total_billed: number;
   total_collected: number;
+  cash_received?: number;
+  other_income?: number;
   collection_rate: number;
   bill_outstanding: number;
   period_bill_outstanding?: number;
@@ -38,6 +40,7 @@ export interface TrendMeta {
 export interface TrendItem {
   label: string;
   income: number;
+  other_income?: number;
   expense: number;
 }
 
@@ -50,6 +53,7 @@ export interface ExpenseBreakdownItem {
 export interface TopDefaulter {
   flat_no: string;
   outstanding: number;
+  oldest_due_period?: string | null;
 }
 
 export interface RecentActivityItem {

@@ -4,8 +4,6 @@ import { useFlats } from './useFlats';
 import { useMaintenanceConfig } from './useSocieties';
 import { useAuth } from '../contexts/AuthProvider';
 
-export const OB_SKIPPED_KEY = 'ob_skipped';
-
 export interface SetupStep {
   id: string;
   label: string;
@@ -56,12 +54,7 @@ export function useSetupProgress(): SetupProgress {
     const obApplied = obStatus?.isApplied || false;
     const maintenanceConfigured = (maintenanceConfig?.defaultMonthlyCharge ?? 0) > 0;
 
-    let obSkipped = false;
-    try {
-      obSkipped = !obApplied && localStorage.getItem(OB_SKIPPED_KEY) === 'true';
-    } catch {
-      // ignore — localStorage unavailable (SSR / private browsing edge case)
-    }
+    const obSkipped = !obApplied && Boolean(obStatus?.isConfirmedNone);
 
     const steps: SetupStep[] = [
       {
@@ -91,19 +84,15 @@ export function useSetupProgress(): SetupProgress {
         description: obApplied
           ? 'Applied successfully'
           : obSkipped
-          ? 'Skipped — no prior dues'
-          : 'Optional — skip if no prior dues',
+          ? 'Confirmed — no prior balances'
+          : 'Enter prior society and flat balances, or confirm there are none',
       },
     ];
 
     const completedCount = steps.filter((s) => s.completed).length;
     const progressPercentage = Math.round((completedCount / steps.length) * 100);
     const nextIncompleteStep = steps.find((s) => !s.completed) || null;
-
-    // Setup is complete when the three required steps are done.
-    // Opening balance (step 4) is optional — it does not block completion.
-    const requiredSteps = steps.filter((s) => s.id !== 'opening-balance');
-    const requiredComplete = requiredSteps.every((s) => s.completed);
+    const requiredComplete = steps.every((s) => s.completed);
     const obPending = !obApplied && !obSkipped;
 
     return {

@@ -90,10 +90,10 @@ export default function Sidebar({ mobileOpen, setMobileOpen }: { mobileOpen?: bo
         className={cn(
           'fixed top-0 left-0 bottom-0 w-64 z-50 transform transition-all duration-200',
           'bg-emerald-950 border-r border-emerald-900/60',
-          'lg:translate-x-0',
           isMobileOpen ? 'translate-x-0' : '-translate-x-full'
         )}
         aria-hidden={!isMobileOpen}
+        inert={!isMobileOpen}
         data-testid="sidebar-menu"
       >
         <div className="h-full flex flex-col">
@@ -146,6 +146,8 @@ export default function Sidebar({ mobileOpen, setMobileOpen }: { mobileOpen?: bo
                           <div key="Reports">
                             <button
                               onClick={() => setReportsOpen(v => !v)}
+                              aria-expanded={reportsOpen}
+                              aria-controls="reports-submenu"
                               className={cn(
                                 'w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-150',
                                 isParentActive
@@ -165,7 +167,7 @@ export default function Sidebar({ mobileOpen, setMobileOpen }: { mobileOpen?: bo
                                 reportsOpen ? 'rotate-180' : ''
                               )} />
                             </button>
-                            <div className={cn(
+                            <div id="reports-submenu" aria-hidden={!reportsOpen} className={cn(
                               'overflow-hidden transition-all duration-200 ease-in-out',
                               reportsOpen ? 'max-h-96 opacity-100' : 'max-h-0 opacity-0'
                             )}>
@@ -177,6 +179,7 @@ export default function Sidebar({ mobileOpen, setMobileOpen }: { mobileOpen?: bo
                                       key={child.name}
                                       to={child.href}
                                       onClick={() => setIsMobileOpen(false)}
+                                      tabIndex={reportsOpen ? undefined : -1}
                                       className={cn(
                                         'flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all duration-150',
                                         isChildActive
@@ -251,6 +254,7 @@ export default function Sidebar({ mobileOpen, setMobileOpen }: { mobileOpen?: bo
                 }}
                 disabled={isLoggingOut}
                 title="Logout"
+                aria-label="Log out"
                 className="p-1.5 rounded-lg text-emerald-400/50 hover:text-red-400 hover:bg-red-500/10 transition-all duration-150 disabled:opacity-50 flex-shrink-0"
                 data-testid="sidebar-logout-btn"
               >

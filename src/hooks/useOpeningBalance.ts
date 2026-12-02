@@ -17,6 +17,7 @@ export function useOpeningBalanceStatus() {
         if (error?.response?.status === 404) {
           return {
             isApplied: false,
+            isConfirmedNone: false,
             appliedAt: null,
             appliedBy: null,
           };
@@ -68,6 +69,28 @@ export function useSubmitOpeningBalance() {
       queryClient.invalidateQueries({ queryKey: ['opening-balance-status'] });
       queryClient.invalidateQueries({ queryKey: ['opening-balance-summary'] });
       queryClient.invalidateQueries({ queryKey: ['flats'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+    },
+  });
+}
+
+export function useConfirmNoOpeningBalances() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => openingBalanceApi.confirmNoBalances(),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['opening-balance-status'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+    },
+  });
+}
+
+export function useUndoNoOpeningBalancesConfirmation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => openingBalanceApi.undoNoBalancesConfirmation(),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['opening-balance-status'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
     },
   });

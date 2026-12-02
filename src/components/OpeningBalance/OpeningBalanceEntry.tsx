@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthProvider';
 import { useFlats } from '../../hooks/useFlats';
 import { useOpeningBalanceStatus, useSubmitOpeningBalance } from '../../hooks/useOpeningBalance';
+import { useSocietyPeriodBounds } from '../../hooks/useSocietyPeriodBounds';
 import { logger } from '../../lib/logger';
 import { formatCurrency } from '../../lib/utils';
 import { FlatBalance, OpeningBalanceSummary } from '../../types/openingBalance.types';
@@ -18,6 +19,7 @@ import OpeningBalanceSuccess from './OpeningBalanceSuccess';
 export default function OpeningBalanceEntry() {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { minDate } = useSocietyPeriodBounds();
 
   // Check if user is Society Admin
   const isTreasurer = isAdminRole(collectUserRoles(user));
@@ -42,7 +44,7 @@ export default function OpeningBalanceEntry() {
   const [showRestorePrompt, setShowRestorePrompt] = useState(false);
   const [hasDraft, setHasDraft] = useState(false);
   const [draftResolved, setDraftResolved] = useState(false);
-  const draftKey = 'opening_balance_draft';
+  const draftKey = `opening_balance_draft_${user?.societyId ?? 'unknown'}`;
 
   // Check for existing draft on mount
   useEffect(() => {
@@ -287,7 +289,9 @@ export default function OpeningBalanceEntry() {
       }));
 
     const payload = {
-      transactionDate: new Date().toISOString().split('T')[0],
+      // Opening balances belong to the society's financial start date. The
+      // backend still validates this value against onboarding_date.
+      transactionDate: minDate ?? new Date().toISOString().split('T')[0],
       society_opening_amount: parseFloat(societyAmount) || 0,
       items: flatItems,
     };

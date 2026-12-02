@@ -78,6 +78,7 @@ export default function Signup() {
         password: data.password,
         societyName: data.societyName,
         societyAddress: data.societyAddress,
+        planId: planIdFromUrl || undefined,
       });
       showToast(AlertMessages.success.signupSuccess, 'success');
       // New users should go directly to the setup flow to avoid flashing the dashboard
@@ -167,7 +168,7 @@ export default function Signup() {
               </div>
               <p className="text-sm text-slate-500 dark:text-slate-400">
                 {selectedPlan
-                  ? <><span className="text-emerald-600 dark:text-emerald-400 font-medium">{selectedPlan.name} {t('auth.signup.plan')}</span> · {t('auth.signup.free30Days')}</>
+                  ? <><span className="text-emerald-600 dark:text-emerald-400 font-medium">{selectedPlan.name} {t('auth.signup.plan')}</span> · {t('auth.signup.free30Days')} · then ₹{selectedPlan.price.toLocaleString('en-IN')}/{selectedPlan.durationMonths === 12 ? 'year' : 'month'}</>
                   : t('auth.signup.noCard')
                 }
               </p>

@@ -9,6 +9,7 @@ export interface RegisterCredentials {
   password: string;
   societyName: string;
   societyAddress: string;
+  planId?: string;
 }
 
 export interface AuthResponse {

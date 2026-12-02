@@ -1,4 +1,4 @@
-﻿import { zodResolver } from '@hookform/resolvers/zod';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { AlertCircle, ChevronDown, ChevronsUpDown, ChevronUp, Download, Edit, Home, Plus, Search, Trash, Upload, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -16,6 +16,7 @@ import Select from '../components/ui/Select';
 import StatusBadge from '../components/ui/StatusBadge';
 import { useDebounce } from '../hooks/useDebounce';
 import { useFlatStatuses } from '../hooks/useFlats';
+import { useSetupProgress } from '../hooks/useSetupProgress';
 import { useKeyboardShortcut } from '../hooks/useKeyboardShortcut';
 import { useMaintenanceConfig } from '../hooks/useSocieties';
 import { exportCsv as exportCsvLib } from '../lib/exportCsv';
@@ -97,12 +98,14 @@ export default function Flats() {
   const [selectedFlat, setSelectedFlat] = useState<any>(null);
   const [isEditing, setIsEditing] = useState(false);
   const [formError, setFormError] = useState<string | null>(null); // For business rule errors
-  const [showObSuggestion, setShowObSuggestion] = useState(false);
+  const [showPostCreateChoice, setShowPostCreateChoice] = useState(false);
+  const [lastCreatedFlatLabel, setLastCreatedFlatLabel] = useState('Flat');
   const { user } = useAuth();
   const isAdmin = isAdminRole(collectUserRoles(user));
   const navigate = useNavigate();
 
   const { data: apiFlats, isLoading: apiFlatsLoading } = useFlats();
+  const setupProgress = useSetupProgress();
 
   const queryClient = useQueryClient();
   const createFlat = useCreateFlat();
@@ -119,6 +122,9 @@ export default function Flats() {
   // Ensure arrays are always arrays (memoized to prevent infinite re-render loops)
   const safeStatuses = useMemo(() => Array.isArray(statuses) ? statuses : [], [statuses]);
   const safeApiFlats = useMemo(() => Array.isArray(apiFlats) ? apiFlats : [], [apiFlats]);
+  const pendingOpeningBalance = !setupProgress.isLoading
+    && setupProgress.isOpeningBalancePending
+    && safeApiFlats.length > 0;
 
   const normalizeFlatNo = (value: string) => value.trim().toUpperCase();
 
@@ -174,6 +180,7 @@ export default function Flats() {
 
   // helper to open add modal with a clean form
   const openAddModal = () => {
+    setShowPostCreateChoice(false);
     setIsEditing(false);
     setSelectedFlat(null);
     reset({
@@ -236,7 +243,6 @@ export default function Flats() {
         reset(emptyForm);
         showToast('Flat updated successfully', 'success');
       } else {
-        const isFirstFlat = safeApiFlats.length === 0;
         const payload = {
           flatNo: enteredFlatNo,
           ownerName: data.ownerName || undefined,
@@ -254,6 +260,8 @@ export default function Flats() {
         reset(emptyForm);
 
         const flatLabel = created?.flatNo ? `Flat ${created.flatNo}` : 'Flat';
+        setLastCreatedFlatLabel(flatLabel);
+        setShowPostCreateChoice(true);
 
         logger.log('[Flats] createFlat response:', created);
 
@@ -273,10 +281,6 @@ export default function Flats() {
           logger.log('[Flats] Skipping billing generation — no publicId on created object:', created);
         }
         showToast(`${flatLabel} created successfully`, 'success');
-        // After the first flat is added, show a subtle banner suggesting Opening Balance
-        if (isFirstFlat) {
-          setShowObSuggestion(true);
-        }
       }
     } catch (error: any) {
       if (error?.response?.data) {
@@ -375,32 +379,31 @@ export default function Flats() {
     <DashboardLayout title="Flats">
       <div className="min-h-screen bg-slate-50/50 dark:bg-slate-950">
         <div className="space-y-4 sm:space-y-6 relative">
-          {/* Opening Balance suggestion banner — shown once after first flat is created */}
-          {showObSuggestion && (
-            <div className="flex items-start gap-3 rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/30 px-4 py-3">
-              <span className="text-lg leading-none mt-0.5">🎉</span>
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-semibold text-emerald-900 dark:text-emerald-100">First flat added!</p>
-                <p className="text-xs text-emerald-700 dark:text-emerald-300 mt-0.5">
-                  Keep adding your remaining flats. Once done,{' '}
-                  <button
-                    onClick={() => navigate('/setup')}
-                    className="underline font-semibold hover:text-emerald-900 dark:hover:text-emerald-100"
-                  >
-                    go to Setup
-                  </button>{' '}
-                  to set up your Opening Balance.
-                </p>
+          {pendingOpeningBalance && (
+            <div className="flex flex-col gap-3 rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/30 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-start gap-3 min-w-0">
+                <span className="text-lg leading-none mt-0.5" aria-hidden="true">✓</span>
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-emerald-900 dark:text-emerald-100">
+                    {showPostCreateChoice ? `${lastCreatedFlatLabel} added` : 'Continue your setup'}
+                  </p>
+                  <p className="text-xs text-emerald-700 dark:text-emerald-300 mt-0.5">
+                    Add any remaining flats, then record opening balances or confirm there are none. This reminder stays here until that step is complete.
+                  </p>
+                </div>
               </div>
-              <button
-                onClick={() => setShowObSuggestion(false)}
-                className="text-emerald-500 hover:text-emerald-800 dark:hover:text-emerald-200 flex-shrink-0"
-                aria-label="Dismiss"
-              >
-                <X className="w-4 h-4" />
-              </button>
+              <div className="flex flex-col sm:flex-row gap-2 sm:flex-shrink-0">
+                {showPostCreateChoice && (
+                  <Button variant="outline" onClick={openAddModal} className="min-h-11">
+                    Add another flat
+                  </Button>
+                )}
+                <Button onClick={() => navigate('/setup')} className="min-h-11">
+                  {showPostCreateChoice ? 'Done adding flats · Continue setup' : 'Continue setup'}
+                </Button>
+              </div>
             </div>
-          )}{/* Modern Premium Header */}
+          )}
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-2">
             <div>
               <div className="flex items-center gap-3">

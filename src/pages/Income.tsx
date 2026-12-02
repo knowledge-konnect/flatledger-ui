@@ -10,7 +10,7 @@ import Modal, { ModalFooter } from '../components/ui/Modal';
 import PageHeader from '../components/ui/PageHeader';
 import Select from '../components/ui/Select';
 import { useToast } from '../components/ui/Toast';
-import { useCreateMaintenancePayment, useIncomePayments, usePaymentModes } from '../hooks/useBilling';
+import { useCreateMaintenancePayment, useDeleteMaintenancePayment, useIncomePayments, usePaymentModes } from '../hooks/useBilling';
 import { useFlats } from '../hooks/useFlats';
 
 function getFYStartDateString(): string {
@@ -73,6 +73,7 @@ export default function Income() {
     const { data: flats = [] } = useFlats();
     const { data: paymentModes = [] } = usePaymentModes();
     const createPayment = useCreateMaintenancePayment();
+    const deletePayment = useDeleteMaintenancePayment();
     const { showToast } = useToast();
     const [selectedPeriod, setSelectedPeriod] = useState(getCurrentPeriodString());
     const [draftPeriod, setDraftPeriod] = useState(getCurrentPeriodString());
@@ -87,7 +88,10 @@ export default function Income() {
         return [...incomePayments]
             .filter((payment) => {
                 const category = (payment.category ?? 'maintenance').trim().toLowerCase();
-                return category !== 'maintenance' && category.length > 0;
+                return category !== 'maintenance'
+                    && category.length > 0
+                    && !payment.isReversed
+                    && !payment.reversedAt;
             })
             .sort((a, b) => new Date(b.paymentDate).getTime() - new Date(a.paymentDate).getTime());
     }, [incomePayments]);
@@ -203,12 +207,13 @@ export default function Income() {
                                     <th className="px-6 py-3 text-left text-xs font-semibold text-slate-100 dark:text-slate-100 uppercase tracking-wider">Mode</th>
                                     <th className="px-6 py-3 text-left text-xs font-semibold text-slate-100 dark:text-slate-100 uppercase tracking-wider">Reference</th>
                                     <th className="px-6 py-3 text-left text-xs font-semibold text-slate-100 dark:text-slate-100 uppercase tracking-wider">Notes</th>
+                                    <th className="px-6 py-3 text-right text-xs font-semibold text-slate-100 dark:text-slate-100 uppercase tracking-wider">Actions</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                                 {filteredIncomeRows.length === 0 ? (
                                     <tr>
-                                        <td colSpan={7} className="px-6 py-12 text-center text-sm text-slate-500 dark:text-slate-400">
+                                        <td colSpan={8} className="px-6 py-12 text-center text-sm text-slate-500 dark:text-slate-400">
                                             No income found for the selected filters.
                                         </td>
                                     </tr>
@@ -237,6 +242,28 @@ export default function Income() {
                                             </td>
                                             <td className="px-6 py-3 max-w-xs align-middle text-sm text-slate-600 dark:text-slate-300">
                                                 <span className="block truncate">{income.notes || '-'}</span>
+                                            </td>
+                                            <td className="px-6 py-3 text-right align-middle">
+                                                <Button
+                                                    type="button"
+                                                    variant="secondary"
+                                                    className="text-xs"
+                                                    onClick={async () => {
+                                                        const confirmed = window.confirm(
+                                                            `Reverse this ${incomeTypeLabels[(income.category ?? '').toLowerCase()] ?? 'income'} receipt of ${formatCurrency(income.amount)}? This cannot be undone.`
+                                                        );
+                                                        if (!confirmed) return;
+                                                        try {
+                                                            await deletePayment.mutateAsync(income.publicId);
+                                                            showToast('Income receipt reversed', 'success');
+                                                        } catch (error: any) {
+                                                            showToast(error?.message || 'Failed to reverse income receipt', 'error');
+                                                        }
+                                                    }}
+                                                    isLoading={deletePayment.isPending}
+                                                >
+                                                    Reverse
+                                                </Button>
                                             </td>
                                         </tr>
                                     ))

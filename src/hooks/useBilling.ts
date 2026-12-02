@@ -101,6 +101,7 @@ export function useCreateMaintenancePayment() {
     onSuccess: async (data, variables) => {
       // Invalidate all queries that display payment or financial data
       qc.invalidateQueries({ queryKey: ['maintenance-payments'] });
+      qc.invalidateQueries({ queryKey: ['income-payments'] });
       qc.invalidateQueries({ queryKey: ['maintenance-summary'] });
       qc.invalidateQueries({ queryKey: ['flat-ledger', variables.payload.flatPublicId] });
       qc.invalidateQueries({ queryKey: ['flat-financial-summary', variables.payload.flatPublicId] });
@@ -197,11 +198,11 @@ export function useDeleteMaintenancePayment() {
           await createActivityLog({
             userId: user.id,
             userName: user.name,
-            action: 'deleted',
+            action: 'updated',
             entityType: 'payment',
             entityId: publicId,
             societyId: user.societyId,
-            details: `Deleted maintenance payment`,
+            details: `Reversed whole payment receipt`,
           });
         } catch (error) {
           logger.error('[useDeleteMaintenancePayment] Failed to log activity:', error);

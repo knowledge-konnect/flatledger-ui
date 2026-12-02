@@ -1,3 +1,4 @@
+import axios from 'axios';
 import { logger } from '../lib/logger';
 import { ApiResponse } from '../types/api';
 import { AuthResponse, LoginCredentials, RegisterCredentials, User } from '../types/auth';
@@ -106,12 +107,20 @@ export const authApi = {
    * POST /auth/revoke
    * No body — backend reads and clears the refreshToken httpOnly cookie.
    */
-  async logout(): Promise<void> {
+  async logout(accessToken?: string | null): Promise<void> {
     try {
       logger.log(`[authApi.logout] Attempting logout`);
-      await apiClient.post('/auth/revoke');
+      await apiClient.post('/auth/revoke', undefined, {
+        headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : undefined,
+      });
       logger.log(`[authApi.logout] Logout successful`);
     } catch (error) {
+      // A 401 means the access token/session has already expired. Local logout
+      // still succeeds and there is no valid server session left to revoke.
+      if (axios.isAxiosError(error) && error.response?.status === 401) {
+        logger.log(`[authApi.logout] Session already expired; local logout completed`);
+        return;
+      }
       logger.error(`[authApi.logout] Logout endpoint failed`, error);
       throw error;
     }

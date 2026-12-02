@@ -1,14 +1,12 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery } from '@tanstack/react-query';
-import { AlertCircle, Calendar, ChevronDown, ChevronLeft, ChevronRight, ChevronsUpDown, ChevronUp, CreditCard, Edit, Eye, Home, IndianRupee, Lock, Plus, Search, Trash, TrendingUp, Zap } from 'lucide-react';
+import { AlertCircle, Calendar, ChevronDown, ChevronLeft, ChevronRight, ChevronsUpDown, ChevronUp, CreditCard, Edit, Eye, Home, IndianRupee, Lock, Plus, RotateCcw, Search, TrendingUp, Zap } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link } from 'react-router-dom';
 import { z } from 'zod';
 import { flatsApi } from '../api/flatsApi';
-import { CreateMaintenancePaymentResponse } from '../api/maintenanceApi';
 import DashboardLayout from '../components/layout/DashboardLayout';
-import Badge from '../components/ui/Badge';
 import Button from '../components/ui/Button';
 import EmptyState from '../components/ui/EmptyState';
 import Input from '../components/ui/Input';
@@ -23,7 +21,7 @@ import { useAuth } from '../contexts/AuthProvider';
 import { useApiErrorToast } from '../hooks/useApiErrorHandler';
 import { useCreateMaintenancePayment, useDeleteMaintenancePayment, useMaintenancePayments, useMaintenanceSummary, usePaymentModes, useUpdateMaintenancePayment } from '../hooks/useBilling';
 import { useBillingStatus } from '../hooks/useBillingStatus';
-import { useFlatFinancialSummary, useFlats } from '../hooks/useFlats';
+import { useFlatFinancialSummary, useFlatLedger, useFlats } from '../hooks/useFlats';
 import { useMaintenanceConfig } from '../hooks/useSocieties';
 import { useSocietyPeriodBounds } from '../hooks/useSocietyPeriodBounds';
 import { resolvePaymentStatus } from '../lib/paymentStatus';
@@ -38,15 +36,7 @@ const paymentSchema = z.object({
     .refine(val => Number(val) > 0, { message: 'Amount must be greater than \u20b90' }),
   paymentModeId: z.string().min(1, 'Please select a payment mode'),
   paymentDate: z.string()
-    .min(1, 'Payment date is required')
-    .refine(val => {
-      // Backend allows dates within the current financial year (India FY: Apr 1 � Mar 31)
-      const selected = new Date(val);
-      const now = new Date();
-      const fyStartYear = now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1; // getMonth() is 0-indexed; April = 3
-      const fyStart = new Date(fyStartYear, 3, 1); // April 1
-      return selected >= fyStart;
-    }, { message: 'Payment date cannot be before the start of the current financial year (1 Apr)' }),
+    .min(1, 'Payment date is required'),
   notes: z.string().max(500, 'Notes must be 500 characters or less').optional(),
 });
 
@@ -89,14 +79,19 @@ function normalizeBillStatus(status?: string) {
 
 
 /**
- * Accounting lock: payments older than 30 days cannot be edited or deleted.
- * This prevents retroactive changes to settled financial records.
+ * Editing lock: payment details older than 30 days cannot be edited.
+ * Reversal remains available because it is the auditable correction path for
+ * historical receipts and is implemented atomically by the backend.
  */
-function isPaymentLocked(payment: any): boolean {
+function isPaymentEditLocked(payment: any): boolean {
   if (!payment?.paymentDate) return false;
   const cutoff = new Date();
   cutoff.setDate(cutoff.getDate() - 30);
   return new Date(payment.paymentDate) < cutoff;
+}
+
+function isPaymentReversed(payment: any): boolean {
+  return Boolean(payment?.isReversed || payment?.reversedAt);
 }
 
 function MtSortIcon({ field, sortField, sortDir }: { field: 'paymentDate' | 'flatNumber' | 'amount'; sortField: string; sortDir: string }) {
@@ -107,7 +102,7 @@ function MtSortIcon({ field, sortField, sortDir }: { field: 'paymentDate' | 'fla
 }
 
 export default function Maintenance() {
-  const { minMonth, clampMonth } = useSocietyPeriodBounds();
+  const { minDate, minMonth, clampMonth } = useSocietyPeriodBounds();
   const [showAddModal, setShowAddModal] = useState(false);
   const [period, setPeriod] = useState(getCurrentMonth());
   const monthOptions = useMemo(
@@ -148,19 +143,14 @@ export default function Maintenance() {
   const [deleteTarget, setDeleteTarget] = useState<any>(null);
   const [showViewModal, setShowViewModal] = useState(false);
   const [viewTarget, setViewTarget] = useState<any>(null);
-  const [isRefreshingLedger, setIsRefreshingLedger] = useState(false);
   const [localSubmitting, setLocalSubmitting] = useState(false);
   const [flatSearch, setFlatSearch] = useState('');
   const [flatDropdownOpen, setFlatDropdownOpen] = useState(false);
+  const [allocationAmounts, setAllocationAmounts] = useState<Record<string, string>>({});
+  const [openingBalanceAllocationAmounts, setOpeningBalanceAllocationAmounts] = useState<Record<string, string>>({});
+  const [advanceAmount, setAdvanceAmount] = useState('');
   const flatComboboxRef = useRef<HTMLDivElement>(null);
   const flatSearchInputRef = useRef<HTMLInputElement>(null);
-  const [lastAllocationSummary, setLastAllocationSummary] = useState<
-    (CreateMaintenancePaymentResponse & {
-      idempotencyKey: string;
-      clearedPeriods: string[];
-      paymentDate: string;
-    }) | null
-  >(null);
   const { user } = useAuth();
   const isAdmin = isAdminRole(collectUserRoles(user));
   const { showToast } = useToast();
@@ -171,7 +161,7 @@ export default function Maintenance() {
 
   // useForm must be declared before data fetches so watch() values (e.g. paymentDateValue)
   // are available for hooks that depend on them (e.g. duplicate-payment period fetch).
-  const { register, handleSubmit, formState: { errors, isSubmitting }, reset, watch, setValue } = useForm<PaymentFormData>({
+  const { register, handleSubmit, formState: { errors, isSubmitting }, reset, watch, setValue, setError } = useForm<PaymentFormData>({
     resolver: zodResolver(paymentSchema),
     defaultValues: {
       flatPublicId: '',
@@ -248,6 +238,16 @@ export default function Maintenance() {
   // Watch remaining form fields needed for UI logic
   const selectedFlatPublicId = watch('flatPublicId');
   const paymentAmount = watch('amount');
+  const { data: selectedFlatLedger } = useFlatLedger(selectedFlatPublicId || undefined);
+  // The current ledger endpoint returns `entries`; bill-selection support is
+  // rendered only when a compatible `{ bills: [...] }` payload is available.
+  // This prevents older/live API responses from crashing the payment screen.
+  const selectableLedgerBills = Array.isArray((selectedFlatLedger as any)?.bills)
+    ? (selectedFlatLedger as any).bills
+    : [];
+  const selectableOpeningBalances = Array.isArray((selectedFlatLedger as any)?.openingBalances)
+    ? (selectedFlatLedger as any).openingBalances.filter((item: any) => Number(item.remainingAmount) > 0)
+    : [];
   const { data: flatSummary } = useFlatFinancialSummary(
     selectedFlatPublicId || undefined
   );
@@ -255,10 +255,34 @@ export default function Maintenance() {
   const hasZeroOutstanding = flatSummary != null && flatSummary.totalOutstanding === 0;
   // Backend guarantees totalOutstanding is non-negative; no credit state with new model
   const paymentAmountNumber = Number(paymentAmount || 0);
+  const selectedAllocationTotal = Object.values(allocationAmounts)
+    .reduce((sum, value) => sum + (Number(value) || 0), 0);
+  const selectedOpeningBalanceTotal = Object.values(openingBalanceAllocationAmounts)
+    .reduce((sum, value) => sum + (Number(value) || 0), 0);
+  const advanceAmountNumber = Number(advanceAmount || 0);
+  const allocationTotalMatchesReceipt = Math.abs(
+    selectedAllocationTotal + selectedOpeningBalanceTotal + advanceAmountNumber - paymentAmountNumber
+  ) < 0.005;
+  const hasExplicitAllocationData = selectableLedgerBills.length > 0 || selectableOpeningBalances.length > 0;
+
+  useEffect(() => {
+    if (!isEditing) {
+      setAllocationAmounts({});
+      setOpeningBalanceAllocationAmounts({});
+      setAdvanceAmount('');
+    }
+  }, [selectedFlatPublicId, isEditing]);
   // In edit mode the existing payment is already deducted from totalOutstanding,
   // so add it back to get the true "before this payment" balance for the preview.
   const originalPaymentAmount = isEditing && selectedPayment ? (selectedPayment.amount ?? 0) : 0;
   const effectiveOutstanding = outstandingAmount + originalPaymentAmount;
+  const outstandingReduction = hasExplicitAllocationData && !isEditing
+    ? selectedAllocationTotal + selectedOpeningBalanceTotal
+    : paymentAmountNumber;
+  const effectiveOutstandingAfterPayment = Math.max(
+    effectiveOutstanding - outstandingReduction,
+    0
+  );
 
   // Flats that already have at least one payment recorded in the entered period.
   const alreadyPaidFlatIds = useMemo(
@@ -322,7 +346,7 @@ export default function Maintenance() {
       );
 
       // Check if all payments in this group have the backend-supplied outstandingAfterPayment.
-      // If so, use it directly � it is the authoritative snapshot from the time of allocation.
+      // If so, use it directly   it is the authoritative snapshot from the time of allocation.
       const allHaveBackendValue = chronological.every(
         (p) => p.outstandingAfterPayment != null
       );
@@ -378,6 +402,17 @@ export default function Maintenance() {
         return;
       }
 
+      // Keep the client-side rule aligned with the backend: the society
+      // onboarding date, not the Indian financial-year start, is the earliest
+      // valid ledger date.
+      if (minDate && data.paymentDate < minDate) {
+        setError('paymentDate', {
+          type: 'validate',
+          message: `Payment date cannot be before the society onboarding date (${minDate}).`,
+        });
+        return;
+      }
+
       if (isEditing && selectedPayment) {
         // Update payment
         await updatePayment.mutateAsync({
@@ -393,20 +428,20 @@ export default function Maintenance() {
         setShowAddModal(false);
         setIsEditing(false);
         setSelectedPayment(null);
-        setLastAllocationSummary(null);
         setFormError(null);
         reset();
       } else {
+        // Enforce the receipt equation only when the API supplied selectable
+        // bill rows. The current ledger endpoint returns entries instead of
+        // bill IDs, so the backend's existing allocation fallback remains
+        // valid when no explicit allocation UI is available.
+        if (hasExplicitAllocationData && !allocationTotalMatchesReceipt) {
+          setFormError('Cash received must equal bill allocations plus advance.');
+          return;
+        }
         const idempotencyKey = generateIdempotencyKey();
 
-        const previousLedger = await flatsApi.getLedger(data.flatPublicId).catch(() => null);
-        const previouslyPaidPeriods = new Set(
-          (previousLedger?.bills || [])
-            .filter((bill) => normalizeBillStatus(bill.status || bill.statusCode) === 'paid')
-            .map((bill) => bill.period)
-        );
-
-        const allocationResult = await createPayment.mutateAsync({
+        await createPayment.mutateAsync({
           payload: {
             flatPublicId: data.flatPublicId,
             amount: Number(data.amount),
@@ -414,24 +449,22 @@ export default function Maintenance() {
             paymentModeId: data.paymentModeId,
             paymentModeCode: data.paymentModeId,
             notes: data.notes || undefined,
+            // Only send explicit allocation fields when the API supplied
+            // selectable bills. Omitting them preserves the backend's safe
+            // automatic-allocation path for older ledger responses.
+            ...(hasExplicitAllocationData
+              ? {
+                  allocations: Object.entries(allocationAmounts)
+                    .filter(([, value]) => Number(value) > 0)
+                    .map(([billPublicId, value]) => ({ billPublicId, amount: Number(value) })),
+                  openingBalanceAllocations: Object.entries(openingBalanceAllocationAmounts)
+                    .filter(([, value]) => Number(value) > 0)
+                    .map(([adjustmentPublicId, value]) => ({ adjustmentPublicId, amount: Number(value) })),
+                  advanceAmount: advanceAmountNumber,
+                }
+              : {}),
           },
           idempotencyKey,
-        });
-
-        setIsRefreshingLedger(true);
-        const refreshedLedger = await flatsApi.getLedger(data.flatPublicId).catch(() => null);
-        const clearedPeriods = (refreshedLedger?.bills || [])
-          .filter((bill) => {
-            const status = normalizeBillStatus(bill.status || bill.statusCode);
-            return status === 'paid' && !previouslyPaidPeriods.has(bill.period);
-          })
-          .map((bill) => bill.period);
-
-        setLastAllocationSummary({
-          ...allocationResult,
-          idempotencyKey,
-          clearedPeriods,
-          paymentDate: data.paymentDate,
         });
 
         showToast('Payment recorded and allocated successfully', 'success');
@@ -450,6 +483,9 @@ export default function Maintenance() {
             paymentDate: data.paymentDate,
             notes: '',
           });
+          setAllocationAmounts({});
+          setOpeningBalanceAllocationAmounts({});
+          setAdvanceAmount('');
           // clear selection UI state
           setFlatSearch('');
           setFlatDropdownOpen(false);
@@ -481,7 +517,6 @@ export default function Maintenance() {
         showToast(error?.message || 'Failed to save payment. Please try again.', 'error');
       }
     } finally {
-      setIsRefreshingLedger(false);
       setLocalSubmitting(false);
     }
   };
@@ -489,7 +524,6 @@ export default function Maintenance() {
   const openEditModal = (payment: any) => {
     setSelectedPayment(payment);
     setIsEditing(true);
-    setLastAllocationSummary(null);
     // Resolve the mode code: prefer stored code, fall back to lookup by display name
     const resolvedModeCode =
       payment.paymentModeCode ||
@@ -508,22 +542,22 @@ export default function Maintenance() {
   };
 
   const handleDelete = async () => {
-    if (isPaymentLocked(deleteTarget)) {
-      showToast('This payment is older than 30 days and cannot be deleted.', 'error');
+    if (isPaymentReversed(deleteTarget)) {
+      showToast('This receipt has already been reversed.', 'error');
       setShowDeleteModal(false);
       setDeleteTarget(null);
       return;
     }
     try {
       await deletePayment.mutateAsync(deleteTarget.publicId);
-      showToast('Payment deleted successfully', 'success');
+      showToast('Receipt reversed successfully', 'success');
       setShowDeleteModal(false);
       setDeleteTarget(null);
     } catch (error: any) {
       if (error?.response?.data) {
         showErrorToast({
           ok: false,
-          message: error.response.data.message || 'Failed to delete payment',
+          message: error.response.data.message || 'Failed to reverse receipt',
           code: error.response.data.code,
           fieldErrors: error.response.data.errors?.reduce(
             (acc: any, err: any) => {
@@ -535,7 +569,7 @@ export default function Maintenance() {
           traceId: error.response.data.traceId,
         });
       } else {
-        showToast(error?.message || 'Failed to delete payment. Please try again.', 'error');
+          showToast(error?.message || 'Failed to reverse receipt. Please try again.', 'error');
       }
     }
   };
@@ -618,7 +652,7 @@ export default function Maintenance() {
   // Server-side pagination: detect next-page existence by prefetching one page ahead.
   // This avoids false "next" visibility when the current page has exactly PAGE_SIZE rows.
   // NOTE: sort and filter are applied client-side on the current page only. When filters are
-  // active across multiple pages, results may be incomplete � this is a known limitation of
+  // active across multiple pages, results may be incomplete   this is a known limitation of
   // server-side pagination without a total-count endpoint.
   const hasNextPage = periodScopedPayments.length === PAGE_SIZE && periodScopedNextPagePayments.length > 0;
   const pagedPayments = sortedPayments;
@@ -638,7 +672,6 @@ export default function Maintenance() {
                 onClick={() => {
                   setIsEditing(false);
                   setSelectedPayment(null);
-                  setLastAllocationSummary(null);
                   reset({
                     flatPublicId: '',
                     amount: '',
@@ -901,7 +934,6 @@ export default function Maintenance() {
                   onClick: () => {
                     setIsEditing(false);
                     setSelectedPayment(null);
-                    setLastAllocationSummary(null);
                     reset({
                       flatPublicId: '',
                       amount: '',
@@ -987,6 +1019,13 @@ export default function Maintenance() {
                         </td>
                         <td className="px-3 py-1.5 whitespace-nowrap">
                           {(() => {
+                            if (isPaymentReversed(payment)) {
+                              return (
+                                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200">
+                                  Reversed
+                                </span>
+                              );
+                            }
                             // Prefer the authoritative billStatus from the API.
                             // Fall back to the client-computed balance status for advance/OB rows
                             // (no bill linked) or older records that predate the field.
@@ -1040,10 +1079,12 @@ export default function Maintenance() {
                               <Eye className="w-3.5 h-3.5" />
                             </button>
                             {isAdmin && (<>
-                              {(payment.allocations?.length ?? 0) > 0 || isPaymentLocked(payment) ? (
+                              {(payment.allocations?.length ?? 0) > 0 || isPaymentEditLocked(payment) || isPaymentReversed(payment) ? (
                                 <Tooltip
                                   content={
-                                    isPaymentLocked(payment)
+                                    isPaymentReversed(payment)
+                                      ? 'This receipt has already been reversed.'
+                                      : isPaymentEditLocked(payment)
                                       ? 'Payments older than 30 days cannot be edited.'
                                       : 'This payment is linked to a bill. To edit, delete and recreate.'
                                   }
@@ -1067,12 +1108,12 @@ export default function Maintenance() {
                                 </button>
                               )}
                               <button
-                                aria-label="Delete payment"
-                                disabled={isPaymentLocked(payment)}
+                              aria-label="Reverse receipt"
+                                disabled={isPaymentReversed(payment)}
                                 onClick={(e) => {
                                   e.stopPropagation();
-                                  if (isPaymentLocked(payment)) {
-                                    showToast('This payment is older than 30 days and cannot be deleted.', 'error');
+                                  if (isPaymentReversed(payment)) {
+                                    showToast('This receipt has already been reversed.', 'error');
                                     return;
                                   }
                                   setDeleteTarget(payment);
@@ -1080,12 +1121,12 @@ export default function Maintenance() {
                                 }}
                                 className={`inline-flex items-center justify-center w-7 h-7 rounded-lg transition-all duration-200
                                          focus:outline-none focus:ring-2 focus:ring-rose-500/50
-                                         ${isPaymentLocked(payment)
+                                         ${isPaymentReversed(payment)
                                     ? 'bg-slate-100 dark:bg-slate-800 opacity-50 cursor-not-allowed'
                                     : 'bg-rose-50 text-rose-600 hover:bg-rose-100 hover:scale-110 dark:bg-rose-950/50 dark:text-rose-400 dark:hover:bg-rose-900/50'
                                   }`}
                               >
-                                <Trash className="w-3.5 h-3.5" />
+                                <RotateCcw className="w-3.5 h-3.5" />
                               </button>
                             </>)}
                           </div>
@@ -1145,7 +1186,6 @@ export default function Maintenance() {
           isOpen={showAddModal}
           onClose={() => {
             setShowAddModal(false);
-            setLastAllocationSummary(null);
             setFormError(null);
             setFlatSearch('');
             setFlatDropdownOpen(false);
@@ -1166,7 +1206,7 @@ export default function Maintenance() {
               </div>
             )}
 
-            {/* -- No-bills warning banner � only relevant when the entered payment date is in the current (ungenerated) month -- */}
+            {/* -- No-bills warning banner   only relevant when the entered payment date is in the current (ungenerated) month -- */}
             {!isEditing && enteredPeriod === billingStatus?.currentMonth && !billingStatus?.isGenerated && (
               <div className="flex items-start gap-3 mx-6 mt-4 rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 px-4 py-3">
                 <AlertCircle className="w-4 h-4 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5" />
@@ -1204,7 +1244,7 @@ export default function Maintenance() {
               </div>
             )}
 
-            {/* -- Zero-outstanding info � soft warning, does NOT block submit (payment goes as advance) -- */}
+            {/* -- Zero-outstanding info   soft warning, does NOT block submit (payment goes as advance) -- */}
             {!isEditing && !!selectedFlatPublicId && hasZeroOutstanding && (
               <div className="mx-6 mt-4 rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 px-4 py-3">
                 <div className="flex items-start gap-3">
@@ -1316,7 +1356,7 @@ export default function Maintenance() {
                   {errors.flatPublicId && <p className="error-text">{errors.flatPublicId.message}</p>}
                 </div>
 
-                {/* Outstanding balance � always visible when flat selected */}
+                {/* Outstanding balance   always visible when flat selected */}
                 {selectedFlatPublicId && flatSummary ? (
                   <div className="rounded-xl border overflow-hidden">
                     {/* Row: Outstanding Balance + Pay Full */}
@@ -1339,7 +1379,26 @@ export default function Maintenance() {
                         {outstandingAmount > 0 && !isEditing && (
                           <button
                             type="button"
-                            onClick={() => setValue('amount', String(outstandingAmount))}
+                            onClick={() => {
+                              // A full payment must populate the explicit allocation
+                              // rows as well as the receipt amount. Setting only the
+                              // amount leaves the receipt equation unbalanced.
+                              const fullAllocations = selectableLedgerBills
+                                .filter((bill: any) => bill.billPublicId && Number(bill.balanceAmount || 0) > 0)
+                                .reduce((result: Record<string, string>, bill: any) => {
+                                  result[bill.billPublicId] = String(Number(bill.balanceAmount || 0));
+                                  return result;
+                                }, {});
+                              const fullOpeningBalanceAllocations = selectableOpeningBalances
+                                .reduce((result: Record<string, string>, item: any) => {
+                                  result[item.adjustmentPublicId] = String(Number(item.remainingAmount || 0));
+                                  return result;
+                                }, {});
+                              setAllocationAmounts(fullAllocations);
+                              setOpeningBalanceAllocationAmounts(fullOpeningBalanceAllocations);
+                              setAdvanceAmount('0');
+                              setValue('amount', String(outstandingAmount), { shouldValidate: true });
+                            }}
                             className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-orange-600 hover:bg-orange-700 text-white transition-colors"
                           >
                             <Zap className="w-3 h-3" />
@@ -1361,6 +1420,105 @@ export default function Maintenance() {
                   <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/20 h-36 gap-2">
                     <Home className="w-7 h-7 text-slate-300 dark:text-slate-600" />
                     <p className="text-sm text-slate-400 dark:text-slate-500">Select a flat to see outstanding dues</p>
+                  </div>
+                )}
+
+                {!isEditing && selectedFlatPublicId && hasExplicitAllocationData && (
+                  <div className="rounded-xl border border-slate-200 dark:border-slate-700 p-4 space-y-3">
+                    <div>
+                      <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">Allocate receipt</p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">Select bills and opening balances explicitly. Any remaining amount must be recorded as advance.</p>
+                    </div>
+                    <div className="space-y-2 max-h-56 overflow-y-auto">
+                      {selectableOpeningBalances.map((item: any) => {
+                        const key = item.adjustmentPublicId;
+                        const checked = Object.prototype.hasOwnProperty.call(openingBalanceAllocationAmounts, key);
+                        return (
+                          <div key={key} className="flex items-center gap-2 text-sm">
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={(event) => setOpeningBalanceAllocationAmounts((current) => {
+                                const next = { ...current };
+                                if (event.target.checked) {
+                                  const available = Math.max(0, paymentAmountNumber - selectedAllocationTotal - selectedOpeningBalanceTotal);
+                                  const allocation = Math.min(Number(item.remainingAmount), available);
+                                  if (allocation > 0) next[key] = String(allocation);
+                                }
+                                else delete next[key];
+                                return next;
+                              })}
+                            />
+                            <span className="flex-1">Opening balance · due {formatCurrency(item.remainingAmount)}</span>
+                            {checked && (
+                              <input
+                                type="number"
+                                min="0.01"
+                                step="0.01"
+                                className="input w-28"
+                                value={openingBalanceAllocationAmounts[key] || ''}
+                                onChange={(event) => setOpeningBalanceAllocationAmounts((current) => ({
+                                  ...current,
+                                  [key]: event.target.value,
+                                }))}
+                              />
+                            )}
+                          </div>
+                        );
+                      })}
+                      {selectableLedgerBills.filter((b: any) => b.billPublicId && (b.balanceAmount || 0) > 0).map((bill: any) => {
+                        const checked = Object.prototype.hasOwnProperty.call(allocationAmounts, bill.billPublicId || '');
+                        return (
+                          <div key={bill.billPublicId || bill.period} className="flex items-center gap-2 text-sm">
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={(event) => setAllocationAmounts((current) => {
+                                const next = { ...current };
+                                const key = bill.billPublicId || '';
+                                if (event.target.checked) {
+                                  const available = Math.max(0, paymentAmountNumber - selectedAllocationTotal - selectedOpeningBalanceTotal);
+                                  const allocation = Math.min(Number(bill.balanceAmount || 0), available);
+                                  if (allocation > 0) next[key] = String(allocation);
+                                }
+                                else delete next[key];
+                                return next;
+                              })}
+                            />
+                            <span className="flex-1">{bill.period} · due {formatCurrency(bill.balanceAmount || 0)}</span>
+                            {checked && (
+                              <input
+                                type="number"
+                                min="0.01"
+                                step="0.01"
+                                className="input w-28"
+                                value={allocationAmounts[bill.billPublicId || ''] || ''}
+                                onChange={(event) => setAllocationAmounts((current) => ({
+                                  ...current,
+                                  [bill.billPublicId || '']: event.target.value,
+                                }))}
+                              />
+                            )}
+                          </div>
+                        );
+                      })}
+                      {selectableLedgerBills.every((b: any) => (b.balanceAmount || 0) <= 0) && selectableOpeningBalances.length === 0 && (
+                        <p className="text-xs text-amber-700 dark:text-amber-300">No outstanding bills. Record the receipt as advance.</p>
+                      )}
+                    </div>
+                    <Input
+                      label="Advance amount"
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={advanceAmount}
+                      onChange={(event) => setAdvanceAmount(event.target.value)}
+                    />
+                    {paymentAmountNumber > 0 && (
+                      <p className={`text-xs font-medium ${allocationTotalMatchesReceipt ? 'text-emerald-600' : 'text-red-600'}`}>
+                        Bills {formatCurrency(selectedAllocationTotal)} + opening balance {formatCurrency(selectedOpeningBalanceTotal)} + advance {formatCurrency(advanceAmountNumber)} of {formatCurrency(paymentAmountNumber)}
+                      </p>
+                    )}
                   </div>
                 )}
               </div>
@@ -1385,26 +1543,30 @@ export default function Maintenance() {
                   />
                   {/* Live remaining balance preview */}
                   {paymentAmountNumber > 0 && selectedFlatPublicId && flatSummary && (
-                    <div className={`flex items-center justify-between text-xs px-3 py-2 rounded-lg ${effectiveOutstanding === 0
+                    <div className={`flex items-center justify-between text-xs px-3 py-2 rounded-lg ${hasExplicitAllocationData && !isEditing && !allocationTotalMatchesReceipt
+                      ? 'bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800'
+                      : effectiveOutstandingAfterPayment === 0
                       ? 'bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800'
-                      : paymentAmountNumber >= effectiveOutstanding
+                      : effectiveOutstandingAfterPayment < effectiveOutstanding
                         ? 'bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800'
                         : 'bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700'
                       }`}>
                       <span className="text-slate-500 dark:text-slate-400">
-                        {effectiveOutstanding === 0 ? 'Will be recorded as:' : 'Balance after payment:'}
+                        Balance after payment:
                       </span>
-                      <span className={`font-bold ${effectiveOutstanding === 0
+                      <span className={`font-bold ${hasExplicitAllocationData && !isEditing && !allocationTotalMatchesReceipt
+                        ? 'text-red-600'
+                        : effectiveOutstandingAfterPayment === 0
                         ? 'text-blue-600 dark:text-blue-400'
-                        : paymentAmountNumber >= effectiveOutstanding
+                        : effectiveOutstandingAfterPayment < effectiveOutstanding
                           ? 'text-emerald-600 dark:text-emerald-400'
                           : 'text-orange-600 dark:text-orange-400'
                         }`}>
-                        {effectiveOutstanding === 0
-                          ? `Advance +${formatCurrency(paymentAmountNumber)}`
-                          : paymentAmountNumber >= effectiveOutstanding
+                        {hasExplicitAllocationData && !isEditing && !allocationTotalMatchesReceipt
+                          ? 'Allocations must equal cash received'
+                          : effectiveOutstandingAfterPayment === 0
                             ? '\u2713 Fully cleared'
-                            : formatCurrency(effectiveOutstanding - paymentAmountNumber)}
+                            : formatCurrency(effectiveOutstandingAfterPayment)}
                       </span>
                     </div>
                   )}
@@ -1416,7 +1578,7 @@ export default function Maintenance() {
                     <Input
                       label="Payment Date"
                       type="date"
-                      min={getFYStartDateString()}
+                      min={minDate ?? getFYStartDateString()}
                       max={getTodayDateString()}
                       error={errors.paymentDate?.message}
                       {...register('paymentDate')}
@@ -1453,68 +1615,6 @@ export default function Maintenance() {
               </div>
             </div>{/* end two-column grid */}
 
-            {/* -- Allocation Summary (post-submit) ---------------------------- */}
-            {lastAllocationSummary && !isEditing && (
-              <div className="mx-6 mt-4 rounded-xl border border-emerald-200 dark:border-emerald-900 bg-emerald-50/70 dark:bg-emerald-950/20 p-4 space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h4 className="text-sm font-semibold text-emerald-900 dark:text-emerald-100">Allocation Summary</h4>
-                  <Badge variant="success">Paid {formatCurrency(lastAllocationSummary.totalPaid)}</Badge>
-                </div>
-                <div className="grid grid-cols-2 gap-3 text-sm">
-                  <div className="p-3 rounded-lg bg-white/80 dark:bg-slate-900/40 border border-emerald-100 dark:border-emerald-900/40">
-                    <p className="text-slate-600 dark:text-slate-400">Allocations</p>
-                    <p className="text-lg font-semibold text-slate-900 dark:text-slate-100">{lastAllocationSummary.allocations.length}</p>
-                  </div>
-                  <div className="p-3 rounded-lg bg-white/80 dark:bg-slate-900/40 border border-emerald-100 dark:border-emerald-900/40">
-                    <p className="text-slate-600 dark:text-slate-400">Advance Balance</p>
-                    <p className="text-lg font-semibold text-slate-900 dark:text-slate-100">{formatCurrency(lastAllocationSummary.remainingAdvance || 0)}</p>
-                  </div>
-                </div>
-                {lastAllocationSummary.clearedPeriods.length > 0 && (
-                  <div className="space-y-2">
-                    <p className="text-xs uppercase tracking-wide text-emerald-800 dark:text-emerald-200">Months Cleared</p>
-                    <div className="flex flex-wrap gap-2">
-                      {lastAllocationSummary.clearedPeriods.map((p) => (
-                        <Badge key={p} variant="success">{p}</Badge>
-                      ))}
-                    </div>
-                  </div>
-                )}
-                <div className="space-y-2">
-                  <p className="text-xs uppercase tracking-wide text-emerald-800 dark:text-emerald-200">Allocation Breakdown</p>
-                  <div className="max-h-32 overflow-y-auto rounded-lg border border-emerald-100 dark:border-emerald-900/40 bg-white/70 dark:bg-slate-900/30">
-                    {lastAllocationSummary.allocations.map((allocation) => {
-                      const currentPeriod = new Date().toISOString().slice(0, 7);
-                      const isArrear = !!allocation.period && allocation.period < currentPeriod;
-                      const isCurrent = !!allocation.period && allocation.period === currentPeriod;
-                      return (
-                        <div key={allocation.billPublicId} className="flex items-center justify-between px-3 py-2 border-b border-emerald-100/70 dark:border-emerald-900/30 last:border-b-0">
-                          <div className="flex items-center gap-2">
-                            <span className="text-xs font-mono text-slate-500 dark:text-slate-400">{allocation.billPublicId}</span>
-                            {isCurrent && (
-                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">
-                                Current
-                              </span>
-                            )}
-                            {isArrear && (
-                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">
-                                Arrear
-                              </span>
-                            )}
-                            {!allocation.period && (
-                              <span className="text-[10px] text-slate-400 dark:text-slate-500">Advance / OB</span>
-                            )}
-                          </div>
-                          <span className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">{formatCurrency(allocation.allocatedAmount)}</span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-                <p className="text-xs text-slate-500 dark:text-slate-400">Idempotency Key: {lastAllocationSummary.idempotencyKey}</p>
-              </div>
-            )}
-
             {/* -- Footer ------------------------------------------------------ */}
             <ModalFooter>
               <Button
@@ -1524,7 +1624,6 @@ export default function Maintenance() {
                   setShowAddModal(false);
                   setIsEditing(false);
                   setSelectedPayment(null);
-                  setLastAllocationSummary(null);
                   setFormError(null);
                   reset();
                 }}
@@ -1541,12 +1640,11 @@ export default function Maintenance() {
                   createPayment.isPending ||
                   updatePayment.isPending ||
                   paymentModesLoading ||
-                  !!paymentModesError ||
-                  isRefreshingLedger
+                  !!paymentModesError
                 }
               >
                 <CreditCard className="w-4 h-4 mr-2" />
-                {isSubmitting || createPayment.isPending || updatePayment.isPending || isRefreshingLedger ? 'Saving...' : 'Save & Add Another'}
+                {isSubmitting || createPayment.isPending || updatePayment.isPending ? 'Saving...' : 'Save & Add Another'}
               </Button>
 
               <Button
@@ -1558,12 +1656,11 @@ export default function Maintenance() {
                   createPayment.isPending ||
                   updatePayment.isPending ||
                   paymentModesLoading ||
-                  !!paymentModesError ||
-                  isRefreshingLedger
+                  !!paymentModesError
                 }
               >
                 <CreditCard className="w-4 h-4 mr-2" />
-                {isSubmitting || createPayment.isPending || updatePayment.isPending || isRefreshingLedger ? (isEditing ? 'Updating...' : 'Saving...') : (isEditing ? 'Update Payment' : 'Save & Close')}
+                {isSubmitting || createPayment.isPending || updatePayment.isPending ? (isEditing ? 'Updating...' : 'Saving...') : (isEditing ? 'Update Payment' : 'Save & Close')}
               </Button>
             </ModalFooter>
           </form>
@@ -1583,7 +1680,9 @@ export default function Maintenance() {
 
           // Use the authoritative billStatus from the API; fall back to client-computed balance
           const apiStatus = normalizeBillStatus(viewTarget.billStatus);
-          const vStatus = resolvePaymentStatus({
+          const vStatus = isPaymentReversed(viewTarget)
+            ? 'Reversed'
+            : resolvePaymentStatus({
             apiStatus,
             computedStatus: vBalance?.status,
             paymentAmount: viewTarget.amount,
@@ -1593,6 +1692,7 @@ export default function Maintenance() {
             new Date(viewTarget.paymentDate).toDateString() === new Date().toDateString();
 
           const statusConfig = {
+            Reversed: { bg: 'bg-slate-200 dark:bg-slate-700', text: 'text-slate-700 dark:text-slate-200', dot: 'bg-slate-500', label: 'Reversed' },
             Cleared: { bg: 'bg-emerald-50 dark:bg-emerald-950/30', text: 'text-emerald-700 dark:text-emerald-300', dot: 'bg-emerald-500', label: 'Fully Paid' },
             Partial: { bg: 'bg-amber-50  dark:bg-amber-950/30', text: 'text-amber-700  dark:text-amber-300', dot: 'bg-amber-400', label: 'Partially Paid' },
             Overdue: { bg: 'bg-orange-50 dark:bg-orange-950/30', text: 'text-orange-700 dark:text-orange-300', dot: 'bg-orange-500', label: 'Overdue' },
@@ -1640,6 +1740,11 @@ export default function Maintenance() {
                   {viewTarget.referenceNumber && (
                     <span className="font-mono text-slate-400 dark:text-slate-500">
                       Ref: {viewTarget.referenceNumber}
+                    </span>
+                  )}
+                  {viewTarget.receiptId && (
+                    <span className="font-mono text-slate-400 dark:text-slate-500" title={viewTarget.receiptId}>
+                      Receipt: {viewTarget.receiptId.slice(0, 8)}…
                     </span>
                   )}
                 </div>
@@ -1700,7 +1805,7 @@ export default function Maintenance() {
 
               {/* -- Footer ----------------------------------------------- */}
               <div className="flex justify-end gap-2 px-6 py-4 border-t border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 flex-shrink-0">
-                {isAdmin && !isPaymentLocked(viewTarget) && (viewTarget.allocations?.length ?? 0) === 0 && (
+                {isAdmin && !isPaymentEditLocked(viewTarget) && !isPaymentReversed(viewTarget) && (viewTarget.allocations?.length ?? 0) === 0 && (
                   <Button size="sm" variant="outline"
                     onClick={() => { setShowViewModal(false); setViewTarget(null); openEditModal(viewTarget); }}
                   >
@@ -1727,15 +1832,15 @@ export default function Maintenance() {
             setShowDeleteModal(false);
             setDeleteTarget(null);
           }}
-          title="Delete Payment"
+          title="Reverse Receipt"
           size="sm"
         >
           <div className="space-y-4 p-4 sm:p-6">
             <p className="text-foreground">
-              Are you sure you want to delete the payment for <strong>Flat {deleteTarget?.flatNumber}</strong> of <strong>{formatCurrency(deleteTarget?.amount)}</strong>?
+              Are you sure you want to reverse the whole receipt for <strong>Flat {deleteTarget?.flatNumber}</strong> of <strong>{formatCurrency(deleteTarget?.cashReceived ?? deleteTarget?.amount)}</strong>? Every allocation in this receipt will be reversed together and the affected bills and opening balances will be recalculated.
             </p>
             <p className="text-sm text-muted-foreground">
-              This action cannot be undone.
+              This is a permanent accounting action. The receipt remains in history as reversed; record a new receipt if the payment needs to be corrected.
             </p>
 
             <ModalFooter>
@@ -1755,8 +1860,8 @@ export default function Maintenance() {
                 onClick={handleDelete}
                 disabled={deletePayment.isPending}
               >
-                <Trash className="w-4 h-4 mr-2" />
-                {deletePayment.isPending ? 'Deleting...' : 'Delete Payment'}
+                <RotateCcw className="w-4 h-4 mr-2" />
+                {deletePayment.isPending ? 'Reversing...' : 'Reverse Receipt'}
               </Button>
             </ModalFooter>
           </div>

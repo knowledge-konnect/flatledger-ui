@@ -1,4 +1,4 @@
-import axios, { AxiosError, AxiosInstance, InternalAxiosRequestConfig } from 'axios';
+import axios, { AxiosError, AxiosInstance, CanceledError, InternalAxiosRequestConfig } from 'axios';
 import { logger } from '../lib/logger';
 import { getGlobalToastFn } from '../lib/toastBridge';
 import { ApiError } from '../types/api';
@@ -45,6 +45,12 @@ let isRefreshing = false;
 let refreshSubscribers: Array<(token: string | null) => void> = [];
 let isRedirecting = false; // Prevents multiple simultaneous redirects to /login
 let isLogoutInProgress = false;
+const requestControllers = new Set<AbortController>();
+
+export const cancelPendingApiRequests = (): void => {
+  requestControllers.forEach(controller => controller.abort());
+  requestControllers.clear();
+};
 
 export const setLogoutInProgress = (value: boolean): void => {
   isLogoutInProgress = value;
@@ -93,8 +99,20 @@ const UNAUTHENTICATED_PATHS = ['/auth/refresh', '/auth/login', '/auth/register',
 // Request interceptor - attach Authorization header with accessToken
 apiClient.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
-    // Skip auth header for unauthenticated endpoints (login, register, token refresh)
     const url = config.url || '';
+    const isLogoutEndpoint = url.includes('/auth/revoke');
+    if (sessionStorage.getItem('__flatledger_manual_logout') === '1' && !isLogoutEndpoint) {
+      return Promise.reject(new CanceledError('Request canceled because the user logged out'));
+    }
+
+    if (!isLogoutEndpoint) {
+      const controller = new AbortController();
+      requestControllers.add(controller);
+      config.signal = controller.signal;
+      (config as any).__logoutController = controller;
+    }
+
+    // Skip auth header for unauthenticated endpoints (login, register, token refresh)
     const isUnauthenticated = UNAUTHENTICATED_PATHS.some(path => url.includes(path));
 
     if (!isUnauthenticated) {
@@ -114,9 +132,15 @@ apiClient.interceptors.request.use(
 
 // Response interceptor - handle 401 errors with token refresh
 apiClient.interceptors.response.use(
-  response => response,
+  response => {
+    const controller = (response.config as any).__logoutController as AbortController | undefined;
+    if (controller) requestControllers.delete(controller);
+    return response;
+  },
   async (error: AxiosError<ApiError>) => {
     const originalRequest = error.config;
+    const controller = (originalRequest as any)?.__logoutController as AbortController | undefined;
+    if (controller) requestControllers.delete(controller);
 
     // Normalize Axios timeout errors so UI popups show a clear message
     if (error.code === 'ECONNABORTED' || (error.message ?? '').toLowerCase().includes('timeout')) {
@@ -129,6 +153,12 @@ apiClient.interceptors.response.use(
 
     // If response status is 401, attempt token refresh
     if (error.response?.status === 401) {
+      // Dashboard requests can finish after a manual logout. Reject them without
+      // refreshing, since the user has explicitly ended this session.
+      if (sessionStorage.getItem('__flatledger_manual_logout') === '1') {
+        return Promise.reject(error);
+      }
+
       // Manual logout should not be treated as session expiry.
       if (isLogoutInProgress) {
         logger.log('[API Client] Logout in progress; skipping refresh and session-expired redirect');
@@ -189,7 +219,9 @@ apiClient.interceptors.response.use(
             onRefreshed(null);
 
             logger.error('[API Client] Token refresh failed, logout initiated');
-            redirectToLogin('session_expired');
+            if (sessionStorage.getItem('__flatledger_manual_logout') !== '1') {
+              redirectToLogin('session_expired');
+            }
 
             return Promise.reject(error);
           }
@@ -200,7 +232,9 @@ apiClient.interceptors.response.use(
           onRefreshed(null);
 
           logger.error('[API Client] Exception during token refresh', refreshError);
-          redirectToLogin('session_expired');
+          if (sessionStorage.getItem('__flatledger_manual_logout') !== '1') {
+            redirectToLogin('session_expired');
+          }
 
           return Promise.reject(refreshError);
         }

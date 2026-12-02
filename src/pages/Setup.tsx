@@ -1,4 +1,4 @@
-﻿import { useEffect, useState, useCallback } from 'react';
+import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   CheckCircle,
@@ -14,7 +14,8 @@ import DashboardLayout from '../components/layout/DashboardLayout';
 import Button from '../components/ui/Button';
 import Card from '../components/ui/Card';
 import { useSetupProgress } from '../hooks/useSetupProgress';
-import { OB_SKIPPED_KEY } from '../hooks/useSetupProgress';
+import { useConfirmNoOpeningBalances, useUndoNoOpeningBalancesConfirmation } from '../hooks/useOpeningBalance';
+import { useToast } from '../components/ui/Toast';
 
 export const SETUP_REDIRECTED_KEY = 'setup_redirected';
 
@@ -63,20 +64,27 @@ const STEP_CONFIG = [
 export default function Setup() {
   const navigate = useNavigate();
   const { steps, isComplete, progress } = useSetupProgress();
+  const confirmNoBalances = useConfirmNoOpeningBalances();
+  const undoNoBalances = useUndoNoOpeningBalancesConfirmation();
+  const { showToast } = useToast();
 
-  // Local toggle so Skip/Undo re-renders immediately without waiting for hook recompute
-  const [, forceUpdate] = useState(0);
-  const rerender = useCallback(() => forceUpdate((n) => n + 1), []);
+  const handleConfirmNoBalances = async () => {
+    try {
+      await confirmNoBalances.mutateAsync();
+      showToast('Confirmed: there are no prior balances to enter.', 'success');
+    } catch (error: any) {
+      showToast(error?.response?.data?.message || 'Could not save your confirmation. Please try again.', 'error');
+    }
+  };
 
-  const skipOb = useCallback(() => {
-    try { localStorage.setItem(OB_SKIPPED_KEY, 'true'); } catch { /* ignore */ }
-    rerender();
-  }, [rerender]);
-
-  const undoSkipOb = useCallback(() => {
-    try { localStorage.removeItem(OB_SKIPPED_KEY); } catch { /* ignore */ }
-    rerender();
-  }, [rerender]);
+  const handleUndoConfirmation = async () => {
+    try {
+      await undoNoBalances.mutateAsync();
+      showToast('No-balances confirmation removed.', 'success');
+    } catch (error: any) {
+      showToast(error?.response?.data?.message || 'Could not undo the confirmation. Please try again.', 'error');
+    }
+  };
 
   // Mark that the user has visited the setup page so Dashboard won't auto-redirect again
   useEffect(() => {
@@ -90,6 +98,7 @@ export default function Setup() {
   const nextIncompleteStep = steps.find((s) => !s.completed);
   const obStep = steps.find((s) => s.id === 'opening-balance');
   const obPending = Boolean(obStep && !obStep.completed && !obStep.skipped);
+  const flatsAdded = Boolean(steps.find((s) => s.id === 'flats')?.completed);
 
   const handleGoToDashboard = () => {
     navigate('/dashboard');
@@ -225,17 +234,12 @@ export default function Setup() {
                         )}
                         {isSkipped && (
                           <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-full">
-                            Skipped
+                            No prior balances
                           </span>
                         )}
                         {!isDone && !isSkipped && isNext && (
                           <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-900/40 px-2 py-0.5 rounded-full">
                             Up Next
-                          </span>
-                        )}
-                        {isObStep && !isDone && !isSkipped && (
-                          <span className="text-xs font-medium text-slate-400 dark:text-slate-500 italic">
-                            Optional
                           </span>
                         )}
                       </div>
@@ -248,10 +252,11 @@ export default function Setup() {
                       {/* Undo skip link */}
                       {isSkipped && (
                         <button
-                          onClick={undoSkipOb}
+                          onClick={() => void handleUndoConfirmation()}
+                          disabled={undoNoBalances.isPending}
                           className="mt-1.5 text-xs text-emerald-600 dark:text-emerald-400 hover:underline font-medium"
                         >
-                          Undo — I do have prior dues
+                          Undo confirmation
                         </button>
                       )}
                     </div>
@@ -262,17 +267,18 @@ export default function Setup() {
                         <Button
                           size="sm"
                           variant={isNext ? 'primary' : 'outline'}
-                          onClick={() => navigate(config.route)}
+                          onClick={() => navigate(isObStep && !flatsAdded ? '/flats' : config.route)}
                         >
-                          {isNext ? 'Start' : 'Go'}
+                          {isObStep && !flatsAdded ? 'Add flats first' : isNext ? 'Start' : 'Go'}
                           <ArrowRight className="w-4 h-4 ml-1" />
                         </Button>
                         {isObStep && (
                           <button
-                            onClick={skipOb}
-                            className="text-xs text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300 font-medium whitespace-nowrap"
+                            onClick={() => void handleConfirmNoBalances()}
+                            disabled={!flatsAdded || confirmNoBalances.isPending}
+                            className="text-xs text-emerald-700 dark:text-emerald-300 hover:underline disabled:text-slate-400 disabled:no-underline disabled:cursor-not-allowed font-medium whitespace-nowrap"
                           >
-                            Skip — no prior dues
+                            {confirmNoBalances.isPending ? 'Saving…' : 'Confirm no prior balances'}
                           </button>
                         )}
                       </div>
@@ -289,11 +295,12 @@ export default function Setup() {
               <Button
                 size="lg"
                 onClick={handleGoToDashboard}
-                variant={isComplete && !obPending ? 'outline' : 'outline'}
+                disabled={!isComplete}
+                variant="outline"
                 className="min-w-[200px]"
               >
                 <LayoutDashboard className="w-4 h-4 mr-2" />
-                {isComplete && !obPending ? 'Go to Dashboard' : 'Skip for Now'}
+                {isComplete && !obPending ? 'Go to Dashboard' : 'Complete setup to continue'}
               </Button>
               {isComplete && !obPending && (
                 <Button
