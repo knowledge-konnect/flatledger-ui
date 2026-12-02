@@ -5,6 +5,7 @@
   Clock,
   Home,
   Info,
+  Plus,
   ReceiptText,
   Sparkles,
   TrendingUp,
@@ -24,7 +25,6 @@ import Card from '../components/ui/Card';
 import Modal, { ModalFooter } from '../components/ui/Modal';
 import { useToast } from '../components/ui/Toast';
 import { useAuth } from '../contexts/AuthProvider';
-import { useMaintenanceSummary } from '../hooks/useBilling';
 import { useBillingStatus, useGenerateBilling } from '../hooks/useBillingStatus';
 import { useDashboard } from '../hooks/useDashboard';
 import { useDebounce } from '../hooks/useDebounce';
@@ -207,15 +207,18 @@ export default function Dashboard() {
     }
   };
 
-  const { data: dashboardData, isLoading } = useDashboard(
+  const {
+    data: dashboardData,
+    isLoading,
+    isError: dashboardError,
+    isRefetchError: dashboardRefreshError,
+    refetch: refetchDashboard,
+  } = useDashboard(
     debouncedStart?.length === 10 && debouncedEnd?.length === 10
       ? { startDate: debouncedStart, endDate: debouncedEnd }
       : undefined
   );
 
-  // Prefer flat_summary from the dashboard response to avoid a separate /flats API call.
-  // Fall back to useFlats for OccupancyCard until the backend includes flat_summary.
-  const flatSummary = (dashboardData as any)?.flat_summary;
   const { data: flats = [], isLoading: flatsLoading } = useFlats();
   // Determine the currently selected billing period (YYYY-MM) from the date filter
   const selectedPeriod = periodTab === 'custom' ? startDate?.slice(0, 7) : selectedMonth;
@@ -223,8 +226,9 @@ export default function Dashboard() {
   const {
     data: billingStatus,
     isLoading: billingStatusLoading,
+    isError: billingStatusError,
+    refetch: refetchBillingStatus,
   } = useBillingStatus(selectedPeriod);
-  const { data: maintenanceSummary, isLoading: maintenanceSummaryLoading } = useMaintenanceSummary(selectedPeriod);
   const generateBilling = useGenerateBilling();
   // Use billingStatus when it refers to the same period. Otherwise infer generation
   // from the dashboard snapshot (if any bills were created for the selected period).
@@ -232,10 +236,8 @@ export default function Dashboard() {
 
   const snap = dashboardData?.snapshot;
 
-  const billedTotalForSelected = snap?.total_billed ?? 0;
-  const isGeneratedForSelected = billingStatus?.currentMonth === selectedPeriod
-    ? Boolean(billingStatus?.isGenerated)
-    : billedTotalForSelected > 0;
+  const hasBillingStatusForSelected = billingStatus?.currentMonth === selectedPeriod;
+  const isGeneratedForSelected = hasBillingStatusForSelected && Boolean(billingStatus?.isGenerated);
 
   const { showToast } = useToast();
 
@@ -259,12 +261,11 @@ export default function Dashboard() {
   // Billing generation is now handled by backend service. Manual trigger removed.
 
   const zeroAmountFlatsCount = useMemo(() => {
+    if (billingStatusLoading || billingStatusError || !hasBillingStatusForSelected) return 0;
     // If bills for the selected period are already generated, hide the zero-amount warning
     if (isGeneratedForSelected) return 0;
-    // Prefer flat_summary from the dashboard API to avoid an extra network call
-    if (flatSummary) return flatSummary.zero_amount_count ?? 0;
     return (flats as any[]).filter((f) => !f.maintenanceAmount || f.maintenanceAmount === 0).length;
-  }, [flats, flatSummary, isGeneratedForSelected]);
+  }, [flats, billingStatusLoading, billingStatusError, hasBillingStatusForSelected, isGeneratedForSelected]);
 
   const billingMonthLabel = useMemo(() => {
     const selected = periodTab === 'custom' ? startDate?.slice(0, 7) || billingStatus?.currentMonth : selectedMonth || billingStatus?.currentMonth;
@@ -285,16 +286,15 @@ export default function Dashboard() {
 
   const totalBilled = snap?.total_billed ?? 0;
   const totalCollected = snap?.total_collected ?? 0;
-  const currentBillCoverage = totalBilled > 0 ? (Math.min(totalCollected, totalBilled) / totalBilled) * 100 : 0;
+  const currentBillCoverage = totalBilled > 0 ? (totalCollected / totalBilled) * 100 : 0;
   const pendingFlatsCount = snap?.pending_flats_count ?? topDefaulters?.length ?? 0;
 
   const periodOutstanding = snap?.period_bill_outstanding ?? snap?.total_member_outstanding ?? 0;
   const presentBalance = snap?.present_balance ?? snap?.closing_fund_balance ?? snap?.bank_balance ?? 0;
   const lastUpdated = new Date().toLocaleString('en-IN', {
-    day: '2-digit',
+    day: 'numeric',
     month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
+    hour: 'numeric',
     minute: '2-digit',
   });
 
@@ -322,26 +322,45 @@ export default function Dashboard() {
     );
   }
 
+  if (dashboardError && !dashboardData) {
+    return (
+      <DashboardLayout title="Dashboard">
+        <div role="alert" className="mx-auto max-w-xl rounded-xl border border-red-200 bg-red-50 p-5 text-center dark:border-red-900/40 dark:bg-red-950/20">
+          <h2 className="text-base font-semibold text-red-900 dark:text-red-100">Dashboard data is unavailable</h2>
+          <p className="mt-1 text-sm text-red-700 dark:text-red-300">We could not load the financial summary. Your balances have not been replaced with zero values.</p>
+          <button type="button" onClick={() => refetchDashboard()} className="mt-3 rounded-lg bg-red-700 px-4 py-2 text-sm font-semibold text-white hover:bg-red-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500">Retry</button>
+        </div>
+      </DashboardLayout>
+    );
+  }
+
   return (
     <DashboardLayout title="Dashboard">
       {showWelcome && !setupComplete && <WelcomeModal onClose={() => setShowWelcome(false)} />}
-      <div className="space-y-6" data-testid="dashboard-content">
+      <div className="space-y-4" data-testid="dashboard-content">
+        {dashboardRefreshError && dashboardData && (
+          <div role="status" className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-800 dark:border-amber-900/40 dark:bg-amber-950/20 dark:text-amber-200">
+            The latest refresh failed. The figures shown may be out of date.
+          </div>
+        )}
 
         {/* ── Page Header ─────────────────────────────────────────────────── */}
         <div className="bg-white dark:bg-slate-900 rounded-xl px-5 py-4 border border-[#E2E8F0] dark:border-slate-800" style={{ boxShadow: '0 4px 20px rgba(0,0,0,0.04)' }}>
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div>
-              <h2 className="text-xl font-semibold text-[#0F172A] dark:text-white">
-                Welcome back, {user?.name?.split(' ')[0] || 'User'} 👋
-              </h2>
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <h2 className="text-xl font-semibold text-[#0F172A] dark:text-white">
+                  Welcome back, {user?.name?.split(' ')[0] || 'User'} 👋
+                </h2>
+                <SubscriptionSummary compact />
+              </div>
               <p className="text-sm font-medium text-slate-600 dark:text-slate-300 mt-0.5">
                 Here's your society's financial overview
               </p>
             </div>
-            <div className="flex items-center gap-3 flex-wrap">
-              <SubscriptionSummary compact />
+            <div className="flex w-full lg:w-auto flex-wrap items-center gap-2 sm:gap-3">
               {/* Period Tabs */}
-              <div className="flex items-center bg-slate-100 dark:bg-slate-800 rounded-lg p-0.5 gap-0.5">
+              <div className="flex w-full sm:flex-1 lg:w-auto lg:flex-none items-center bg-slate-100 dark:bg-slate-800 rounded-lg p-0.5 gap-0.5">
                 {([
                   { key: 'this-month', label: 'This Month', disabled: false },
                   { key: 'last-month', label: 'Last Month', disabled: !canUseLastMonth },
@@ -352,7 +371,7 @@ export default function Dashboard() {
                     onClick={() => handlePeriodTab(key)}
                     disabled={disabled}
                     className={cn(
-                      'px-3 py-1.5 rounded-md text-xs font-medium transition-all duration-150 whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed',
+                      'flex-1 sm:flex-none px-3 py-1.5 rounded-md text-xs font-medium transition-all duration-150 whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed',
                       periodTab === key
                         ? 'bg-white dark:bg-slate-700 text-[#0F172A] dark:text-white shadow-sm'
                         : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
@@ -379,7 +398,7 @@ export default function Dashboard() {
                     setStartDate(clampDate(start));
                     setEndDate(clampDate(end));
                   }}
-                  className="input input-sm ml-2"
+                  className="input input-sm w-full sm:flex-1 lg:w-[200px] lg:flex-none"
                   aria-label="Select month"
                 />
               )}
@@ -388,7 +407,7 @@ export default function Dashboard() {
           <div className="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center flex-wrap gap-2">
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-[11px] font-medium text-slate-500 dark:text-slate-400">
               <Clock className="w-3 h-3" />
-              {lastUpdated}
+              Updated {lastUpdated}
             </span>
             <span className={cn(
               'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold',
@@ -399,13 +418,17 @@ export default function Dashboard() {
                   : 'bg-red-100 dark:bg-red-950/30 text-red-700 dark:text-red-400'
             )}>
               <TrendingUp className="w-3 h-3" />
-              {currentBillCoverage.toFixed(0)}% collected this month
+              {currentBillCoverage.toFixed(0)}% collected · {formatCurrency(totalCollected)} of {formatCurrency(totalBilled)}
             </span>
             {pendingFlatsCount > 0 && (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-red-100 dark:bg-red-950/30 text-[11px] font-semibold text-red-600 dark:text-red-400">
+              <button
+                type="button"
+                onClick={() => navigate('/reports/defaulters')}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-red-100 dark:bg-red-950/30 text-[11px] font-semibold text-red-600 dark:text-red-400 hover:bg-red-200 dark:hover:bg-red-950/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+              >
                 <AlertCircle className="w-3 h-3" />
-                {pendingFlatsCount} flat{pendingFlatsCount !== 1 ? 's' : ''} pending
-              </span>
+                {pendingFlatsCount} flat{pendingFlatsCount !== 1 ? 's have' : ' has'} pending dues
+              </button>
             )}
           </div>
           {periodTab === 'custom' && (
@@ -527,6 +550,8 @@ export default function Dashboard() {
               monthLabel={billingMonthLabel}
               isGenerated={isGeneratedForSelected}
               isLoading={billingStatusLoading}
+              hasError={billingStatusError}
+              onRetry={() => refetchBillingStatus()}
               isGenerating={Boolean(generateBilling.isPending)}
               zeroAmountFlatsCount={zeroAmountFlatsCount}
               onGenerate={
@@ -607,14 +632,20 @@ export default function Dashboard() {
           </>
         )}
 
-        {/* ── 4 KPI Cards ───────────────────────────────────────────────── */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-5 gap-4">
+        {/* ── Primary financial KPIs ─────────────────────────────────────── */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
           {isLoading ? (
-            Array.from({ length: 4 }).map((_, i) => <KpiSkeleton key={i} />)
+            Array.from({ length: 5 }).map((_, i) => <KpiSkeleton key={i} />)
           ) : (
             <>
               <KpiCard
-                label="Payments Received"
+                label="Maintenance Billed"
+                value={formatCurrency(totalBilled)}
+                color="indigo"
+                onClick={() => navigate('/reports/collection-summary')}
+              />
+              <KpiCard
+                label="Maintenance Collected"
                 value={formatCurrency(totalCollected)}
                 color={collectionColor}
                 progress={currentBillCoverage}
@@ -629,22 +660,15 @@ export default function Dashboard() {
                 onClick={() => navigate('/reports/defaulters')}
               />
               <KpiCard
-                label="Society Expenses"
-                value={formatCurrency(snap?.total_expense ?? 0)}
-                color="orange"
-                onClick={() => navigate('/expenses')}
-              />
-              <KpiCard
-                label="Current Fund Balance"
+                label="Fund Balance at Period End"
                 value={formatCurrency(presentBalance)}
                 color={presentBalance >= 0 ? 'emerald' : 'red'}
                 onClick={() => navigate('/reports/fund-ledger')}
               />
               <KpiCard
                 label="Other Income"
-                value={formatCurrency(maintenanceSummary?.otherIncome ?? 0)}
+                value={formatCurrency(snap?.other_income ?? 0)}
                 color="indigo"
-                sub={maintenanceSummaryLoading ? 'Loading…' : undefined}
                 onClick={() => navigate('/income')}
               />
             </>
@@ -652,9 +676,9 @@ export default function Dashboard() {
         </div>
 
         {/* ── Quick Actions & Follow-Up ─────────────────────────────── */}
-        <div className="grid grid-cols-1 xl:grid-cols-[1.35fr_0.95fr] gap-5">
-          <Card className="p-5 rounded-2xl shadow-sm">
-            <div className="flex items-center justify-between mb-4">
+        <div className="grid grid-cols-1 xl:grid-cols-[1.35fr_0.95fr] gap-4">
+          <Card className="p-4 rounded-2xl shadow-sm">
+            <div className="flex items-center justify-between mb-3">
               <div>
                 <h3 className="text-sm font-semibold text-slate-900 dark:text-white">Quick actions</h3>
                 <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Common tasks for daily society management</p>
@@ -663,26 +687,26 @@ export default function Dashboard() {
                 <Sparkles className="w-4 h-4" />
               </div>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {[
-                { label: 'Record payment', description: 'Log a maintenance payment quickly', icon: Wallet, route: '/maintenance' },
-                { label: 'Manage flats', description: 'Add or update flat details', icon: Home, route: '/flats' },
-                { label: 'Add expense', description: 'Track society expenses', icon: ArrowDownCircle, route: '/expenses' },
-                { label: 'View dues', description: 'Check pending balances', icon: ReceiptText, route: '/reports/defaulters' },
-              ].map(({ label, description, icon: Icon, route }) => (
+                { label: 'Record payment', icon: Wallet, route: '/maintenance' },
+                { label: 'Add income', icon: Plus, route: '/income' },
+                { label: 'Manage flats', icon: Home, route: '/flats' },
+                { label: 'Add expense', icon: ArrowDownCircle, route: '/expenses' },
+                { label: 'View dues', icon: ReceiptText, route: '/reports/defaulters' },
+              ].map(({ label, icon: Icon, route }) => (
                 <button
                   key={label}
                   type="button"
                   onClick={() => navigate(route)}
-                  className="text-left rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/50 p-3 transition hover:border-emerald-200 hover:bg-emerald-50 dark:hover:border-emerald-800 dark:hover:bg-emerald-950/20"
+                  className="text-left rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/50 px-3 py-2 transition hover:border-emerald-200 hover:bg-emerald-50 dark:hover:border-emerald-800 dark:hover:bg-emerald-950/20"
                 >
-                  <div className="flex items-center gap-2 mb-2">
-                    <div className="rounded-lg bg-white dark:bg-slate-900 p-2 shadow-sm">
-                      <Icon className="w-4 h-4 text-slate-700 dark:text-slate-300" />
+                  <div className="flex items-center gap-2">
+                    <div className="rounded-lg bg-white dark:bg-slate-900 p-1.5 shadow-sm">
+                      <Icon className="w-3.5 h-3.5 text-slate-700 dark:text-slate-300" />
                     </div>
                     <span className="text-sm font-semibold text-slate-800 dark:text-slate-200">{label}</span>
                   </div>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">{description}</p>
                 </button>
               ))}
             </div>
@@ -691,12 +715,12 @@ export default function Dashboard() {
           <Card className="p-5 rounded-2xl shadow-sm">
             <div className="flex items-center justify-between mb-4">
               <div>
-                <h3 className="text-sm font-semibold text-slate-900 dark:text-white">This month at a glance</h3>
-                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Suggested follow-up so recurring work stays simple</p>
+                <h3 className="text-sm font-semibold text-slate-900 dark:text-white">Action required</h3>
+                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Follow-ups for the selected period</p>
               </div>
             </div>
             <div className="space-y-2.5 text-sm">
-              {!isGeneratedForSelected && (
+              {hasBillingStatusForSelected && !isGeneratedForSelected && (
                 <div className="rounded-lg border border-amber-200 bg-amber-50 dark:border-amber-900/40 dark:bg-amber-950/20 p-3 text-amber-700 dark:text-amber-300">
                   <div className="font-semibold">Billing has not been generated yet</div>
                   <div className="text-xs mt-1">Create the current month’s bills to keep maintenance tracking accurate.</div>
@@ -714,7 +738,7 @@ export default function Dashboard() {
                   <div className="text-xs mt-1">Use the dues report to follow up quickly.</div>
                 </div>
               )}
-              {isGeneratedForSelected && zeroAmountFlatsCount === 0 && pendingFlatsCount === 0 && (
+              {hasBillingStatusForSelected && isGeneratedForSelected && zeroAmountFlatsCount === 0 && pendingFlatsCount === 0 && (
                 <div className="rounded-lg border border-emerald-200 bg-emerald-50 dark:border-emerald-900/40 dark:bg-emerald-950/20 p-3 text-emerald-700 dark:text-emerald-300">
                   <div className="font-semibold">Everything looks on track</div>
                   <div className="text-xs mt-1">Bills are generated and there are no obvious follow-ups for the month.</div>
@@ -745,9 +769,9 @@ export default function Dashboard() {
         {/* ── Charts + Occupancy ────────────────────────────────────────── */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
 
-          {/* Bar Chart — Income vs Expense */}
+          {/* Bar Chart — maintenance, other income and expenses */}
           <Card className="lg:col-span-2 p-5 rounded-2xl shadow-sm" data-testid="income-expense-chart">
-            <h3 className="text-sm font-semibold text-slate-900 dark:text-white mb-4">{trendWindow}-Month Income vs Expenses</h3>
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-white mb-4">{trendWindow}-Month Cash Flow</h3>
             {isLoading ? (
               <ChartSkeleton height={260} />
             ) : trends.length === 0 ? (
@@ -788,10 +812,11 @@ export default function Dashboard() {
                       theme: 'light',
                     },
                     legend: { position: 'top', horizontalAlign: 'right', fontSize: '12px', labels: { colors: '#64748b' } },
-                    colors: ['#10B981', '#EF4444'],
+                    colors: ['#10B981', '#6366F1', '#EF4444'],
                   }}
                   series={[
-                    { name: 'Income', data: visibleTrends.map((t: any) => t.income ?? 0) },
+                    { name: 'Maintenance', data: visibleTrends.map((t: any) => t.income ?? 0) },
+                    { name: 'Other income', data: visibleTrends.map((t: any) => t.other_income ?? 0) },
                     { name: 'Expense', data: visibleTrends.map((t: any) => t.expense ?? 0) },
                   ]}
                 />
@@ -855,10 +880,12 @@ export default function Dashboard() {
             )}
           </Card>
 
-          {/* Highest Pending Dues */}
+          {/* Top five pending dues */}
           <Card className="p-5 rounded-2xl shadow-sm" data-testid="top-defaulters">
-            <h3 className="text-sm font-semibold text-slate-900 dark:text-white mb-1">Highest Pending Dues</h3>
-            <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mb-4">Flats with large outstanding balances</p>
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-white mb-1">Top 5 Pending Dues</h3>
+            <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mb-4">
+              Showing 5 of {pendingFlatsCount} flats with outstanding balances
+            </p>
             {isLoading ? (
               <ListSkeleton rows={5} />
             ) : topDefaulters.length === 0 ? (
@@ -943,7 +970,7 @@ export default function Dashboard() {
                     <ActivityItem
                       key={i}
                       type={item.type}
-                      description={item.type === 'payment' ? `Flat ${item.description}` : item.description}
+                      description={item.type === 'payment' && !item.description.toLowerCase().startsWith('multiple') ? `Flat ${item.description}` : item.description}
                       amount={item.amount}
                       date={item.date}
                     />

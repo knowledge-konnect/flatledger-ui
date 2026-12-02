@@ -5,6 +5,7 @@
 
 export interface OpeningBalanceStatus {
   isApplied: boolean;
+  isConfirmedNone: boolean;
   appliedAt: string | null;
   appliedBy: string | null;
   societyOpeningAmount?: number;

@@ -105,6 +105,8 @@ export default function DashboardLayout({ children, title }: DashboardLayoutProp
               onClick={() => setIsSidebarOpen(!isSidebarOpen)}
               className="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors text-slate-500 dark:text-slate-400"
               aria-label="Toggle sidebar"
+              aria-expanded={isSidebarOpen}
+              aria-controls="sidebar"
               data-testid="menu-toggle"
             >
               {isSidebarOpen ? (

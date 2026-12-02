@@ -47,6 +47,7 @@ function normalizeStatus(raw: any): OpeningBalanceStatus {
   const summary = pickSummarySource(raw);
   return {
     isApplied: Boolean(src.isApplied ?? src.is_applied ?? false),
+    isConfirmedNone: Boolean(src.isConfirmedNone ?? src.is_confirmed_none ?? false),
     appliedAt: src.appliedAt ?? src.transactionDate ?? src.applied_at ?? null,
     appliedBy: src.appliedBy ?? src.applied_by ?? null,
     societyOpeningAmount: firstDefinedNumber(
@@ -149,6 +150,14 @@ export const openingBalanceApi = {
       const response = await apiClient.get<ApiResponse<any>>('/v1/opening-balance/status');
       return normalizeStatus(response.data);
     }
+  },
+
+  async confirmNoBalances(): Promise<void> {
+    await apiClient.post('/opening-balance/confirm-none');
+  },
+
+  async undoNoBalancesConfirmation(): Promise<void> {
+    await apiClient.delete('/opening-balance/confirm-none');
   },
 
   /**

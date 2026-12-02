@@ -104,8 +104,8 @@ export const SubscriptionSummary: React.FC<SubscriptionSummaryProps> = ({ compac
     };
     const colorClass = statusColors[status] ?? statusColors.trial;
     return (
-      <div className={`flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium ${colorClass}`}>
-        <span className="[&>svg]:h-3.5 [&>svg]:w-3.5">{getStatusIcon()}</span>
+      <div className={`flex items-center gap-1.5 rounded-full px-2 py-1 text-[10px] font-medium ${colorClass}`}>
+        <span className="[&>svg]:h-3 [&>svg]:w-3">{getStatusIcon()}</span>
         <span className="capitalize">{status}</span>
         {status === 'trial' && trialDaysRemaining !== null && (
           <span className="opacity-70">· {trialDaysRemaining}d left</span>
@@ -113,9 +113,9 @@ export const SubscriptionSummary: React.FC<SubscriptionSummaryProps> = ({ compac
         {planName && <span className="opacity-70 hidden sm:inline">· {planName}</span>}
         <button
           onClick={() => navigate('/subscription/manage')}
-          className="ml-1 flex items-center gap-1.5 bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 text-white rounded-lg px-3 py-1 text-xs font-semibold shadow-sm hover:shadow-md hover:-translate-y-px transition-all duration-200"
+          className="ml-0.5 flex items-center gap-1 bg-emerald-700 hover:bg-emerald-800 text-white rounded-full px-2 py-0.5 text-[10px] font-semibold transition-colors"
         >
-          <Crown className="h-3.5 w-3.5" />
+          <Crown className="h-3 w-3" />
           Upgrade
         </button>
       </div>

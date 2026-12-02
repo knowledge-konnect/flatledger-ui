@@ -1,10 +1,9 @@
 ﻿import { useState } from 'react';
 import { ArrowRight, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { useSetupProgress, OB_SKIPPED_KEY } from '../../hooks/useSetupProgress';
+import { useSetupProgress } from '../../hooks/useSetupProgress';
 
 const BANNER_DISMISSED_KEY = 'setupBanner_dismissed';
-const OB_NUDGE_DISMISSED_KEY = 'obNudge_dismissed';
 
 /**
  * Slim, dismissible setup progress banner shown on the Dashboard when setup
@@ -22,14 +21,10 @@ export default function SetupBanner() {
     try { return localStorage.getItem(BANNER_DISMISSED_KEY) === 'true'; } catch { return false; }
   });
 
-  const [obNudgeDismissed, setObNudgeDismissed] = useState(() => {
-    try { return localStorage.getItem(OB_NUDGE_DISMISSED_KEY) === 'true'; } catch { return false; }
-  });
-
   if (isLoading) return null;
 
   const obStep = steps.find((s) => s.id === 'opening-balance');
-  const showObNudge = Boolean(obStep && !obStep.completed && !obNudgeDismissed);
+  const showObNudge = Boolean(obStep && !obStep.completed);
 
   const completedCount = steps.filter((s) => s.completed).length;
 
@@ -40,16 +35,6 @@ export default function SetupBanner() {
   const handleDismiss = () => {
     try { localStorage.setItem(BANNER_DISMISSED_KEY, 'true'); } catch { /* ignore */ }
     setDismissed(true);
-  };
-
-  const handleDismissObNudge = () => {
-    try { localStorage.setItem(OB_NUDGE_DISMISSED_KEY, 'true'); } catch { /* ignore */ }
-    setObNudgeDismissed(true);
-  };
-
-  const handleSkipOb = () => {
-    try { localStorage.setItem(OB_SKIPPED_KEY, 'true'); } catch { /* ignore */ }
-    handleDismissObNudge();
   };
 
   return (
@@ -102,31 +87,20 @@ export default function SetupBanner() {
         </div>
       )}
 
-      {/* ── Optional OB nudge (shown after required steps done, OB not resolved) ── */}
+      {/* Opening balance remains part of setup until applied or confirmed absent. */}
       {showObNudge && (
         <div className="flex items-center gap-3 bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 rounded-xl px-4 py-2.5">
           <span className="text-base leading-none flex-shrink-0">💰</span>
           <p className="flex-1 text-xs text-amber-800 dark:text-amber-200 min-w-0">
-            <span className="font-semibold">Opening Balance optional:</span>{' '}
-            If migrating from another system, set prior dues &amp; bank balance.{' '}
+            <span className="font-semibold">Opening balance step required:</span>{' '}
+            Enter prior society and flat balances, or confirm there are none.{' '}
             <button
-              onClick={() => navigate('/settings/opening-balance')}
+              onClick={() => navigate('/setup')}
               className="underline font-semibold hover:text-amber-900 dark:hover:text-amber-100 whitespace-nowrap"
             >
-              Set up now
-            </button>
-            {' · '}
-            <button
-              onClick={handleSkipOb}
-              className="underline hover:text-amber-900 dark:hover:text-amber-100 whitespace-nowrap"
-            >
-              Skip — no prior dues
+              Continue setup
             </button>
           </p>
-          <button onClick={handleDismissObNudge} aria-label="Dismiss"
-            className="flex-shrink-0 text-amber-300 dark:text-amber-700 hover:text-amber-600 dark:hover:text-amber-400 transition-colors">
-            <X className="w-3.5 h-3.5" />
-          </button>
         </div>
       )}
     </div>

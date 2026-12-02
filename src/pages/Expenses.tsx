@@ -17,6 +17,7 @@ import { useAuth } from '../contexts/AuthProvider';
 import { useTheme } from '../contexts/ThemeContext';
 import { useApiErrorToast } from '../hooks/useApiErrorHandler';
 import { useCreateExpense, useDeleteExpense, useExpenseCategories, useExpenses, useUpdateExpense } from '../hooks/useExpenses';
+import { useSocietyPeriodBounds } from '../hooks/useSocietyPeriodBounds';
 import { formatCurrency, formatDate } from '../lib/utils';
 import { collectUserRoles, isAdminRole } from '../types/roles';
 
@@ -58,7 +59,16 @@ const defaultCategoryIcons: Record<string, any> = {
   others: Home,
 };
 
+// Date inputs represent calendar dates, so format them in local time.
+const toLocalDateInputValue = (date: Date): string => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
 export default function Expenses() {
+  const { minDate } = useSocietyPeriodBounds();
   const { user } = useAuth();
   const { theme } = useTheme();
   const isDark = theme === 'dark';
@@ -67,16 +77,13 @@ export default function Expenses() {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const today = new Date();
   const firstDayOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
-  const [startDate, setStartDate] = useState(firstDayOfMonth.toISOString().substring(0, 10));
-  const [endDate, setEndDate] = useState(today.toISOString().substring(0, 10));
+  const [startDate, setStartDate] = useState(toLocalDateInputValue(firstDayOfMonth));
+  const [endDate, setEndDate] = useState(toLocalDateInputValue(today));
   const [searchTerm, setSearchTerm] = useState('');
   const [sortBy, setSortBy] = useState('date-desc');
   const [selectedCategoryFilter, setSelectedCategoryFilter] = useState('');
-  const [draftStartDate, setDraftStartDate] = useState(firstDayOfMonth.toISOString().substring(0, 10));
-  const [draftEndDate, setDraftEndDate] = useState(today.toISOString().substring(0, 10));
-  const [draftSearchTerm, setDraftSearchTerm] = useState('');
-  const [draftCategoryFilter, setDraftCategoryFilter] = useState('');
-  const [draftSortBy, setDraftSortBy] = useState('date-desc');
+  const [draftStartDate, setDraftStartDate] = useState(toLocalDateInputValue(firstDayOfMonth));
+  const [draftEndDate, setDraftEndDate] = useState(toLocalDateInputValue(today));
   const [selectedExpense, setSelectedExpense] = useState<ExpenseResponse | null>(null);
   // New: formError state for business/general errors
   const [formError, setFormError] = useState<string | null>(null);
@@ -97,7 +104,7 @@ export default function Expenses() {
   });
 
   const getDefaultExpenseFormValues = (prefill?: Partial<ExpenseFormData>): ExpenseFormData => ({
-    date: today.toISOString().substring(0, 10),
+    date: toLocalDateInputValue(today),
     categoryCode: '',
     vendor: '',
     description: '',
@@ -113,18 +120,12 @@ export default function Expenses() {
   const applyExpenseFilters = () => {
     setStartDate(draftStartDate);
     setEndDate(draftEndDate);
-    setSearchTerm(draftSearchTerm);
-    setSelectedCategoryFilter(draftCategoryFilter);
-    setSortBy(draftSortBy);
   };
 
   useEffect(() => {
     setDraftStartDate(startDate);
     setDraftEndDate(endDate);
-    setDraftSearchTerm(searchTerm);
-    setDraftCategoryFilter(selectedCategoryFilter);
-    setDraftSortBy(sortBy);
-  }, [startDate, endDate, searchTerm, selectedCategoryFilter, sortBy]);
+  }, [startDate, endDate]);
 
   /* =====================================================
      HELPER FUNCTIONS
@@ -247,17 +248,24 @@ export default function Expenses() {
 
   // Keep KPI comparisons aligned with the currently selected filter context.
   const previousPeriodMetrics = useMemo(() => {
-    const start = new Date(startDate);
-    const end = new Date(endDate);
+    const parseLocalDate = (value: string) => {
+      const [year, month, day] = value.split('-').map(Number);
+      return new Date(year, month - 1, day);
+    };
+    const start = parseLocalDate(startDate);
+    const end = parseLocalDate(endDate);
 
     if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || start > end) {
       return { total: 0, start: '', end: '' };
     }
 
     const DAY_MS = 24 * 60 * 60 * 1000;
-    const periodLength = Math.floor((end.getTime() - start.getTime()) / DAY_MS) + 1;
-    const prevEnd = new Date(start.getTime() - DAY_MS);
-    const prevStart = new Date(prevEnd.getTime() - (periodLength - 1) * DAY_MS);
+    const toUtcDay = (date: Date) => Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+    const periodLength = Math.floor((toUtcDay(end) - toUtcDay(start)) / DAY_MS) + 1;
+    const prevEnd = new Date(start);
+    prevEnd.setDate(prevEnd.getDate() - 1);
+    const prevStart = new Date(prevEnd);
+    prevStart.setDate(prevStart.getDate() - (periodLength - 1));
 
     const formatDateInput = (date: Date) => {
       const yyyy = date.getFullYear();
@@ -1041,6 +1049,7 @@ export default function Expenses() {
                       <Input
                         label="Expense Date"
                         type="date"
+                        min={minDate}
                         error={errors.date?.message}
                         {...register('date')}
                       />

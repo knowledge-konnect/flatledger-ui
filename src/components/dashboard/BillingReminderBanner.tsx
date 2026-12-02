@@ -7,6 +7,8 @@ interface BillingReminderBannerProps {
   monthLabel: string;
   isGenerated: boolean;
   isLoading?: boolean;
+  hasError?: boolean;
+  onRetry?: () => void;
   isGenerating?: boolean;
   zeroAmountFlatsCount?: number;
   onGenerate?: () => void;
@@ -16,6 +18,8 @@ export default function BillingReminderBanner({
   monthLabel,
   isGenerated,
   isLoading,
+  hasError,
+  onRetry,
   isGenerating,
   zeroAmountFlatsCount = 0,
   onGenerate,
@@ -27,6 +31,15 @@ export default function BillingReminderBanner({
     return (
       <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-3">
         <p className="text-sm text-slate-600 dark:text-slate-400">Loading billing status...</p>
+      </div>
+    );
+  }
+
+  if (hasError) {
+    return (
+      <div role="alert" className="rounded-xl border border-amber-200 dark:border-amber-900/40 bg-amber-50/80 dark:bg-amber-950/20 px-4 py-3 flex items-center justify-between gap-3">
+        <p className="text-sm text-amber-800 dark:text-amber-200">Could not load billing status for {monthLabel}.</p>
+        {onRetry && <Button size="sm" variant="outline" onClick={onRetry}>Retry</Button>}
       </div>
     );
   }
