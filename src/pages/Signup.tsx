@@ -29,13 +29,13 @@ type SignupFormData = {
 
 const includedDefs = [
   { icon: IndianRupee, label: 'Monthly billing' },
-  { icon: Receipt, label: 'Real-time payment tracking' },
-  { icon: Zap, label: 'Live KPI dashboard' },
-  { icon: BarChart3, label: 'Income & expense reports' },
-  { icon: PieChart, label: 'Who has to pay' },
+  { icon: Receipt, label: 'Payments and receipts' },
+  { icon: Zap, label: 'Clear dashboard' },
+  { icon: BarChart3, label: 'Income and expenses' },
+  { icon: PieChart, label: 'Pending dues' },
   { icon: Building2, label: 'Flat and resident records' },
-  { icon: Users, label: 'Role-based team access' },
-  { icon: Building2, label: 'Society settings & maintenance config' },
+  { icon: Users, label: 'Access for committee members' },
+  { icon: Building2, label: 'Society settings' },
 ] as const;
 
 export default function Signup() {

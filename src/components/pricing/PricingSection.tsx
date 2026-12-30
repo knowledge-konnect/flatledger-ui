@@ -18,7 +18,7 @@ const BENEFITS = [
   'Maintenance billing',
   'Expense tracking',
   'Payment recording',
-  'Who has to pay',
+  'Pending dues',
   'Dashboard & reports',
   'Excel download',
 ];

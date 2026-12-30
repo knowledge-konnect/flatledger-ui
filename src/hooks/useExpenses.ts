@@ -17,20 +17,6 @@ import { logger } from '../lib/logger';
 ===================================================== */
 
 /**
- * Hook: useExpenses
- * Purpose: Fetches all expenses for the current society.
- */
-export function useExpenses() {
-  return useQuery({
-    queryKey: ['expenses', 'list'],
-    queryFn: async (): Promise<ExpenseResponse[]> => {
-      const result = await expensesApi.listExpenses();
-      return result;
-    },
-  });
-}
-
-/**
  * Hook: useExpenseByPublicId
  * Purpose: Fetches a single expense by its public UUID. Disabled when no ID is provided.
  */

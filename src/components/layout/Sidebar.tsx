@@ -1,4 +1,4 @@
-﻿import { AlertTriangle, BarChart3, BookOpen, Building2, ChevronDown, FileDown, IndianRupee, LayoutDashboard, LogOut, Settings, TrendingUp, Users, Wrench, X } from 'lucide-react';
+﻿import { AlertTriangle, BarChart3, BookOpen, Building2, ChevronDown, FileDown, IndianRupee, LayoutDashboard, LogOut, Settings, TrendingUp, Users, Wallet, Wrench, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthProvider';
@@ -8,8 +8,8 @@ import { collectUserRoles, getPrimaryRoleLabel, isAdminRole } from '../../types/
 import { useToast } from '../ui/Toast';
 
 const reportsSubItems = [
-  { name: 'Who has to pay', href: '/reports/defaulters', icon: AlertTriangle },
-  { name: 'Money in and out', href: '/reports/income-vs-expense', icon: TrendingUp },
+  { name: 'Pending dues', href: '/reports/defaulters', icon: AlertTriangle },
+  { name: 'Income and expenses', href: '/reports/income-vs-expense', icon: TrendingUp },
   { name: 'Cash book', href: '/reports/fund-ledger', icon: BookOpen },
   { name: 'Download Excel', href: '/reports/download-reports', icon: FileDown, adminOnly: true },
 ];
@@ -26,8 +26,8 @@ const navGroups = [
     items: [
       { name: 'Flats', href: '/flats', icon: Building2, iconColor: 'text-emerald-500', iconBg: 'bg-emerald-50 dark:bg-emerald-950/60' },
       { name: 'Maintenance', href: '/maintenance', icon: Wrench, iconColor: 'text-orange-500', iconBg: 'bg-orange-50 dark:bg-orange-950/60' },
-      { name: 'Income', href: '/income', icon: IndianRupee, iconColor: 'text-indigo-500', iconBg: 'bg-indigo-50 dark:bg-indigo-950/60' },
-      { name: 'Expenses', href: '/expenses', icon: IndianRupee, iconColor: 'text-red-500', iconBg: 'bg-red-50 dark:bg-red-950/60' },
+      { name: 'Other income', href: '/income', icon: IndianRupee, iconColor: 'text-indigo-500', iconBg: 'bg-indigo-50 dark:bg-indigo-950/60' },
+      { name: 'Expenses', href: '/expenses', icon: Wallet, iconColor: 'text-red-500', iconBg: 'bg-red-50 dark:bg-red-950/60' },
       { name: 'Reports', href: '/reports', icon: BarChart3, iconColor: 'text-violet-500', iconBg: 'bg-violet-50 dark:bg-violet-950/60' },
     ],
   },

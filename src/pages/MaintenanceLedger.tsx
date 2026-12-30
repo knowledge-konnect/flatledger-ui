@@ -1,3 +1,4 @@
+import { Clock, IndianRupee } from 'lucide-react';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
@@ -75,15 +76,15 @@ export default function MaintenanceLedger() {
         {ledger && (
           <>
             <Totals items={[
-              { label: 'To pay', value: formatCurrency(ledger.totalOutstanding), tone: ledger.totalOutstanding > 0 ? 'owed' : undefined },
-              ...(ledger.totalAdvance > 0 ? [{ label: 'Paid ahead', value: formatCurrency(ledger.totalAdvance) }] : []),
+              { label: 'Pending dues', icon: Clock, value: formatCurrency(ledger.totalOutstanding), tone: ledger.totalOutstanding > 0 ? 'due' : undefined },
+              ...(ledger.totalAdvance > 0 ? [{ label: 'Advance', icon: IndianRupee, note: 'Used for the next bills', value: formatCurrency(ledger.totalAdvance) }] : []),
             ]} />
 
             <div className="grid items-start gap-6 xl:grid-cols-2">
               <section className="card overflow-x-auto p-0">
                 <h2 className="px-5 py-4 text-base font-semibold">Bills</h2>
                 <table className="table border-t border-slate-200 dark:border-slate-800">
-                  <thead><tr><th className="text-left">Month</th><th className="text-right">Bill</th><th className="text-right">Paid</th><th className="text-right">Left</th>{isAdmin && <th><span className="sr-only">Action</span></th>}</tr></thead>
+                  <thead><tr><th className="text-left">Month</th><th className="text-right">Bill</th><th className="text-right">Paid</th><th className="text-right">Pending</th>{isAdmin && <th><span className="sr-only">Action</span></th>}</tr></thead>
                   <tbody>
                     {ledger.openingBalances.filter((o) => o.remainingAmount > 0).map((o) => (
                       <tr key={o.adjustmentPublicId}>

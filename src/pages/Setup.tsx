@@ -13,7 +13,7 @@ import { useMaintenanceConfig, useUpdateMaintenanceConfig } from '../hooks/useSo
 import { cn } from '../lib/utils';
 
 const STEPS = [
-  { id: 'maintenance-config', title: 'Monthly amount' },
+  { id: 'maintenance-config', title: 'Monthly maintenance' },
   { id: 'flats', title: 'Add your flats' },
   { id: 'opening-balance', title: 'Opening balance' },
 ];
@@ -69,10 +69,10 @@ export default function Setup() {
     ),
     'opening-balance': (
       <>
-        <p className="text-[15px]">Enter the money the society has now, and which flats have old dues. If there is nothing to bring, start from zero.</p>
+        <p className="text-[15px]">Enter the society's balance today and the old dues of each flat. If there are none, choose "No opening balance".</p>
         <div className="mt-4 flex flex-wrap gap-2">
-          <Link to="/settings/opening-balance" className="btn btn-primary">Enter balances</Link>
-          <Button variant="outline" isLoading={startFromZero.isPending} onClick={() => run(() => startFromZero.mutateAsync())}>Start from zero</Button>
+          <Link to="/settings/opening-balance" className="btn btn-primary">Enter opening balance</Link>
+          <Button variant="outline" isLoading={startFromZero.isPending} onClick={() => run(() => startFromZero.mutateAsync())}>No opening balance</Button>
           <Link to="/flats" className="btn btn-ghost">Add more flats</Link>
         </div>
       </>
@@ -102,7 +102,7 @@ export default function Setup() {
                     <h2 className={cn('text-base font-semibold leading-7', !done && !active && 'text-slate-500')}>{step.title}</h2>
                     {done && (
                       <p className="text-[15px]">
-                        {step.id === 'maintenance-config' && config ? `₹${config.defaultMonthlyCharge.toLocaleString('en-IN')} for each flat` : step.id === 'flats' ? flatsText : fromZero ? 'Starting from zero' : 'Saved'}
+                        {step.id === 'maintenance-config' && config ? `₹${config.defaultMonthlyCharge.toLocaleString('en-IN')} for each flat` : step.id === 'flats' ? flatsText : fromZero ? 'No opening balance' : 'Saved'}
                         {fromZero && <button type="button" className="ml-3 text-sm font-medium text-primary hover:underline" disabled={undoStartFromZero.isPending} onClick={() => run(() => undoStartFromZero.mutateAsync())}>Change</button>}
                       </p>
                     )}

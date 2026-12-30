@@ -38,7 +38,7 @@ const faqs = [
   {
     question: 'Can I export my society data?',
     answer:
-      'Yes. You can export payment records, expense reports, and financial summaries as CSV or PDF from the Reports section at any time.',
+      'Yes. You can export payment records, expense reports, and financial summaries to Excel from Reports > Download Excel at any time.',
   },
   {
     question: 'What payment methods are accepted for subscriptions?',

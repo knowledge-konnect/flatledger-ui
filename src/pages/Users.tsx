@@ -466,7 +466,7 @@ export default function Users() {
           </div>
         </div>
 
-        {/* Add/Edit User Modal */}
+        {/* Add/Edit member Modal */}
         {isAdmin && (
           <Modal
             isOpen={showModal}

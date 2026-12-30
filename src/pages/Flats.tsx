@@ -457,8 +457,8 @@ export default function Flats() {
                         <SortHead label="Owner" field="ownerName" />
                         <th className="text-left">Tenant</th>
                         <th className="text-left">Phone</th>
-                        <th className="text-left">Living there</th>
-                        <SortHead label="Monthly" field="maintenanceAmount" right />
+                        <th className="text-left">Occupied by</th>
+                        <SortHead label="Monthly maintenance" field="maintenanceAmount" right />
                         <th><span className="sr-only">Actions</span></th>
                       </tr>
                     </thead>
@@ -517,11 +517,11 @@ export default function Flats() {
 
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <Input label="Flat number" placeholder="For example: 101" error={errors.flatNumber?.message} {...register('flatNumber')} />
-                <Input label="Monthly amount (₹)" type="number" step="0.01" error={errors.maintenanceAmount?.message} {...register('maintenanceAmount')} />
+                <Input label="Monthly maintenance (₹)" type="number" step="0.01" error={errors.maintenanceAmount?.message} {...register('maintenanceAmount')} />
                 <Input label="Owner name" error={errors.ownerName?.message} {...register('ownerName')} />
                 <Input label="Owner phone" type="tel" maxLength={10} placeholder="10 digits" error={errors.ownerPhone?.message} {...register('ownerPhone')} />
                 <Input label="Owner email (optional)" type="email" error={errors.ownerEmail?.message} {...register('ownerEmail')} />
-                <Select label="Who lives there" options={[{ value: '', label: 'Choose' }, ...statusOptions]} error={errors.statusCode?.message} {...register('statusCode')} />
+                <Select label="Occupied by" options={[{ value: '', label: 'Choose' }, ...statusOptions]} error={errors.statusCode?.message} {...register('statusCode')} />
                 {isRented && (
                   <>
                     <Input label="Tenant name" error={errors.tenantName?.message} {...register('tenantName')} />

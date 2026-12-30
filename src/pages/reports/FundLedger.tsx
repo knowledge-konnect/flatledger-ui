@@ -1,3 +1,4 @@
+import { ArrowDownLeft, ArrowUpRight, BookOpen, Landmark } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import reportsApi, { FundLedgerData } from '../../api/reportsApi';
 import DashboardLayout from '../../components/layout/DashboardLayout';
@@ -81,10 +82,10 @@ export default function FundLedgerPage() {
         {d && (
           <div className="space-y-6">
             <Totals items={[
-              { label: 'Money left', value: formatCurrency(d.closing_balance) },
-              { label: 'At start', value: formatCurrency(openingBalance + totalOpeningFund) },
-              { label: 'Came in', value: formatCurrency(totalCollections) },
-              { label: 'Spent', value: formatCurrency(totalExpenses) },
+              { label: 'Society balance', icon: Landmark, note: 'At the end of these dates', value: formatCurrency(d.closing_balance) },
+              { label: 'Opening balance', icon: BookOpen, note: 'At the start', value: formatCurrency(openingBalance + totalOpeningFund) },
+              { label: 'Total income', icon: ArrowDownLeft, value: formatCurrency(totalCollections) },
+              { label: 'Total expenses', icon: ArrowUpRight, value: formatCurrency(totalExpenses) },
             ]} />
 
             <div className="card overflow-x-auto p-0">
@@ -92,10 +93,10 @@ export default function FundLedgerPage() {
                 <thead>
                   <tr>
                     <th className="text-left">Date</th>
-                    <th className="text-left">From / to</th>
+                    <th className="text-left">Details</th>
                     <th className="text-left">Note</th>
-                    <th className="text-right">In</th>
-                    <th className="text-right">Out</th>
+                    <th className="text-right">Income</th>
+                    <th className="text-right">Expense</th>
                     <th className="text-right">Balance</th>
                   </tr>
                 </thead>

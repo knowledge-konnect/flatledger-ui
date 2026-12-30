@@ -1,26 +1,27 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { ArrowDownLeft, ArrowUpRight, Clock, Landmark } from 'lucide-react';
+import type { MaintenanceMonth } from '../api/maintenanceApi';
+import CategoryDonut from '../components/charts/CategoryDonut';
+import IncomeExpenseChart from '../components/charts/IncomeExpenseChart';
 import DashboardLayout from '../components/layout/DashboardLayout';
 import Button from '../components/ui/Button';
 import LoadingSpinner from '../components/ui/LoadingSpinner';
 import MonthSwitcher from '../components/ui/MonthSwitcher';
 import PageHeader from '../components/ui/PageHeader';
+import Section from '../components/ui/Section';
 import Totals from '../components/ui/Totals';
 import { useAuth } from '../contexts/AuthProvider';
+import { useMaintenanceMonth } from '../hooks/useBilling';
 import { useBillingStatus } from '../hooks/useBillingStatus';
 import { useDashboard } from '../hooks/useDashboard';
 import { useSetupProgress } from '../hooks/useSetupProgress';
 import { useSocietyPeriodBounds } from '../hooks/useSocietyPeriodBounds';
 import { getCurrentYearMonth } from '../lib/periodFilters';
-import { formatCurrency, formatDate, formatPeriodLabel } from '../lib/utils';
+import { formatCurrency, formatDate, formatPeriodLabel, lastDayOf } from '../lib/utils';
 import { collectUserRoles, isAdminRole } from '../types/roles';
 
-function monthRange(month: string) {
-  const [y, m] = month.split('-').map(Number);
-  return { startDate: `${month}-01`, endDate: `${month}-${new Date(y, m, 0).getDate()}` };
-}
-
-/** The society's money at a glance: what is left, who has to pay, and the latest entries. */
+/** The society's accounts at a glance. Every card opens the page with the details. */
 export default function Dashboard() {
   const { user } = useAuth();
   const isAdmin = isAdminRole(collectUserRoles(user));
@@ -35,19 +36,27 @@ export default function Dashboard() {
   }, [setupPending, navigate]);
 
   const [month, setMonth] = useState(getCurrentYearMonth);
-  const { data, isLoading, isError, refetch } = useDashboard(monthRange(month));
+  const { data, isLoading, isError, refetch } = useDashboard({ startDate: `${month}-01`, endDate: lastDayOf(month) });
   const { data: billing } = useBillingStatus(month);
 
+  const { data: maintenance } = useMaintenanceMonth(month);
+
   const snap = data?.snapshot;
-  const toCollect = snap?.total_member_outstanding ?? 0;
-  const owing = data?.top_defaulters ?? [];
+  const pendingDues = snap?.total_member_outstanding ?? 0;
+  const dues = data?.top_defaulters ?? [];
   const recent = data?.recent_activity ?? [];
+  const months = (data?.trends ?? []).map((t) => ({ label: t.label, income: t.income + (t.other_income ?? 0), expenses: t.expense }));
+  const thisMonth = months[months.length - 1];
+  const lastMonth = months[months.length - 2];
+  const flats = maintenance?.flats ?? [];
+  const pendingFlats = flats.filter((f) => f.toPay > 0).length;
 
   return (
     <DashboardLayout title="Dashboard">
       <div className="space-y-6">
         <PageHeader
-          title="Dashboard"
+          title={`Welcome, ${user?.name?.split(' ')[0] ?? ''}`}
+          description="Your society's accounts at a glance"
           beside={<MonthSwitcher month={month} min={minMonth} max={maxMonth} onChange={setMonth} />}
           actions={isAdmin && (
             <>
@@ -68,16 +77,14 @@ export default function Dashboard() {
 
         {snap && !setup.isLoading && !setupPending && (
           <>
-            <div className="card" data-testid="dashboard-content">
-              <Totals
-                items={[
-                  { label: 'Money left', value: formatCurrency(snap.present_balance ?? snap.bank_balance ?? 0) },
-                  { label: 'Still to collect', value: formatCurrency(toCollect), tone: toCollect > 0 ? 'owed' : undefined },
-                  { label: 'Received this month', value: formatCurrency((snap.net_cash_flow ?? 0) + (snap.total_expense ?? 0)) },
-                  { label: 'Spent this month', value: formatCurrency(snap.total_expense ?? 0) },
-                ]}
-              />
-            </div>
+            <Totals
+              items={[
+                { label: 'Society balance', value: formatCurrency(snap.present_balance ?? snap.bank_balance ?? 0), icon: Landmark, note: `At the end of ${formatPeriodLabel(month)}`, to: '/reports/fund-ledger' },
+                { label: 'Pending dues', value: formatCurrency(pendingDues), icon: Clock, note: pendingFlats > 0 ? `From ${pendingFlats} ${pendingFlats === 1 ? 'flat' : 'flats'}` : 'All flats have paid', tone: pendingDues > 0 ? 'due' : undefined, to: '/reports/defaulters' },
+                { label: 'Income this month', value: formatCurrency(thisMonth?.income ?? 0), icon: ArrowDownLeft, note: comparedTo(thisMonth?.income, lastMonth?.income, lastMonth?.label), to: '/reports/income-vs-expense' },
+                { label: 'Expenses this month', value: formatCurrency(snap.total_expense ?? 0), icon: ArrowUpRight, note: comparedTo(snap.total_expense, lastMonth?.expenses, lastMonth?.label), to: '/expenses' },
+              ]}
+            />
 
             {billing?.currentMonth === month && !billing.isGenerated && (
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 dark:border-amber-900 dark:bg-amber-950/30">
@@ -86,21 +93,37 @@ export default function Dashboard() {
               </div>
             )}
 
-            <div className="grid gap-6 lg:grid-cols-2">
-              <List title="Who has to pay" link="/reports/defaulters" empty="Nobody owes anything." testId="top-defaulters">
-                {owing.slice(0, 5).map((d) => (
-                  <Row key={d.flat_no} name={`Flat ${d.flat_no}`} note={d.oldest_due_period ? `Since ${formatPeriodLabel(d.oldest_due_period.slice(0, 7))}` : undefined}>
-                    <span className="text-red-700 dark:text-red-400">{formatCurrency(d.outstanding)}</span>
-                  </Row>
-                ))}
-              </List>
-              <List title="Recent entries" link="/reports/fund-ledger" empty="Payments and expenses will show here." testId="recent-activity">
-                {recent.slice(0, 5).map((r, i) => (
-                  <Row key={i} name={r.type === 'payment' && /^\S+$/.test(r.description) ? `Flat ${r.description}` : r.description} note={formatDate(r.date)}>
-                    {r.type === 'payment' ? <span className="text-emerald-800 dark:text-emerald-400">+{formatCurrency(Math.abs(r.amount))}</span> : <span>−{formatCurrency(Math.abs(r.amount))}</span>}
-                  </Row>
-                ))}
-              </List>
+            <div className="grid gap-6 xl:grid-cols-3">
+              <Section title="Income and expenses" note="Last 6 months" className="xl:col-span-2" link={{ to: '/reports/income-vs-expense', label: 'View report' }}>
+                <IncomeExpenseChart months={months} />
+              </Section>
+              <Section title="Maintenance collection" note={`${formatPeriodLabel(month)} bills`} link={{ to: '/maintenance', label: 'View flats' }}>
+                {maintenance && <Collection month={maintenance} />}
+              </Section>
+            </div>
+
+            <div className="grid gap-6 xl:grid-cols-3">
+              <Section title="Expenses by category" note={formatPeriodLabel(month)} link={{ to: '/expenses', label: 'View all' }}>
+                <CategoryDonut max={5} items={(data?.expense_breakdown ?? []).map((e) => ({ name: e.category, amount: e.amount }))} />
+              </Section>
+              <Section title="Highest pending dues" note="Old dues included" link={{ to: '/reports/defaulters', label: 'View all' }}>
+                <Rows empty="No pending dues. All flats have paid.">
+                  {dues.slice(0, 5).map((d) => (
+                    <Row key={d.flat_no} name={`Flat ${d.flat_no}`} note={d.oldest_due_period ? `Unpaid since ${formatPeriodLabel(d.oldest_due_period.slice(0, 7))}` : undefined}>
+                      <span className="text-red-700 dark:text-red-400">{formatCurrency(d.outstanding)}</span>
+                    </Row>
+                  ))}
+                </Rows>
+              </Section>
+              <Section title="Recent activity" note="Payments and expenses" link={{ to: '/reports/fund-ledger', label: 'View all' }}>
+                <Rows empty="Payments and expenses will show here.">
+                  {recent.slice(0, 5).map((r, i) => (
+                    <Row key={i} name={r.type === 'payment' && /^\S+$/.test(r.description) ? `Flat ${r.description}` : r.description} note={formatDate(r.date)}>
+                      {r.type === 'payment' ? <span className="text-emerald-800 dark:text-emerald-400">+{formatCurrency(Math.abs(r.amount))}</span> : <span>−{formatCurrency(Math.abs(r.amount))}</span>}
+                    </Row>
+                  ))}
+                </Rows>
+              </Section>
             </div>
           </>
         )}
@@ -109,21 +132,52 @@ export default function Dashboard() {
   );
 }
 
-function List({ title, link, empty, testId, children }: { title: string; link: string; empty: string; testId: string; children: React.ReactNode[] }) {
+/** "12% more than Nov 2026", or nothing when last month is empty. */
+function comparedTo(now = 0, before = 0, label = '') {
+  if (!before) return label ? `Nothing in ${label}` : undefined;
+  const change = Math.round(((now - before) / before) * 100);
+  return change === 0 ? `Same as ${label}` : `${Math.abs(change)}% ${change > 0 ? 'more' : 'less'} than ${label}`;
+}
+
+function Collection({ month }: { month: MaintenanceMonth }) {
+  const count = (status: string) => month.flats.filter((f) => f.status === status).length;
+  const percent = month.billed > 0 ? Math.min(100, Math.round((month.received / month.billed) * 100)) : 0;
+  const rows = [
+    { label: 'Paid', value: count('paid'), color: 'bg-emerald-600' },
+    { label: 'Partly paid', value: count('partPaid'), color: 'bg-amber-500' },
+    { label: 'Unpaid', value: count('due'), color: 'bg-red-600' },
+  ];
+
   return (
-    <section className="card p-0" data-testid={testId}>
-      <header className="flex items-center justify-between border-b border-slate-200 px-5 py-4 dark:border-slate-800">
-        <h2 className="text-base font-semibold">{title}</h2>
-        {children.length > 0 && <Link to={link} className="text-sm font-medium text-primary hover:underline">See all</Link>}
-      </header>
-      {children.length > 0 ? <ul className="divide-y divide-slate-200 dark:divide-slate-800">{children}</ul> : <p className="px-5 py-10 text-center text-[15px]">{empty}</p>}
-    </section>
+    <div className="flex flex-1 flex-col justify-between gap-5">
+      <div>
+        <p className="text-4xl font-semibold tabular-nums text-slate-900 dark:text-white">{percent}%</p>
+        <p className="mt-1 text-[15px]">{formatCurrency(month.received)} of {formatCurrency(month.billed)} collected</p>
+        <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800" role="progressbar" aria-label="Collected" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
+          <div className="h-full rounded-full bg-primary" style={{ width: `${percent}%` }} />
+        </div>
+      </div>
+      <ul className="divide-y divide-slate-200 dark:divide-slate-800">
+        {rows.map((r) => (
+          <li key={r.label} className="flex items-center gap-2.5 py-2.5 text-[15px]">
+            <span className={`h-2.5 w-2.5 rounded-full ${r.color}`} />
+            {r.label}
+            <span className="ml-auto font-semibold tabular-nums text-slate-900 dark:text-white">{r.value} {r.value === 1 ? 'flat' : 'flats'}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
+}
+
+function Rows({ empty, children }: { empty: string; children: React.ReactNode[] }) {
+  if (children.length === 0) return <p className="flex flex-1 items-center justify-center py-14 text-center text-[15px]">{empty}</p>;
+  return <ul className="divide-y divide-slate-200 dark:divide-slate-800">{children}</ul>;
 }
 
 function Row({ name, note, children }: { name: string; note?: string; children: React.ReactNode }) {
   return (
-    <li className="flex items-center justify-between gap-4 px-5 py-3 text-[15px]">
+    <li className="flex items-center justify-between gap-4 py-2.5 text-[15px]">
       <div className="min-w-0">
         <p className="truncate text-[15px] font-medium text-slate-900 dark:text-white">{name}</p>
         {note && <p className="text-sm text-slate-600 dark:text-slate-400">{note}</p>}

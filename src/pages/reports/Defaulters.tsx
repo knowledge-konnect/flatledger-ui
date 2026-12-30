@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Search } from 'lucide-react';
+import { Building2, Clock, Search } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import reportsApi from '../../api/reportsApi';
@@ -28,17 +28,17 @@ export default function DefaultersPage() {
     .sort((a, b) => b.total_outstanding - a.total_outstanding);
 
   const download = () => exportCsv(
-    shown.map((d) => ({ Flat: d.flat_no, Owner: d.owner_name, Phone: d.contact_mobile, 'To pay': d.total_outstanding, 'Unpaid months': d.pending_months })),
-    ['Flat', 'Owner', 'Phone', 'To pay', 'Unpaid months'],
-    'who-has-to-pay.csv',
+    shown.map((d) => ({ Flat: d.flat_no, Owner: d.owner_name, Phone: d.contact_mobile, 'Pending dues': d.total_outstanding, 'Unpaid months': d.pending_months })),
+    ['Flat', 'Owner', 'Phone', 'Pending dues', 'Unpaid months'],
+    'pending-dues.csv',
   );
 
   return (
     <DashboardLayout title="Reports">
       <div className="space-y-6">
         <PageHeader
-          title="Who has to pay"
-          description="Old dues included"
+          title="Pending dues"
+          description="Flats that have not paid, highest first"
           actions={<Button variant="outline" onClick={download} disabled={shown.length === 0}>Download</Button>}
         />
 
@@ -47,14 +47,14 @@ export default function DefaultersPage() {
 
         {!isLoading && !isError && (data.length === 0 ? (
           <div className="card py-12 text-center">
-            <p className="font-medium text-slate-900 dark:text-white">Nobody owes anything</p>
+            <p className="font-medium text-slate-900 dark:text-white">No pending dues</p>
             <p className="mt-1 text-[15px]">All flats have paid.</p>
           </div>
         ) : (
           <>
             <Totals items={[
-              { label: 'Still to collect', value: formatCurrency(total), tone: 'owed' },
-              { label: 'Flats', value: String(data.length) },
+              { label: 'Total pending dues', value: formatCurrency(total), icon: Clock, tone: 'due', note: 'Old dues included' },
+              { label: 'Flats with dues', value: String(data.length), icon: Building2 },
             ]} />
             <div className="card overflow-hidden p-0">
               <div className="flex justify-end border-b border-slate-200 px-4 py-3 dark:border-slate-800">
@@ -70,8 +70,8 @@ export default function DefaultersPage() {
                       <th className="text-left">Flat</th>
                       <th className="text-left">Name</th>
                       <th className="text-left">Phone</th>
-                      <th className="text-left">Not paid since</th>
-                      <th className="text-right">To pay</th>
+                      <th className="text-left">Unpaid since</th>
+                      <th className="text-right">Pending dues</th>
                       <th><span className="sr-only">Action</span></th>
                     </tr>
                   </thead>

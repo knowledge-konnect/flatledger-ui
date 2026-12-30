@@ -31,7 +31,7 @@ const PLAN_FEATURES = [
   'Monthly bills for every flat',
   'Payments, receipts and old dues',
   'Expenses and other income',
-  'Who has to pay, money in and out, cash book',
+  'Pending dues, income and expenses, cash book',
   'Excel download',
   'Separate logins for committee members',
 ];

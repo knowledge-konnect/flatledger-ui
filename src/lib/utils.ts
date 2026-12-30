@@ -180,3 +180,16 @@ export function getBalanceTextClasses(color: 'red' | 'green' | 'slate'): string 
   };
   return colorMap[color];
 }
+
+/** '2026-12' moved by a number of months. */
+export function shiftMonth(month: string, by: number): string {
+  const [y, m] = month.split('-').map(Number);
+  const d = new Date(y, m - 1 + by, 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
+/** '2026-12' becomes '2026-12-31'. */
+export function lastDayOf(month: string): string {
+  const [y, m] = month.split('-').map(Number);
+  return `${month}-${new Date(y, m, 0).getDate()}`;
+}

@@ -193,22 +193,22 @@ export const FAQ_CATEGORIES: FAQCategory[] = [
       {
         question: 'What reports are available?',
         answer:
-          'There are 4, in the sidebar under Reports:\n• **Who Has to Pay** – flats that owe money\n• **Money In & Out** – income and spending each month, and what it was spent on\n• **Cash Book** – every rupee in and out, with the balance\n• **Download Excel** – monthly and yearly files (admin only)',
+          'There are 4, in the sidebar under Reports:\n• **Pending dues** – flats that owe money\n• **Income and expenses** – income and spending each month, and what it was spent on\n• **Cash book** – every rupee in and out, with the balance\n• **Download Excel** – monthly and yearly files (admin only)',
       },
       {
         question: 'How do I see which flats have to pay?',
         answer:
-          'Go to **Reports → Who Has to Pay**. It lists every flat that owes money, old dues included.',
+          'Go to **Reports → Pending dues**. It lists every flat that owes money, old dues included.',
       },
       {
         question: 'How do I compare income and spending?',
         answer:
-          'Go to **Reports → Money In & Out**. It shows income, spending and the difference for each month, and spending by type.',
+          'Go to **Reports → Income and expenses**. It shows income, spending and the difference for each month, and spending by type.',
       },
       {
-        question: 'What is the Cash Book?',
+        question: 'What is the Cash book?',
         answer:
-          'Go to **Reports → Cash Book**. It shows the money at the start, every payment and expense, and the money left. Useful for the annual society meeting.',
+          'Go to **Reports → Cash book**. It shows the money at the start, every payment and expense, and the closing balance. Useful for the annual society meeting.',
       },
       {
         question: 'Where do I see payments received?',
@@ -229,19 +229,19 @@ export const FAQ_CATEGORIES: FAQCategory[] = [
     description: 'Manage members & permissions',
     faqs: [
       {
-        question: 'How do I add a new user?',
+        question: 'How do I add a new member?',
         answer:
-          'Go to **Users** from the sidebar (Admin section) → click **"Add User"** → enter their **Name**, **Email**, **Phone**, and select a **Role** → click **Add User**. The user receives login credentials at their email.',
+          'Go to **Members** from the sidebar (Admin section) → click **"Add member"** → enter their **Name**, **Email**, **Phone**, and select a **Role** → click **Add member**. The member receives login credentials at their email.',
       },
       {
-        question: 'How do I edit a user or change their role?',
+        question: 'How do I edit a member or change their role?',
         answer:
-          'Open **Users** → find the user → click the **Edit** icon → the **"Edit User"** modal opens → change the **Role** or other details → click **Save**.',
+          'Open **Members** → find the member → click the **Edit** icon → the **"Edit member"** modal opens → change the **Role** or other details → click **Save**.',
       },
       {
-        question: 'How do I delete a user?',
+        question: 'How do I delete a member?',
         answer:
-          'Open **Users** → find the user → click the **Delete** icon → confirm in the **"Delete User"** dialog. This permanently removes the user\'s access.',
+          'Open **Members** → find the member → click the **Delete** icon → confirm in the **"Delete member"** dialog. This permanently removes the user\'s access.',
       },
       {
         question: 'What are the available user roles?',
@@ -249,9 +249,9 @@ export const FAQ_CATEGORIES: FAQCategory[] = [
           '• **Society Admin** – Full access to all features including billing and settings.\n• **Admin** – Can manage flats, maintenance, expenses, and users.\n• **Treasurer** – Financial access: can record payments, manage expenses, and view reports.\n• **Viewer** – Read-only access to view data without making changes.',
       },
       {
-        question: 'Who can access the Users page?',
+        question: 'Who can access the Members page?',
         answer:
-          'The **Users** page is under the **Admin** section in the sidebar and is only visible to users with the **Society Admin** or **Admin** role. Treasurers and Viewers do not have access to manage users.',
+          'The **Members** page is under the **Admin** section in the sidebar and is only visible to users with the **Society Admin** or **Admin** role. Treasurers and Viewers do not have access to manage users.',
       },
     ],
   },
@@ -425,7 +425,7 @@ export const LANDING_FAQ_CATEGORIES: FAQCategory[] = [
       {
         question: 'Can I track defaulters?',
         answer:
-          'Yes. Go to **Reports → Who Has to Pay** for every flat that owes money. The **Dashboard** also shows a pending dues summary. Both can be exported as CSV.',
+          'Yes. Go to **Reports → Pending dues** for every flat that owes money. The **Dashboard** also shows a pending dues summary. The report can be downloaded as CSV.',
       },
     ],
   },

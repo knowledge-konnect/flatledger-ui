@@ -87,7 +87,7 @@ export default function Subscription() {
             {[
               { title: 'Maintenance billing', desc: 'Generate bills for all flats in one click.' },
               { title: 'Expense tracking', desc: 'Record society expenses by category anytime.' },
-              { title: 'Dashboard & reports', desc: 'Money left, dues and recent entries at a glance.' },
+              { title: 'Dashboard & reports', desc: 'Society balance, dues and recent entries at a glance.' },
               { title: 'Reports & exports', desc: 'Monthly and yearly reports downloadable instantly.' },
               { title: 'Unlimited users', desc: 'Add committee members with role-based access.' },
               { title: '30-day free trial', desc: 'Full access, no credit card required.' },

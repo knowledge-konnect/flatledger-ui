@@ -1,3 +1,4 @@
+import { Building2, IndianRupee, Landmark } from 'lucide-react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -75,6 +76,7 @@ export default function Income() {
             .sort((a, b) => new Date(b.paymentDate).getTime() - new Date(a.paymentDate).getTime());
     }, [incomePayments]);
 
+    const fromFlats = incomeRows.filter((row) => row.flatNumber).reduce((sum, row) => sum + row.amount, 0);
     const total = incomeRows.reduce((sum, row) => sum + row.amount, 0);
     const today = formatLocalDateInput(new Date());
 
@@ -127,8 +129,8 @@ export default function Income() {
         <DashboardLayout title="Income">
             <div className="space-y-6">
                 <PageHeader
-                    title="Income"
-                    description="Money other than maintenance: bank interest, parking, lift and hall charges"
+                    title="Other income"
+                    description="Income that is not maintenance, such as bank interest or parking"
                     beside={<MonthSwitcher month={month} min={minMonth} max={maxMonth} onChange={setMonth} />}
                     actions={isAdmin && <Button onClick={() => setShowAddModal(true)}>Add income</Button>}
                 />
@@ -143,7 +145,11 @@ export default function Income() {
 
                 {!isLoading && !isError && (
                     <>
-                        <Totals items={[{ label: `Received in ${formatPeriodLabel(month)}`, value: formatCurrency(total) }]} />
+                        <Totals items={[
+                            { label: 'Total other income', value: formatCurrency(total), icon: IndianRupee, note: `${incomeRows.length} ${incomeRows.length === 1 ? 'entry' : 'entries'} in ${formatPeriodLabel(month)}` },
+                            { label: 'From flats', value: formatCurrency(fromFlats), icon: Building2, note: 'Parking, lift and other charges' },
+                            { label: 'From other sources', value: formatCurrency(total - fromFlats), icon: Landmark, note: 'Bank interest and similar' },
+                        ]} />
                         <div className="card overflow-x-auto p-0">
                             <table className="table">
                                 <thead>

@@ -1,8 +1,8 @@
 import { formatCurrency } from './utils';
 
 export const axisLabelStyle = {
-  colors: '#1e293b',
-  fontSize: '11px',
+  colors: '#64748B',
+  fontSize: '12px',
 };
 
 export const baseChartOptions = {
@@ -20,7 +20,9 @@ export const baseGrid = {
 };
 
 export function currencyK(value: number): string {
-  return `₹${(value / 1000).toFixed(0)}k`;
+  if (Math.abs(value) >= 100000) return `₹${+(value / 100000).toFixed(1)}L`;
+  if (Math.abs(value) >= 1000) return `₹${+(value / 1000).toFixed(1)}k`;
+  return `₹${Math.round(value)}`;
 }
 
 export function currencyTooltip(value: number): string {

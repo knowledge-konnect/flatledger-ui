@@ -36,7 +36,7 @@ function receiptText(r: PaymentReceipt) {
     r.societyName ?? '',
     `Received ${formatCurrency(r.amount)} for Flat ${r.flatNo} on ${formatDate(r.paymentDate)} by ${r.paymentModeName}.`,
     ...paidFor(r).map((p) => `${p.label}: ${formatCurrency(p.amount)}`),
-    (r.stillToPay ?? 0) > 0 ? `Still to pay: ${formatCurrency(r.stillToPay)}` : 'No dues left. Thank you.',
+    (r.stillToPay ?? 0) > 0 ? `Pending dues: ${formatCurrency(r.stillToPay)}` : 'No pending dues. Thank you.',
   ].join('\n');
 }
 
@@ -84,7 +84,7 @@ export default function ReceiptPanel({ receiptId, flatPublicId, onUndo, onClose 
               <div key={p.label} className="flex justify-between py-2.5"><dt>{p.label}</dt><dd className="tabular-nums">{formatCurrency(p.amount)}</dd></div>
             ))}
             <div className="flex justify-between py-2.5 font-semibold">
-              <dt>Still to pay</dt>
+              <dt>Pending dues</dt>
               <dd className={(r.stillToPay ?? 0) > 0 ? 'tabular-nums text-red-700 dark:text-red-400' : 'tabular-nums'}>{formatCurrency(r.stillToPay ?? 0)}</dd>
             </div>
           </dl>

@@ -1,9 +1,9 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import ReactApexChart from 'react-apexcharts';
+import { ArrowDownLeft, ArrowUpRight, Landmark } from 'lucide-react';
+import IncomeExpenseChart from '../../components/charts/IncomeExpenseChart';
 import DashboardLayout from '../../components/layout/DashboardLayout';
 import PageHeader from '../../components/ui/PageHeader';
 import Totals from '../../components/ui/Totals';
-import { axisLabelStyle, baseChartOptions, baseGrid, currencyK, currencyTooltip } from '../../lib/chartOptions';
 import reportsApi, { IncomeVsExpenseData, ExpenseCategory } from '../../api/reportsApi';
 import {
   ReportState, initialState, ReportLoading, ReportError, ReportDates,
@@ -59,7 +59,7 @@ export default function IncomeVsExpensePage() {
     <DashboardLayout title="Reports">
       <div className="space-y-6">
         <PageHeader
-          title="Money in and out"
+          title="Income and expenses"
           description="What came in and what was spent each month"
         />
 
@@ -70,38 +70,21 @@ export default function IncomeVsExpensePage() {
         {state.data && (
           <div className="space-y-6">
             <Totals items={[
-              { label: state.data.net_balance >= 0 ? 'Saved' : 'Spent more than came in', value: formatCurrency(Math.abs(state.data.net_balance)) },
-              { label: 'Came in', value: formatCurrency(state.data.total_income) },
-              { label: 'Spent', value: formatCurrency(state.data.total_expense) },
+              { label: 'Total income', icon: ArrowDownLeft, value: formatCurrency(state.data.total_income) },
+              { label: 'Total expenses', icon: ArrowUpRight, value: formatCurrency(state.data.total_expense) },
+              { label: state.data.net_balance >= 0 ? 'Savings' : 'Shortfall', icon: Landmark, note: state.data.net_balance >= 0 ? 'Income minus expenses' : 'Expenses were more than income', value: formatCurrency(Math.abs(state.data.net_balance)) },
             ]} />
 
             {monthsAsc.length > 1 && (
               <div className="card">
-                <ReactApexChart
-                  type="bar"
-                  height={240}
-                  series={[
-                    { name: 'Came in', data: monthsAsc.map((m) => m.income) },
-                    { name: 'Spent', data: monthsAsc.map((m) => m.expense) },
-                  ]}
-                  options={{
-                    ...baseChartOptions,
-                    colors: ['#047857', '#94A3B8'],
-                    plotOptions: { bar: { borderRadius: 3, columnWidth: '50%' } },
-                    xaxis: { categories: monthsAsc.map((m) => fmtPeriod(m.month)), labels: { style: axisLabelStyle } },
-                    yaxis: { labels: { formatter: (v: number) => currencyK(v), style: axisLabelStyle } },
-                    tooltip: { y: { formatter: (v: number) => currencyTooltip(v) }, theme: 'light' },
-                    legend: { position: 'top', horizontalAlign: 'left', fontSize: '14px' },
-                    grid: baseGrid,
-                  }}
-                />
+                <IncomeExpenseChart months={monthsAsc.map((m) => ({ label: fmtPeriod(m.month), income: m.income, expenses: m.expense }))} height={260} />
               </div>
             )}
 
             <div className="grid items-start gap-6 lg:grid-cols-2">
               <div className="card overflow-x-auto p-0">
                 <table className="table">
-                  <thead><tr><th className="text-left">Month</th><th className="text-right">Came in</th><th className="text-right">Spent</th><th className="text-right">Difference</th></tr></thead>
+                  <thead><tr><th className="text-left">Month</th><th className="text-right">Income</th><th className="text-right">Expenses</th><th className="text-right">Difference</th></tr></thead>
                   <tbody>
                     {monthsDesc.map((m) => (
                       <tr key={m.month}>
@@ -118,7 +101,7 @@ export default function IncomeVsExpensePage() {
               {catSorted.length > 0 && (
                 <div className="card overflow-x-auto p-0">
                   <table className="table">
-                    <thead><tr><th className="text-left">Spent on</th><th className="text-right">Amount</th><th className="text-right">Share</th></tr></thead>
+                    <thead><tr><th className="text-left">Category</th><th className="text-right">Amount</th><th className="text-right">Share</th></tr></thead>
                     <tbody>
                       {catSorted.map((c) => (
                         <tr key={c.category_code}>

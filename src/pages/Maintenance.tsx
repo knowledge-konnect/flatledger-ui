@@ -1,4 +1,4 @@
-import { Search } from 'lucide-react';
+import { Building2, Clock, IndianRupee, Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import type { MonthFlat } from '../api/maintenanceApi';
@@ -48,7 +48,7 @@ export default function Maintenance() {
   }, [month]);
 
   const paidCount = flats.filter((f) => f.status === 'paid').length;
-  const stillToCollect = flats.reduce((sum, f) => sum + Math.max(0, f.toPay), 0);
+  const pendingDues = flats.reduce((sum, f) => sum + Math.max(0, f.toPay), 0);
   const query = search.trim().toLowerCase();
   const shown = flats.filter((f) =>
     (tab === 'all' || (tab === 'paid') === (f.status === 'paid'))
@@ -80,6 +80,7 @@ export default function Maintenance() {
       <div className="space-y-6 pb-20">
         <PageHeader
           title="Maintenance"
+          description="Monthly bills and payments of every flat"
           beside={<MonthSwitcher month={period} min={minMonth} max={maxMonth} onChange={(m) => { setPeriod(m); setSaved(null); }} />}
           actions={isAdmin && <Button onClick={() => setPayFor('')} disabled={flats.length === 0}>Add payment</Button>}
         />
@@ -104,11 +105,10 @@ export default function Maintenance() {
           <>
             <Totals
               items={[
-                { label: 'Still to collect', value: formatCurrency(stillToCollect), tone: stillToCollect > 0 ? 'owed' : undefined },
-                { label: `Received for ${formatPeriodLabel(period)}`, value: `${formatCurrency(month.received)} of ${formatCurrency(month.billed)}` },
-                { label: 'Flats paid', value: `${paidCount} of ${flats.length}` },
+                { label: 'Pending dues', value: formatCurrency(pendingDues), icon: Clock, note: 'Old dues included', tone: pendingDues > 0 ? 'due' : undefined },
+                { label: 'Collected', value: formatCurrency(month.received), icon: IndianRupee, note: `of ${formatCurrency(month.billed)} billed for ${formatPeriodLabel(period)}`, progress: month.billed > 0 ? (month.received / month.billed) * 100 : 0 },
+                { label: 'Flats paid', value: `${paidCount} of ${flats.length}`, icon: Building2, note: paidCount === flats.length ? 'Everyone has paid' : `${flats.length - paidCount} still pending` },
               ]}
-              progress={month.billed > 0 ? (month.received / month.billed) * 100 : undefined}
             />
 
             {billing?.currentMonth === period && !billing.isGenerated && (
@@ -121,7 +121,7 @@ export default function Maintenance() {
             <div className="card overflow-hidden p-0">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3 dark:border-slate-800">
                 <div className="flex gap-1" role="group" aria-label="Show">
-                  {([['all', `All ${flats.length}`], ['toPay', `To pay ${flats.length - paidCount}`], ['paid', `Paid ${paidCount}`]] as [Tab, string][]).map(([key, label]) => (
+                  {([['all', `All ${flats.length}`], ['toPay', `Pending ${flats.length - paidCount}`], ['paid', `Paid ${paidCount}`]] as [Tab, string][]).map(([key, label]) => (
                     <button
                       key={key}
                       type="button"
@@ -146,7 +146,7 @@ export default function Maintenance() {
                       <th className="w-28 text-left">Flat</th>
                       <th className="text-left">Name</th>
                       <th className="text-left">Status</th>
-                      <th className="w-32 text-right">To pay</th>
+                      <th className="w-36 text-right">Pending dues</th>
                       <th className="w-44"><span className="sr-only">Action</span></th>
                     </tr>
                   </thead>
@@ -210,6 +210,6 @@ function Status({ flat }: { flat: MonthFlat }) {
   }
   const old = flat.oldDues > 0 ? `, ${formatCurrency(flat.oldDues)} is old dues` : '';
   return flat.status === 'partPaid'
-    ? <span className="text-amber-800 dark:text-amber-300">Part paid, {formatCurrency(flat.paid)} received{old}</span>
-    : <span>Not paid{old}</span>;
+    ? <span className="text-amber-800 dark:text-amber-300">Partly paid, {formatCurrency(flat.paid)} received{old}</span>
+    : <span>Unpaid{old}</span>;
 }
