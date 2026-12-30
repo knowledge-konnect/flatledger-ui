@@ -1,5 +1,5 @@
 ﻿import { zodResolver } from '@hookform/resolvers/zod';
-import { Search, Tag, Trash2, TrendingDown, TrendingUp, Wallet } from 'lucide-react';
+import { Plus, Tag, Trash2, TrendingDown, TrendingUp, Wallet } from 'lucide-react';
 import { useState } from 'react';
 import ReactApexChart from 'react-apexcharts';
 import { useForm } from 'react-hook-form';
@@ -13,6 +13,7 @@ import LoadingSpinner from '../components/ui/LoadingSpinner';
 import Modal, { ModalFooter } from '../components/ui/Modal';
 import MonthSwitcher from '../components/ui/MonthSwitcher';
 import PageHeader from '../components/ui/PageHeader';
+import SearchBox from '../components/ui/SearchBox';
 import Section from '../components/ui/Section';
 import Select from '../components/ui/Select';
 import { useToast } from '../components/ui/Toast';
@@ -281,7 +282,7 @@ export default function Expenses() {
           title="Expenses"
           description="Everything the society has spent"
           beside={<MonthSwitcher month={month} min={minMonth} max={maxMonth} onChange={setMonth} />}
-          actions={isAdmin && <Button onClick={() => openAddExpenseModal()}>Add expense</Button>}
+          actions={isAdmin && <Button onClick={() => openAddExpenseModal()}><Plus className="h-4 w-4" />Add expense</Button>}
         />
 
         {isLoading && <LoadingSpinner centered />}
@@ -332,10 +333,7 @@ export default function Expenses() {
                   <option value="">All categories</option>
                   {categoriesData.map((c) => <option key={c.code} value={c.code}>{c.displayName}</option>)}
                 </select>
-                <div className="relative w-72">
-                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
-                  <input className="input h-10 pl-9" type="search" aria-label="Search expenses" placeholder="Search vendor or note" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
-                </div>
+                <SearchBox placeholder="Search vendor or note" value={searchTerm} onChange={setSearchTerm} />
               </div>
               <div className="overflow-x-auto">
                 <table className="table">

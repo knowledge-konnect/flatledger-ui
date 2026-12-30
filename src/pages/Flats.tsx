@@ -1,19 +1,25 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ChevronDown, ChevronUp, Search, Trash } from 'lucide-react';
+import { Building2, ChevronDown, ChevronUp, DoorOpen, Download, Home, IndianRupee, Plus, Trash, Upload } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router-dom';
 import { z } from 'zod';
 import ImportFlatsModal from '../components/Flats/ImportFlatsModal';
 import DashboardLayout from '../components/layout/DashboardLayout';
+import Badge from '../components/ui/Badge';
 import Button from '../components/ui/Button';
 import EmptyState from '../components/ui/EmptyState';
+import FilterTabs from '../components/ui/FilterTabs';
 import Input from '../components/ui/Input';
 import LoadingSpinner from '../components/ui/LoadingSpinner';
 import Modal, { ModalFooter } from '../components/ui/Modal';
 import PageHeader from '../components/ui/PageHeader';
+import PersonCell from '../components/ui/PersonCell';
 import Pagination from '../components/ui/Pagination';
 import Select from '../components/ui/Select';
+import SearchBox from '../components/ui/SearchBox';
+import Totals from '../components/ui/Totals';
+import { useMaintenanceMonth } from '../hooks/useBilling';
 import { useDebounce } from '../hooks/useDebounce';
 import { useFlatStatuses } from '../hooks/useFlats';
 import { useSetupProgress } from '../hooks/useSetupProgress';
@@ -21,6 +27,7 @@ import { useKeyboardShortcut } from '../hooks/useKeyboardShortcut';
 import { useMaintenanceConfig } from '../hooks/useSocieties';
 import { exportCsv as exportCsvLib } from '../lib/exportCsv';
 import { logger } from '../lib/logger';
+import { getCurrentYearMonth } from '../lib/periodFilters';
 import { formatCurrency } from '../lib/utils';
 
 const flatSchema = z.object({
@@ -68,9 +75,13 @@ type UIFLat = {
   createdAt?: string;
 };
 
+const isVacant = (status: string) => /vacant/i.test(status);
+const isTenant = (status: string) => /tenant|rent/i.test(status);
+
 export default function Flats() {
   const [searchQuery, setSearchQuery] = useState('');
   const debouncedSearch = useDebounce(searchQuery, 250);
+  const [statusFilter, setStatusFilter] = useState('all');
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(10);
   const [sortBy, setSortBy] = useState<'flatNumber' | 'ownerName' | 'maintenanceAmount'>('flatNumber');
@@ -354,13 +365,16 @@ export default function Flats() {
   // Filter, sort and paginate
   const processed = useMemo(() =>
     flats.filter(flat => {
+      if (statusFilter !== 'all' && flat.status !== statusFilter) return false;
       const q = debouncedSearch.trim().toLowerCase();
       if (!q) return true;
       return (
         flat.flatNumber.toLowerCase().includes(q) ||
         (flat.ownerName || '').toLowerCase().includes(q) ||
         (flat.ownerEmail || '').toLowerCase().includes(q) ||
-        (flat.ownerPhone || '').toLowerCase().includes(q)
+        (flat.ownerPhone || '').toLowerCase().includes(q) ||
+        (flat.tenantName || '').toLowerCase().includes(q) ||
+        (flat.tenantPhone || '').toLowerCase().includes(q)
       );
     }).sort((a, b) => {
       let cmp = 0;
@@ -373,8 +387,15 @@ export default function Flats() {
       }
       return sortDir === 'asc' ? cmp : -cmp;
     }),
-    [flats, debouncedSearch, sortBy, sortDir]
+    [flats, statusFilter, debouncedSearch, sortBy, sortDir]
   );
+
+  // Which kind of living each status is, from its name.
+  const vacant = flats.filter((f) => isVacant(f.status)).length;
+  const withTenant = flats.filter((f) => !isVacant(f.status) && (isTenant(f.status) || f.tenantName)).length;
+  const statusTabs = [...new Set(flats.map((f) => f.status).filter(Boolean))].map((s) => ({ key: s, label: s, count: flats.filter((f) => f.status === s).length }));
+  const { data: thisMonth } = useMaintenanceMonth(getCurrentYearMonth());
+  const pendingOf = new Map((thisMonth?.flats ?? []).map((f) => [f.flatPublicId, f.toPay]));
 
   const total = processed.length;
   const start = page * pageSize;
@@ -384,23 +405,24 @@ export default function Flats() {
     // Export all currently filtered/sorted rows (not just the current page)
     const rows = processed;
     if (!rows || rows.length === 0) {
-      showToast('No flats to export', 'info');
+      showToast('No flats to download', 'info');
       return;
     }
-    const headers = ['Flat Number', 'Owner Name', 'Contact Mobile', 'Contact Email', 'Monthly Charge', 'Status', 'Public ID', 'Created At'];
+    const headers = ['Flat', 'Owner', 'Owner phone', 'Owner email', 'Tenant', 'Tenant phone', 'Occupied by', 'Monthly maintenance', 'Pending dues'];
     const rowsData = rows.map(r => ({
-      'Flat Number': r.flatNumber,
-      'Owner Name': r.ownerName,
-      'Contact Mobile': r.ownerPhone,
-      'Contact Email': r.ownerEmail,
-      'Monthly Charge': r.maintenanceAmount,
-      'Status': r.status,
-      'Public ID': r.publicId ?? '',
-      'Created At': r.createdAt ?? '',
+      'Flat': r.flatNumber,
+      'Owner': r.ownerName,
+      'Owner phone': r.ownerPhone,
+      'Owner email': r.ownerEmail,
+      'Tenant': r.tenantName,
+      'Tenant phone': r.tenantPhone,
+      'Occupied by': r.status,
+      'Monthly maintenance': r.maintenanceAmount,
+      'Pending dues': Math.max(0, pendingOf.get(r.publicId) ?? 0),
     }));
 
-    exportCsvLib(rowsData, headers, `flats_${user?.societyPublicId ?? 'all'}_${new Date().toISOString().slice(0, 10)}.csv`);
-    showToast('CSV exported', 'success');
+    exportCsvLib(rowsData, headers, 'flats.csv');
+    showToast('List downloaded', 'success');
   };
 
   return (
@@ -409,11 +431,12 @@ export default function Flats() {
         <div className="space-y-6">
           <PageHeader
             title="Flats"
+            description="Owners, tenants and monthly maintenance of every flat"
             actions={
               <>
-                <Button variant="ghost" onClick={exportCsv} disabled={flats.length === 0}>Export</Button>
-                {isAdmin && <Button variant="outline" onClick={() => setShowImportModal(true)}>Import from Excel</Button>}
-                {isAdmin && <Button onClick={openAddModal}>Add flat</Button>}
+                <Button variant="outline" onClick={exportCsv} disabled={flats.length === 0}><Download className="h-4 w-4" />Download</Button>
+                {isAdmin && <Button variant="outline" onClick={() => setShowImportModal(true)}><Upload className="h-4 w-4" />Import from Excel</Button>}
+                {isAdmin && <Button onClick={openAddModal}><Plus className="h-4 w-4" />Add flat</Button>}
               </>
             }
           />
@@ -427,14 +450,20 @@ export default function Flats() {
             </div>
           )}
 
+          {flats.length > 0 && (
+            <Totals items={[
+              { label: 'Total flats', value: String(flats.length), icon: Building2, note: 'In your society' },
+              { label: 'Occupied', value: String(flats.length - vacant), icon: Home, note: `${flats.length - vacant - withTenant} by owners, ${withTenant} by tenants` },
+              { label: 'Vacant', value: String(vacant), icon: DoorOpen, note: vacant === 0 ? 'No empty flats' : 'Empty now' },
+              { label: 'Monthly maintenance', value: formatCurrency(flats.reduce((sum, f) => sum + f.maintenanceAmount, 0)), icon: IndianRupee, note: 'From all flats together' },
+            ]} />
+          )}
+
           <div className="card overflow-hidden p-0">
             {flats.length > 0 && (
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3 dark:border-slate-800">
-                <p className="text-[15px]">{debouncedSearch.trim() ? `${processed.length} of ${flats.length} flats` : `${flats.length} ${flats.length === 1 ? 'flat' : 'flats'}`}</p>
-                <div className="relative w-72">
-                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
-                  <input className="input h-10 pl-9" type="search" aria-label="Search flats" placeholder="Search flat, name or phone" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
-                </div>
+                <FilterTabs label="Occupied by" value={statusFilter} onChange={(s) => { setStatusFilter(s); setPage(0); }} tabs={[{ key: 'all', label: 'All flats', count: flats.length }, ...statusTabs]} />
+                <SearchBox placeholder="Search flat, name or phone" value={searchQuery} onChange={setSearchQuery} />
               </div>
             )}
             {apiFlatsLoading ? (
@@ -456,23 +485,23 @@ export default function Flats() {
                         <SortHead label="Flat" field="flatNumber" />
                         <SortHead label="Owner" field="ownerName" />
                         <th className="text-left">Tenant</th>
-                        <th className="text-left">Phone</th>
                         <th className="text-left">Occupied by</th>
                         <SortHead label="Monthly maintenance" field="maintenanceAmount" right />
+                        <th className="text-right">Pending dues</th>
                         <th><span className="sr-only">Actions</span></th>
                       </tr>
                     </thead>
                     <tbody>
                       {paged.map((flat) => (
                         <tr key={flat.publicId}>
-                          <td className="font-semibold">{flat.flatNumber}</td>
-                          <td>{flat.ownerName || '—'}</td>
-                          <td>{flat.tenantName || '—'}</td>
-                          <td className="whitespace-nowrap">{(flat.tenantName && flat.tenantPhone) || flat.ownerPhone || '—'}</td>
-                          <td>{flat.status || '—'}</td>
+                          <td><Link to={`/flats/${flat.publicId}/ledger`} className="font-semibold text-primary hover:underline">{flat.flatNumber}</Link></td>
+                          <td><PersonCell name={flat.ownerName} note={flat.ownerPhone} /></td>
+                          <td><PersonCell name={flat.tenantName} note={flat.tenantPhone} /></td>
+                          <td>{flat.status ? <Badge variant={isVacant(flat.status) ? 'neutral' : isTenant(flat.status) ? 'info' : 'success'}>{flat.status}</Badge> : '—'}</td>
                           <td className="text-right tabular-nums">{formatCurrency(flat.maintenanceAmount)}</td>
+                          <td className="text-right font-semibold tabular-nums text-red-700 dark:text-red-400">{(pendingOf.get(flat.publicId) ?? 0) > 0 ? formatCurrency(pendingOf.get(flat.publicId)!) : <span className="font-normal text-slate-600 dark:text-slate-400">—</span>}</td>
                           <td className="whitespace-nowrap text-right">
-                            <Link to={`/flats/${flat.publicId}/ledger`} className="btn btn-ghost btn-sm text-primary">Bills</Link>
+                            <Link to={`/flats/${flat.publicId}/ledger`} className="btn btn-ghost btn-sm text-primary">View</Link>
                             {isAdmin && (
                               <>
                                 <Button variant="ghost" size="sm" aria-label={`Edit ${flat.flatNumber}`} onClick={() => openEditModal(flat)}>Edit</Button>

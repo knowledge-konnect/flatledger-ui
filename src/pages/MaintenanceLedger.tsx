@@ -1,4 +1,4 @@
-import { Clock, IndianRupee } from 'lucide-react';
+import { Clock, IndianRupee, ReceiptText, Wallet } from 'lucide-react';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
@@ -7,14 +7,16 @@ import { maintenanceApi } from '../api/maintenanceApi';
 import CorrectBillModal from '../components/CorrectBillModal';
 import DashboardLayout from '../components/layout/DashboardLayout';
 import ReceiptPanel from '../components/maintenance/ReceiptPanel';
+import Badge from '../components/ui/Badge';
 import Button from '../components/ui/Button';
 import LoadingSpinner from '../components/ui/LoadingSpinner';
 import PageHeader from '../components/ui/PageHeader';
+import Section from '../components/ui/Section';
 import { useToast } from '../components/ui/Toast';
 import Totals from '../components/ui/Totals';
 import { useAuth } from '../contexts/AuthProvider';
 import { useDeleteMaintenancePayment } from '../hooks/useBilling';
-import { useFlatLedger } from '../hooks/useFlats';
+import { useFlatLedger, useFlats } from '../hooks/useFlats';
 import { formatCurrency, formatDate, formatPeriodLabel } from '../lib/utils';
 import { collectUserRoles, isAdminRole } from '../types/roles';
 
@@ -28,6 +30,8 @@ export default function MaintenanceLedger() {
   const [receiptId, setReceiptId] = useState<string | null>(null);
   const deletePayment = useDeleteMaintenancePayment();
 
+  const { data: flats = [] } = useFlats();
+  const flat = flats.find((f) => f.publicId === publicId);
   const { data: ledger, isLoading, isError, refetch } = useFlatLedger(publicId);
   const { data: rows = [] } = useQuery({
     queryKey: ['maintenance-payments', 'flat', publicId],
@@ -76,33 +80,48 @@ export default function MaintenanceLedger() {
         {ledger && (
           <>
             <Totals items={[
-              { label: 'Pending dues', icon: Clock, value: formatCurrency(ledger.totalOutstanding), tone: ledger.totalOutstanding > 0 ? 'due' : undefined },
-              ...(ledger.totalAdvance > 0 ? [{ label: 'Advance', icon: IndianRupee, note: 'Used for the next bills', value: formatCurrency(ledger.totalAdvance) }] : []),
+              { label: 'Pending dues', icon: Clock, value: formatCurrency(ledger.totalOutstanding), note: ledger.totalOutstanding > 0 ? 'Old dues included' : 'Everything is paid', tone: ledger.totalOutstanding > 0 ? 'due' : undefined },
+              { label: 'Advance', icon: Wallet, note: 'Used for the next bills', value: formatCurrency(ledger.totalAdvance) },
+              { label: 'Total billed', icon: ReceiptText, note: `${bills.length} ${bills.length === 1 ? 'bill' : 'bills'} so far`, value: formatCurrency(bills.reduce((s, b) => s + b.amount, 0)) },
+              { label: 'Total paid', icon: IndianRupee, note: `${payments.length} ${payments.length === 1 ? 'payment' : 'payments'} so far`, value: formatCurrency(payments.reduce((s, [, p]) => s + p.amount, 0)) },
             ]} />
+
+            {flat && (
+              <Section title="Flat details" link={isAdmin ? { to: '/flats', label: 'Edit in Flats' } : undefined}>
+                <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-4">
+                  <Detail label="Owner" value={flat.ownerName} note={flat.contactMobile} />
+                  <Detail label="Tenant" value={flat.tenantName} note={flat.tenantMobile} />
+                  <Detail label="Occupied by" value={flat.statusName} />
+                  <Detail label="Monthly maintenance" value={formatCurrency(flat.maintenanceAmount)} />
+                </dl>
+              </Section>
+            )}
 
             <div className="grid items-start gap-6 xl:grid-cols-2">
               <section className="card overflow-x-auto p-0">
                 <h2 className="px-5 py-4 text-base font-semibold">Bills</h2>
                 <table className="table border-t border-slate-200 dark:border-slate-800">
-                  <thead><tr><th className="text-left">Month</th><th className="text-right">Bill</th><th className="text-right">Paid</th><th className="text-right">Pending</th>{isAdmin && <th><span className="sr-only">Action</span></th>}</tr></thead>
+                  <thead><tr><th className="text-left">Month</th><th className="text-right">Bill</th><th className="text-right">Paid</th><th className="text-right">Pending</th><th className="text-left">Status</th>{isAdmin && <th><span className="sr-only">Action</span></th>}</tr></thead>
                   <tbody>
                     {ledger.openingBalances.filter((o) => o.remainingAmount > 0).map((o) => (
                       <tr key={o.adjustmentPublicId}>
                         <td colSpan={3}>Old dues from before FlatLedger</td>
                         <td className="text-right font-semibold tabular-nums text-red-700 dark:text-red-400">{formatCurrency(o.remainingAmount)}</td>
+                        <td><Badge variant="error">Unpaid</Badge></td>
                         {isAdmin && <td />}
                       </tr>
                     ))}
                     {bills.map((bill) => (
                       <tr key={bill.billPublicId ?? bill.period}>
                         <td className="whitespace-nowrap font-semibold">{formatPeriodLabel(bill.period)}</td>
-                        <td className="text-right tabular-nums">{bill.amount === 0 ? 'Cancelled' : formatCurrency(bill.amount)}</td>
+                        <td className="text-right tabular-nums">{formatCurrency(bill.amount)}</td>
                         <td className="text-right tabular-nums">{formatCurrency(bill.paidAmount)}</td>
                         <td className={`text-right font-semibold tabular-nums ${bill.balanceAmount > 0 ? 'text-red-700 dark:text-red-400' : ''}`}>{bill.balanceAmount > 0 ? formatCurrency(bill.balanceAmount) : '—'}</td>
+                        <td><BillStatus bill={bill} /></td>
                         {isAdmin && <td className="text-right">{bill.billPublicId && <Button variant="ghost" size="sm" onClick={() => setCorrecting(bill)}>Correct</Button>}</td>}
                       </tr>
                     ))}
-                    {bills.length === 0 && <tr><td colSpan={5} className="py-10 text-center">No bills yet.</td></tr>}
+                    {bills.length === 0 && <tr><td colSpan={6} className="py-10 text-center">No bills yet.</td></tr>}
                   </tbody>
                 </table>
               </section>
@@ -131,5 +150,21 @@ export default function MaintenanceLedger() {
       {correcting && <CorrectBillModal bill={correcting} onClose={() => setCorrecting(null)} />}
       {receiptId && <ReceiptPanel receiptId={receiptId} onUndo={isAdmin ? undo : undefined} onClose={() => setReceiptId(null)} />}
     </DashboardLayout>
+  );
+}
+
+function BillStatus({ bill }: { bill: FlatLedgerBillDto }) {
+  if (bill.amount === 0) return <Badge variant="neutral">Cancelled</Badge>;
+  if (bill.balanceAmount <= 0) return <Badge variant="success">Paid</Badge>;
+  return bill.paidAmount > 0 ? <Badge variant="warning">Partly paid</Badge> : <Badge variant="error">Unpaid</Badge>;
+}
+
+function Detail({ label, value, note }: { label: string; value?: string | null; note?: string | null }) {
+  return (
+    <div>
+      <dt className="text-sm text-slate-600 dark:text-slate-400">{label}</dt>
+      <dd className="mt-0.5 text-[15px] font-medium text-slate-900 dark:text-white">{value || '—'}</dd>
+      {note && <dd className="text-sm text-slate-600 dark:text-slate-400">{note}</dd>}
+    </div>
   );
 }

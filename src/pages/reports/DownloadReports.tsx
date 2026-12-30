@@ -1,3 +1,4 @@
+import { CalendarDays, CalendarRange, Download } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import reportsApi from '../../api/reportsApi';
 import DashboardLayout from '../../components/layout/DashboardLayout';
@@ -92,21 +93,31 @@ export default function DownloadReportsPage() {
 
   return (
     <DashboardLayout title="Reports">
-      <div className="max-w-4xl space-y-6">
+      <div className="space-y-6">
         <PageHeader title="Download Excel" description="For the committee, the annual meeting or your auditor" />
         <div className="grid gap-6 md:grid-cols-2">
           <section className="card flex flex-col">
-            <h2 className="text-base font-semibold">One month</h2>
-            <p className="mt-1 text-[15px]">Payments, expenses, and the balance at the start and end.</p>
+            <div className="flex items-start gap-4">
+              <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400"><CalendarDays className="h-5 w-5" aria-hidden="true" /></span>
+              <div>
+                <h2 className="text-base font-semibold">One month</h2>
+                <p className="mt-0.5 text-[15px]">Payments, expenses, and the balance at the start and end.</p>
+              </div>
+            </div>
             <div className="mt-4 flex-1">
               <label className="label" htmlFor="month">Month</label>
               <input id="month" type="month" className="input" value={monthValue} min={minMonth} max={maxMonth || MAX_MONTH_VALUE} onChange={(e) => setMonthValue(clampMonth(e.target.value))} />
             </div>
-            <Button className="mt-6" onClick={handleMonthlyDownload} isLoading={isMonthlyLoading} disabled={!monthValue}>Download month</Button>
+            <Button className="mt-6" onClick={handleMonthlyDownload} isLoading={isMonthlyLoading} disabled={!monthValue}><Download className="h-4 w-4" />Download month</Button>
           </section>
           <section className="card flex flex-col">
-            <h2 className="text-base font-semibold">Full year</h2>
-            <p className="mt-1 text-[15px]">Every month side by side, with the year's total.</p>
+            <div className="flex items-start gap-4">
+              <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400"><CalendarRange className="h-5 w-5" aria-hidden="true" /></span>
+              <div>
+                <h2 className="text-base font-semibold">Full year</h2>
+                <p className="mt-0.5 text-[15px]">Every month side by side, with the year's total.</p>
+              </div>
+            </div>
             <div className="mt-4 grid flex-1 gap-4">
               <div>
                 <label className="label" htmlFor="year-type">Year type</label>
@@ -122,7 +133,7 @@ export default function DownloadReportsPage() {
                 </select>
               </div>
             </div>
-            <Button className="mt-6" onClick={handleYearlyDownload} isLoading={isYearlyLoading}>Download year</Button>
+            <Button className="mt-6" onClick={handleYearlyDownload} isLoading={isYearlyLoading}><Download className="h-4 w-4" />Download year</Button>
           </section>
         </div>
       </div>

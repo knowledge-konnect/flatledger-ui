@@ -28,7 +28,7 @@ export default function Totals({ items }: { items: Total[] }) {
 function TotalCard({ label, value, icon: Icon, note, tone, progress, to }: Total) {
   const isDue = tone === 'due';
   return (
-    <div className={cn('card relative p-5 shadow-sm', to && 'transition-shadow hover:shadow-md')}>
+    <div className={cn('card relative p-5', to && 'transition-shadow hover:shadow-md')}>
       <div className="flex items-start justify-between gap-3">
         <dt className="text-sm font-medium text-slate-600 dark:text-slate-400">
           {to ? <Link to={to} className="after:absolute after:inset-0 after:rounded-xl">{label}</Link> : label}

@@ -13,14 +13,17 @@ interface Props {
   onSelect?: (name: string) => void;
   /** Largest ones to list; the rest are added up as "Others". */
   max?: number;
+  /** All names in a fixed order, so each keeps its colour. Expense categories if not given. */
+  names?: string[];
+  empty?: string;
 }
 
 /** Where the money went: a ring with the total, and a list with amounts. */
-export default function CategoryDonut({ items, selected, onSelect, max = 6 }: Props) {
+export default function CategoryDonut({ items, selected, onSelect, max = 6, names, empty = 'No expenses in this month.' }: Props) {
   const { data: categories = [] } = useExpenseCategories();
   // A category keeps its colour in every month and on every page.
   const colorOf = (name: string) => {
-    const i = categories.findIndex((c) => c.displayName === name);
+    const i = (names ?? categories.map((c) => c.displayName)).indexOf(name);
     return i < 0 ? '#94A3B8' : COLORS[i % COLORS.length];
   };
 
@@ -32,7 +35,7 @@ export default function CategoryDonut({ items, selected, onSelect, max = 6 }: Pr
   ];
   const total = sorted.reduce((s, i) => s + i.amount, 0);
 
-  if (shown.length === 0) return <p className="flex flex-1 items-center justify-center py-14 text-center text-[15px]">No expenses in this month.</p>;
+  if (shown.length === 0) return <p className="flex flex-1 items-center justify-center py-14 text-center text-[15px]">{empty}</p>;
 
   return (
     <div className="flex flex-1 flex-wrap items-center justify-center gap-x-6 gap-y-4">

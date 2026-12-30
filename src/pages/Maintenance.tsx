@@ -1,25 +1,36 @@
-import { Building2, Clock, IndianRupee, Search } from 'lucide-react';
+import { Building2, Clock, Download, IndianRupee, Plus } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import type { MonthFlat } from '../api/maintenanceApi';
+import type { MaintenancePaymentDto, MonthFlat } from '../api/maintenanceApi';
 import DashboardLayout from '../components/layout/DashboardLayout';
 import PaymentPanel, { type SavedPayment } from '../components/maintenance/PaymentPanel';
 import ReceiptPanel, { shareReceipt } from '../components/maintenance/ReceiptPanel';
+import Badge from '../components/ui/Badge';
 import Button from '../components/ui/Button';
+import FilterTabs from '../components/ui/FilterTabs';
 import LoadingSpinner from '../components/ui/LoadingSpinner';
 import MonthSwitcher from '../components/ui/MonthSwitcher';
 import PageHeader from '../components/ui/PageHeader';
+import PersonCell from '../components/ui/PersonCell';
+import SearchBox from '../components/ui/SearchBox';
 import { useToast } from '../components/ui/Toast';
 import Totals from '../components/ui/Totals';
 import { useAuth } from '../contexts/AuthProvider';
-import { useDeleteMaintenancePayment, useMaintenanceMonth } from '../hooks/useBilling';
+import { useDeleteMaintenancePayment, useMaintenanceMonth, useMaintenancePayments } from '../hooks/useBilling';
 import { useBillingStatus, useGenerateBilling } from '../hooks/useBillingStatus';
 import { useSocietyPeriodBounds } from '../hooks/useSocietyPeriodBounds';
+import { exportCsv } from '../lib/exportCsv';
 import { getCurrentYearMonth } from '../lib/periodFilters';
 import { cn, formatCurrency, formatDate, formatPeriodLabel } from '../lib/utils';
 import { collectUserRoles, isAdminRole } from '../types/roles';
 
-type Tab = 'all' | 'toPay' | 'paid';
+type Tab = 'all' | MonthFlat['status'] | 'received';
+
+const STATUS = {
+  paid: { label: 'Paid', variant: 'success' },
+  partPaid: { label: 'Partly paid', variant: 'warning' },
+  due: { label: 'Unpaid', variant: 'error' },
+} as const;
 
 /** One line per flat: who has paid this month and who has not. */
 export default function Maintenance() {
@@ -33,7 +44,7 @@ export default function Maintenance() {
   const [params] = useSearchParams();
   const [search, setSearch] = useState(params.get('flat') ?? '');
   const [payFor, setPayFor] = useState<string | null>(null); // flat id, '' = choose in the panel
-  const [receiptOf, setReceiptOf] = useState<MonthFlat | null>(null);
+  const [receiptOf, setReceiptOf] = useState<{ receiptId: string; flatPublicId?: string } | null>(null);
   const [saved, setSaved] = useState<SavedPayment | null>(null);
 
   const { data: month, isLoading, isError, refetch } = useMaintenanceMonth(period);
@@ -51,8 +62,28 @@ export default function Maintenance() {
   const pendingDues = flats.reduce((sum, f) => sum + Math.max(0, f.toPay), 0);
   const query = search.trim().toLowerCase();
   const shown = flats.filter((f) =>
-    (tab === 'all' || (tab === 'paid') === (f.status === 'paid'))
+    (tab === 'all' || tab === f.status)
     && (!query || `${f.flatNo} ${f.ownerName ?? ''} ${f.tenantName ?? ''} ${f.contactMobile ?? ''}`.toLowerCase().includes(query)));
+
+  // One payment can clear several bills; the server sends a row for each. Show it once.
+  const { data: paymentRows = [] } = useMaintenancePayments(period, 1, 1000);
+  const payments = useMemo(() => {
+    const byReceipt = new Map<string, MaintenancePaymentDto>();
+    for (const row of paymentRows) {
+      if (row.category && row.category !== 'maintenance') continue;
+      const id = row.receiptId ?? row.publicId;
+      const first = byReceipt.get(id);
+      byReceipt.set(id, first ? { ...first, amount: first.amount + row.amount } : row);
+    }
+    return [...byReceipt.values()].sort((a, b) => b.paymentDate.localeCompare(a.paymentDate));
+  }, [paymentRows]);
+  const shownPayments = payments.filter((p) => !query || `${p.flatNumber} ${p.paymentModeName} ${p.referenceNumber ?? ''}`.toLowerCase().includes(query));
+
+  const download = () => exportCsv(
+    flats.map((f) => ({ Flat: f.flatNo, Name: f.tenantName || f.ownerName, Phone: f.tenantName ? f.tenantMobile : f.contactMobile, Bill: f.billed, Paid: f.paid, 'Pending dues': Math.max(0, f.toPay), Status: STATUS[f.status].label })),
+    ['Flat', 'Name', 'Phone', 'Bill', 'Paid', 'Pending dues', 'Status'],
+    `maintenance-${period}.csv`,
+  );
 
   const undo = async (receiptId: string) => {
     await deletePayment.mutateAsync(receiptId);
@@ -82,7 +113,12 @@ export default function Maintenance() {
           title="Maintenance"
           description="Monthly bills and payments of every flat"
           beside={<MonthSwitcher month={period} min={minMonth} max={maxMonth} onChange={(m) => { setPeriod(m); setSaved(null); }} />}
-          actions={isAdmin && <Button onClick={() => setPayFor('')} disabled={flats.length === 0}>Add payment</Button>}
+          actions={(
+            <>
+              <Button variant="outline" onClick={download} disabled={flats.length === 0}><Download className="h-4 w-4" />Download</Button>
+              {isAdmin && <Button onClick={() => setPayFor('')} disabled={flats.length === 0}><Plus className="h-4 w-4" />Add payment</Button>}
+            </>
+          )}
         />
 
         {isLoading && <LoadingSpinner centered />}
@@ -120,54 +156,91 @@ export default function Maintenance() {
 
             <div className="card overflow-hidden p-0">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3 dark:border-slate-800">
-                <div className="flex gap-1" role="group" aria-label="Show">
-                  {([['all', `All ${flats.length}`], ['toPay', `Pending ${flats.length - paidCount}`], ['paid', `Paid ${paidCount}`]] as [Tab, string][]).map(([key, label]) => (
-                    <button
-                      key={key}
-                      type="button"
-                      aria-pressed={tab === key}
-                      onClick={() => setTab(key)}
-                      className={cn('rounded-lg px-3 py-1.5 text-[15px] font-medium', tab === key ? 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800')}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-                <div className="relative w-64">
-                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
-                  <input className="input h-10 pl-9" type="search" aria-label="Search flat or name" placeholder="Search flat or name" value={search} onChange={(e) => setSearch(e.target.value)} />
-                </div>
+                <FilterTabs
+                  label="Show"
+                  value={tab}
+                  onChange={setTab}
+                  tabs={[
+                    { key: 'all', label: 'All flats', count: flats.length },
+                    { key: 'due', label: 'Unpaid', count: flats.filter((f) => f.status === 'due').length },
+                    { key: 'partPaid', label: 'Partly paid', count: flats.filter((f) => f.status === 'partPaid').length },
+                    { key: 'paid', label: 'Paid', count: paidCount },
+                    { key: 'received', label: 'Payments received', count: payments.length },
+                  ]}
+                />
+                <SearchBox placeholder="Search flat or name" value={search} onChange={setSearch} />
               </div>
 
               <div className="overflow-x-auto">
-                <table className="table">
-                  <thead>
-                    <tr>
-                      <th className="w-28 text-left">Flat</th>
-                      <th className="text-left">Name</th>
-                      <th className="text-left">Status</th>
-                      <th className="w-36 text-right">Pending dues</th>
-                      <th className="w-44"><span className="sr-only">Action</span></th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {shown.map((f) => (
-                      <tr key={f.flatPublicId} className={saved?.flatNo === f.flatNo ? 'row-new' : undefined}>
-                        <td><Link to={`/flats/${f.flatPublicId}/ledger`} className="font-semibold text-slate-900 hover:underline dark:text-white" title="All bills and payments">{f.flatNo}</Link></td>
-                        <td>{f.tenantName ? `${f.tenantName} (tenant)` : f.ownerName || '—'}</td>
-                        <td><Status flat={f} /></td>
-                        <td className={cn('text-right font-semibold tabular-nums', f.toPay > 0 && 'text-red-700 dark:text-red-400')}>{f.toPay > 0 ? formatCurrency(f.toPay) : '—'}</td>
-                        <td className="text-right">
-                          <span className="inline-flex justify-end gap-1">
-                            {f.lastReceiptId && <Button variant="ghost" size="sm" onClick={() => setReceiptOf(f)}>Receipt</Button>}
-                            {f.toPay > 0 && isAdmin && <Button variant="outline" size="sm" onClick={() => setPayFor(f.flatPublicId)}>Add payment</Button>}
-                          </span>
-                        </td>
+                {tab === 'received' ? (
+                  <table className="table">
+                    <thead>
+                      <tr>
+                        <th className="text-left">Date</th>
+                        <th className="text-left">Flat</th>
+                        <th className="text-left">Paid by</th>
+                        <th className="text-left">Reference</th>
+                        <th className="text-left">Added by</th>
+                        <th className="text-right">Amount</th>
+                        <th><span className="sr-only">Action</span></th>
                       </tr>
-                    ))}
-                    {shown.length === 0 && <tr><td colSpan={5} className="py-10 text-center text-slate-600">{query ? 'No flat matches your search.' : tab === 'toPay' ? 'Everyone has paid.' : 'Nobody has paid yet.'}</td></tr>}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody>
+                      {shownPayments.map((p) => (
+                        <tr key={p.receiptId ?? p.publicId}>
+                          <td className="whitespace-nowrap">{formatDate(p.paymentDate)}</td>
+                          <td className="font-semibold">{p.flatNumber}</td>
+                          <td>{p.paymentModeName || '—'}</td>
+                          <td>{p.referenceNumber || '—'}</td>
+                          <td>{p.recordedByName || '—'}</td>
+                          <td className="text-right font-semibold tabular-nums">{formatCurrency(p.amount)}</td>
+                          <td className="text-right">{p.receiptId && <Button variant="ghost" size="sm" onClick={() => setReceiptOf({ receiptId: p.receiptId!, flatPublicId: p.flatPublicId })}>Receipt</Button>}</td>
+                        </tr>
+                      ))}
+                      {shownPayments.length === 0 && <tr><td colSpan={7} className="py-10 text-center">{query ? 'No payment matches your search.' : `No payments received in ${formatPeriodLabel(period)}.`}</td></tr>}
+                    </tbody>
+                  </table>
+                ) : (
+                  <table className="table">
+                    <thead>
+                      <tr>
+                        <th className="text-left">Flat</th>
+                        <th className="text-left">Name</th>
+                        <th className="text-left">Status</th>
+                        <th className="text-right">Bill</th>
+                        <th className="text-right">Paid</th>
+                        <th className="text-right">Pending dues</th>
+                        <th><span className="sr-only">Action</span></th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {shown.map((f) => (
+                        <tr key={f.flatPublicId} className={saved?.flatNo === f.flatNo ? 'row-new' : undefined}>
+                          <td><Link to={`/flats/${f.flatPublicId}/ledger`} className="font-semibold text-primary hover:underline" title="All bills and payments">{f.flatNo}</Link></td>
+                          <td><PersonCell name={f.tenantName || f.ownerName} note={f.tenantName ? 'Tenant' : 'Owner'} /></td>
+                          <td>
+                            <Badge variant={STATUS[f.status].variant}>{STATUS[f.status].label}</Badge>
+                            {f.lastPaidOn && f.status !== 'due' && <span className="mt-1 block text-sm text-slate-600 dark:text-slate-400">Last paid {formatDate(f.lastPaidOn)}</span>}
+                          </td>
+                          <td className="text-right tabular-nums">{formatCurrency(f.billed)}</td>
+                          <td className="text-right tabular-nums">{formatCurrency(f.paid)}</td>
+                          <td className="text-right tabular-nums">
+                            <span className={cn('font-semibold', f.toPay > 0 && 'text-red-700 dark:text-red-400')}>{f.toPay > 0 ? formatCurrency(f.toPay) : '—'}</span>
+                            {f.toPay > 0 && f.oldDues > 0 && <span className="block text-sm text-slate-600 dark:text-slate-400">{formatCurrency(f.oldDues)} old dues</span>}
+                            {f.toPay < 0 && <span className="block text-sm text-emerald-800 dark:text-emerald-400">{formatCurrency(-f.toPay)} advance</span>}
+                          </td>
+                          <td className="text-right">
+                            <span className="inline-flex justify-end gap-1">
+                              {f.lastReceiptId && <Button variant="ghost" size="sm" onClick={() => setReceiptOf({ receiptId: f.lastReceiptId!, flatPublicId: f.flatPublicId })}>Receipt</Button>}
+                              {f.toPay > 0 && isAdmin && <Button variant="outline" size="sm" onClick={() => setPayFor(f.flatPublicId)}>Add payment</Button>}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                      {shown.length === 0 && <tr><td colSpan={7} className="py-10 text-center">{query ? 'No flat matches your search.' : 'No flats here.'}</td></tr>}
+                    </tbody>
+                  </table>
+                )}
               </div>
             </div>
           </>
@@ -184,8 +257,8 @@ export default function Maintenance() {
           onSaved={(payment) => { setPayFor(null); setSaved(payment); }}
         />
       )}
-      {receiptOf?.lastReceiptId && (
-        <ReceiptPanel receiptId={receiptOf.lastReceiptId} flatPublicId={receiptOf.flatPublicId} onUndo={isAdmin ? undo : undefined} onClose={() => setReceiptOf(null)} />
+      {receiptOf && (
+        <ReceiptPanel receiptId={receiptOf.receiptId} flatPublicId={receiptOf.flatPublicId} onUndo={isAdmin ? undo : undefined} onClose={() => setReceiptOf(null)} />
       )}
 
       {saved && (
@@ -202,14 +275,4 @@ export default function Maintenance() {
       )}
     </DashboardLayout>
   );
-}
-
-function Status({ flat }: { flat: MonthFlat }) {
-  if (flat.status === 'paid') {
-    return <span className="text-emerald-800 dark:text-emerald-400">{flat.toPay < 0 ? `Paid, ${formatCurrency(-flat.toPay)} advance` : flat.lastPaidOn ? `Paid on ${formatDate(flat.lastPaidOn)}` : 'Nothing to pay'}</span>;
-  }
-  const old = flat.oldDues > 0 ? `, ${formatCurrency(flat.oldDues)} is old dues` : '';
-  return flat.status === 'partPaid'
-    ? <span className="text-amber-800 dark:text-amber-300">Partly paid, {formatCurrency(flat.paid)} received{old}</span>
-    : <span>Unpaid{old}</span>;
 }

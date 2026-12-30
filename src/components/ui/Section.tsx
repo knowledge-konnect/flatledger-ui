@@ -13,7 +13,7 @@ interface Props {
 /** A titled card on a page. */
 export default function Section({ title, note, link, className, children }: Props) {
   return (
-    <section className={cn('card flex flex-col p-5 shadow-sm', className)}>
+    <section className={cn('card flex flex-col p-5', className)}>
       <header className="mb-4 flex items-start justify-between gap-3">
         <div>
           <h2 className="text-base font-semibold text-slate-900 dark:text-white">{title}</h2>

@@ -1,3 +1,4 @@
+import { Clock, Landmark, Wallet } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthProvider';
@@ -179,15 +180,13 @@ function Saved({ on, by }: { on: string | null; by: string | null }) {
       <div className="mx-auto max-w-4xl space-y-6">
         <PageHeader title="Opening balance" description={`Saved${on ? ` on ${formatDate(on)}` : ''}${by ? ` by ${by}` : ''}. It cannot be changed here. If something is wrong, write to us from Contact.`} />
         {data && (
-          <div className="card">
-            <Totals
-              items={[
-                { label: 'Society balance', value: formatCurrency(data.societyOpeningAmount) },
-                { label: 'Old dues', value: formatCurrency(data.totalMemberDues) },
-                { label: 'Advance paid by flats', value: formatCurrency(data.totalMemberAdvance) },
-              ]}
-            />
-          </div>
+          <Totals
+            items={[
+              { label: 'Society balance', value: formatCurrency(data.societyOpeningAmount), icon: Landmark, note: 'Cash and bank when you started' },
+              { label: 'Old dues', value: formatCurrency(data.totalMemberDues), icon: Clock, note: 'Flats had to pay this' },
+              { label: 'Advance paid by flats', value: formatCurrency(data.totalMemberAdvance), icon: Wallet, note: 'Paid before it was due' },
+            ]}
+          />
         )}
       </div>
     </DashboardLayout>

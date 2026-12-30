@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowDownLeft, ArrowUpRight, Clock, Landmark } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, Clock, Landmark, Plus } from 'lucide-react';
 import type { MaintenanceMonth } from '../api/maintenanceApi';
 import CategoryDonut from '../components/charts/CategoryDonut';
 import IncomeExpenseChart from '../components/charts/IncomeExpenseChart';
@@ -60,8 +60,8 @@ export default function Dashboard() {
           beside={<MonthSwitcher month={month} min={minMonth} max={maxMonth} onChange={setMonth} />}
           actions={isAdmin && (
             <>
-              <Link to="/expenses" className="btn btn-outline">Add expense</Link>
-              <Link to="/maintenance" className="btn btn-primary">Add payment</Link>
+              <Link to="/expenses" className="btn btn-outline"><Plus className="h-4 w-4" />Add expense</Link>
+              <Link to="/maintenance" className="btn btn-primary"><Plus className="h-4 w-4" />Add payment</Link>
             </>
           )}
         />
@@ -118,7 +118,7 @@ export default function Dashboard() {
               <Section title="Recent activity" note="Payments and expenses" link={{ to: '/reports/fund-ledger', label: 'View all' }}>
                 <Rows empty="Payments and expenses will show here.">
                   {recent.slice(0, 5).map((r, i) => (
-                    <Row key={i} name={r.type === 'payment' && /^\S+$/.test(r.description) ? `Flat ${r.description}` : r.description} note={formatDate(r.date)}>
+                    <Row key={i} name={r.type === 'payment' && /^\S+$/.test(r.description) ? `Flat ${r.description}` : r.description || (r.type === 'payment' ? 'Payment' : 'Expense')} note={formatDate(r.date)}>
                       {r.type === 'payment' ? <span className="text-emerald-800 dark:text-emerald-400">+{formatCurrency(Math.abs(r.amount))}</span> : <span>−{formatCurrency(Math.abs(r.amount))}</span>}
                     </Row>
                   ))}

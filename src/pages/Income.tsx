@@ -1,16 +1,19 @@
-import { Building2, IndianRupee, Landmark } from 'lucide-react';
+import { Building2, IndianRupee, Landmark, Plus } from 'lucide-react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import type { MaintenancePaymentDto } from '../api/maintenanceApi';
+import CategoryDonut from '../components/charts/CategoryDonut';
 import DashboardLayout from '../components/layout/DashboardLayout';
+import Badge from '../components/ui/Badge';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 import LoadingSpinner from '../components/ui/LoadingSpinner';
 import Modal, { ModalFooter } from '../components/ui/Modal';
 import MonthSwitcher from '../components/ui/MonthSwitcher';
 import PageHeader from '../components/ui/PageHeader';
+import Section from '../components/ui/Section';
 import Select from '../components/ui/Select';
 import { useToast } from '../components/ui/Toast';
 import Totals from '../components/ui/Totals';
@@ -76,6 +79,8 @@ export default function Income() {
             .sort((a, b) => new Date(b.paymentDate).getTime() - new Date(a.paymentDate).getTime());
     }, [incomePayments]);
 
+    const typeOf = (row: MaintenancePaymentDto) => incomeTypeLabels[(row.category ?? '').toLowerCase()] ?? 'Other income';
+    const byType = incomeTypeOptions.map(({ label }) => ({ name: label, amount: incomeRows.filter((row) => typeOf(row) === label).reduce((sum, row) => sum + row.amount, 0) }));
     const fromFlats = incomeRows.filter((row) => row.flatNumber).reduce((sum, row) => sum + row.amount, 0);
     const total = incomeRows.reduce((sum, row) => sum + row.amount, 0);
     const today = formatLocalDateInput(new Date());
@@ -132,7 +137,7 @@ export default function Income() {
                     title="Other income"
                     description="Income that is not maintenance, such as bank interest or parking"
                     beside={<MonthSwitcher month={month} min={minMonth} max={maxMonth} onChange={setMonth} />}
-                    actions={isAdmin && <Button onClick={() => setShowAddModal(true)}>Add income</Button>}
+                    actions={isAdmin && <Button onClick={() => setShowAddModal(true)}><Plus className="h-4 w-4" />Add income</Button>}
                 />
 
                 {isLoading && <LoadingSpinner centered />}
@@ -150,7 +155,8 @@ export default function Income() {
                             { label: 'From flats', value: formatCurrency(fromFlats), icon: Building2, note: 'Parking, lift and other charges' },
                             { label: 'From other sources', value: formatCurrency(total - fromFlats), icon: Landmark, note: 'Bank interest and similar' },
                         ]} />
-                        <div className="card overflow-x-auto p-0">
+                        <div className="grid items-start gap-6 xl:grid-cols-3">
+                        <div className="card overflow-x-auto p-0 xl:col-span-2">
                             <table className="table">
                                 <thead>
                                     <tr>
@@ -167,7 +173,7 @@ export default function Income() {
                                     {incomeRows.map((row) => (
                                         <tr key={row.publicId}>
                                             <td className="whitespace-nowrap">{formatDate(row.paymentDate)}</td>
-                                            <td>{incomeTypeLabels[(row.category ?? '').toLowerCase()] ?? 'Other income'}</td>
+                                            <td><Badge variant="success">{typeOf(row)}</Badge></td>
                                             <td>{row.flatNumber ? `Flat ${row.flatNumber}` : 'Society'}</td>
                                             <td>{row.paymentModeName || '—'}</td>
                                             <td className="max-w-xs truncate">{[row.referenceNumber, row.notes].filter(Boolean).join(', ') || '—'}</td>
@@ -178,6 +184,10 @@ export default function Income() {
                                     {incomeRows.length === 0 && <tr><td colSpan={7} className="py-10 text-center">No other income in {formatPeriodLabel(month)}.</td></tr>}
                                 </tbody>
                             </table>
+                        </div>
+                            <Section title="Income by type" note={formatPeriodLabel(month)}>
+                                <CategoryDonut items={byType} names={incomeTypeOptions.map((o) => o.label)} empty="No other income in this month." />
+                            </Section>
                         </div>
                     </>
                 )}
