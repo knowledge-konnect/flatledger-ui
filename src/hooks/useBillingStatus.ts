@@ -38,6 +38,7 @@ export function useGenerateBilling() {
       return billingApi.generate(payload);
     },
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['maintenance-payments'] });
       queryClient.invalidateQueries({ queryKey: ['billing-status'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
     },

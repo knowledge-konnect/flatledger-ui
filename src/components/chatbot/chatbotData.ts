@@ -1,4 +1,4 @@
-﻿import { BRAND_NAME } from '../../config/branding';
+import { BRAND_NAME } from '../../config/branding';
 
 export interface FAQItem {
   question: string;
@@ -193,37 +193,27 @@ export const FAQ_CATEGORIES: FAQCategory[] = [
       {
         question: 'What reports are available?',
         answer:
-          'Reports has 6 built-in pages accessible from the sidebar:\n• **Billing Summary** – monthly collection stats & bar chart\n• **Outstanding Dues** – flats with pending balances, color-coded by severity\n• **Income & Expenses** – month-by-month income vs expense comparison\n• **Fund Transactions** – day-by-day running fund ledger\n• **Payments Received** – all payments with current/arrear/advance breakdown\n• **Expenses by Category** – pie chart of spending per category',
+          'There are 4, in the sidebar under Reports:\n• **Who Has to Pay** – flats that owe money\n• **Money In & Out** – income and spending each month, and what it was spent on\n• **Cash Book** – every rupee in and out, with the balance\n• **Download Excel** – monthly and yearly files (admin only)',
       },
       {
-        question: 'How do I view the Billing Summary report?',
+        question: 'How do I see which flats have to pay?',
         answer:
-          'Go to **Reports → Billing Summary** in the sidebar. It shows total collected, pending dues, collection rate, flat count, and a bar chart per period. Use the **Start** and **End month** pickers — or the quick presets — to change the date range.',
+          'Go to **Reports → Who Has to Pay**. It lists every flat that owes money, old dues included.',
       },
       {
-        question: 'How do I see which flats have outstanding dues?',
+        question: 'How do I compare income and spending?',
         answer:
-          'Go to **Reports → Outstanding Dues**. Flats are sorted by overdue months — red rows have 3+ months pending, yellow rows have 1–3 months. Use the **Minimum Outstanding** filter to focus on larger amounts. Export as CSV using the button at the top right.',
+          'Go to **Reports → Money In & Out**. It shows income, spending and the difference for each month, and spending by type.',
       },
       {
-        question: 'How do I compare monthly income vs expenses?',
+        question: 'What is the Cash Book?',
         answer:
-          'Go to **Reports → Income & Expenses**. A chart and table show Income, Expenses, and Net Surplus/Deficit for each month. Green net = surplus, red net = deficit. Adjust the period using the date pickers or quick presets.',
+          'Go to **Reports → Cash Book**. It shows the money at the start, every payment and expense, and the money left. Useful for the annual society meeting.',
       },
       {
-        question: 'What is the Fund Transactions report?',
+        question: 'Where do I see payments received?',
         answer:
-          'Go to **Reports → Fund Transactions**. It shows a day-by-day running ledger of the society fund — opening balance, every credit and debit, and the closing balance for the selected date range. Useful for internal audits and AGMs.',
-      },
-      {
-        question: 'How do I see all payments received in a period?',
-        answer:
-          'Go to **Reports → Payments Received**. All recorded payments are listed with flat details and amounts broken down into **Current**, **Arrear**, **Advance**, and **Unlinked** columns. Use the **Period Label** filter to narrow by payment type.',
-      },
-      {
-        question: 'How do I see spending by expense category?',
-        answer:
-          'Go to **Reports → Expenses by Category**. A pie chart and table break down total spend per category (Electricity, Water, Security, Repairs, etc.) for the selected date range.',
+          'Open **Maintenance** and choose the month.',
       },
       {
         question: 'How do I export a report?',
@@ -289,7 +279,7 @@ export const FAQ_CATEGORIES: FAQCategory[] = [
       {
         question: 'How do I configure maintenance charges and due dates?',
         answer:
-          'Go to **Settings** → under **Society**, click **"Maintenance Charges"** → set the default monthly amount, due day, late fee, and grace period → click **Save**. (Admin-only)',
+          'Go to **Settings** → under **Society**, click **"Maintenance Charges"** → set the monthly amount and due day → click **Save**. (Admin-only)',
       },
       {
         question: 'How do I enable dark mode?',
@@ -435,7 +425,7 @@ export const LANDING_FAQ_CATEGORIES: FAQCategory[] = [
       {
         question: 'Can I track defaulters?',
         answer:
-          'Yes. Go to **Reports → Outstanding Dues** for a full defaulter list sorted by overdue months, color-coded by severity. The **Dashboard** also shows a pending dues summary. Both can be exported as CSV.',
+          'Yes. Go to **Reports → Who Has to Pay** for every flat that owes money. The **Dashboard** also shows a pending dues summary. Both can be exported as CSV.',
       },
     ],
   },

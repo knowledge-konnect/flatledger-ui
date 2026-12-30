@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { authApi } from '../api/authApi';
 import { cancelPendingApiRequests, setInMemoryAccessToken, setLogoutInProgress, setRefreshTokenCallback } from '../api/client';
 import { handleApiError as categorizeError } from '../api/errorHandler';
+import { PUBLIC_PATHS } from '../lib/publicPaths';
 import { logger } from '../lib/logger';
 import { AuthResponse, AuthState, LoginCredentials, RegisterCredentials, User } from '../types/auth';
 
@@ -433,9 +434,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, []);
 
-  // Public routes where we skip the silent refresh attempt (no cookie exists yet)
-  const PUBLIC_ROUTES = ['/', '/privacy', '/terms', '/login', '/signup', '/forgot-password', '/reset-password'];
-
   // Use useLayoutEffect for synchronous initialization to prevent flickering
   useLayoutEffect(() => {
     const initAuth = async () => {
@@ -453,9 +451,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setState({ user: null, accessToken: null, isAuthenticated: false, isLoading: false });
         return;
       }
-      const isPublicRoute = PUBLIC_ROUTES.some(route =>
-        route === currentPath || currentPath.startsWith(route + '/')
-      );
+      const isPublicRoute = PUBLIC_PATHS.includes(currentPath);
       if (isPublicRoute) {
         logger.log(`[AuthProvider.initAuth] Skipping init on public route: ${currentPath}`);
         // Do not clear an existing valid session when user lands on a public page

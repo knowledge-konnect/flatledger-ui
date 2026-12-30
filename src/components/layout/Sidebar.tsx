@@ -1,4 +1,4 @@
-﻿import { AlertTriangle, BarChart2, BarChart3, Building2, ChevronDown, FileDown, IndianRupee, LayoutDashboard, LogOut, Settings, TrendingUp, Users, Wrench, X } from 'lucide-react';
+﻿import { AlertTriangle, BarChart3, BookOpen, Building2, ChevronDown, FileDown, IndianRupee, LayoutDashboard, LogOut, Settings, TrendingUp, Users, Wrench, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthProvider';
@@ -8,10 +8,10 @@ import { collectUserRoles, getPrimaryRoleLabel, isAdminRole } from '../../types/
 import { useToast } from '../ui/Toast';
 
 const reportsSubItems = [
-  { name: 'Billing Summary', href: '/reports/collection-summary', icon: BarChart2 },
-  { name: 'Outstanding Dues', href: '/reports/defaulters', icon: AlertTriangle },
-  { name: 'Income & Expenses', href: '/reports/income-vs-expense', icon: TrendingUp },
-  { name: 'Download Reports', href: '/reports/download-reports', icon: FileDown, adminOnly: true },
+  { name: 'Who has to pay', href: '/reports/defaulters', icon: AlertTriangle },
+  { name: 'Money in and out', href: '/reports/income-vs-expense', icon: TrendingUp },
+  { name: 'Cash book', href: '/reports/fund-ledger', icon: BookOpen },
+  { name: 'Download Excel', href: '/reports/download-reports', icon: FileDown, adminOnly: true },
 ];
 
 const navGroups = [
@@ -34,7 +34,7 @@ const navGroups = [
   {
     label: 'Admin',
     items: [
-      { name: 'Users', href: '/users', icon: Users, iconColor: 'text-emerald-500', iconBg: 'bg-emerald-50 dark:bg-emerald-950/60', adminOnly: true },
+      { name: 'Members', href: '/users', icon: Users, iconColor: 'text-emerald-500', iconBg: 'bg-emerald-50 dark:bg-emerald-950/60', adminOnly: true },
       { name: 'Settings', href: '/settings', icon: Settings, iconColor: 'text-slate-500', iconBg: 'bg-slate-100 dark:bg-slate-800/60', adminOnly: true },
     ],
   },
@@ -93,7 +93,7 @@ export default function Sidebar({ mobileOpen, setMobileOpen }: { mobileOpen?: bo
           isMobileOpen ? 'translate-x-0' : '-translate-x-full'
         )}
         aria-hidden={!isMobileOpen}
-        inert={!isMobileOpen}
+        {...(!isMobileOpen && { inert: '' })} // React 18 has no inert prop yet
         data-testid="sidebar-menu"
       >
         <div className="h-full flex flex-col">
@@ -110,7 +110,7 @@ export default function Sidebar({ mobileOpen, setMobileOpen }: { mobileOpen?: bo
                 <p className="text-sm font-semibold text-white truncate">
                   {user?.societyName || 'FlatLedger'}
                 </p>
-                <p className="text-[11px] text-emerald-400 truncate font-medium">
+                <p className="text-xs text-emerald-400 truncate font-medium">
                   Society Management
                 </p>
               </div>
@@ -134,7 +134,7 @@ export default function Sidebar({ mobileOpen, setMobileOpen }: { mobileOpen?: bo
 
               return (
                 <div key={group.label}>
-                  <p className="px-2 mb-2 text-[10px] font-semibold uppercase tracking-widest text-emerald-400/80">
+                  <p className="px-2 mb-2 text-xs font-semibold uppercase tracking-widest text-emerald-400/80">
                     {group.label}
                   </p>
                   <div className="space-y-0.5">
@@ -151,7 +151,7 @@ export default function Sidebar({ mobileOpen, setMobileOpen }: { mobileOpen?: bo
                               className={cn(
                                 'w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-150',
                                 isParentActive
-                                  ? 'bg-emerald-500 text-white shadow-md shadow-emerald-900/50'
+                                  ? 'bg-emerald-800 text-white'
                                   : 'text-emerald-100/80 hover:bg-emerald-900/70 hover:text-white'
                               )}
                               data-testid="nav-reports"
@@ -184,7 +184,7 @@ export default function Sidebar({ mobileOpen, setMobileOpen }: { mobileOpen?: bo
                                         'flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all duration-150',
                                         isChildActive
                                           ? 'bg-emerald-500/20 text-emerald-300 font-semibold'
-                                          : 'text-emerald-100/50 hover:bg-emerald-900/60 hover:text-emerald-100'
+                                          : 'text-emerald-100/80 hover:bg-emerald-900/60 hover:text-emerald-100'
                                       )}
                                       data-testid={`nav-${child.name.toLowerCase().replace(/\s+/g, '-')}`}
                                     >
@@ -211,7 +211,7 @@ export default function Sidebar({ mobileOpen, setMobileOpen }: { mobileOpen?: bo
                           className={cn(
                             'flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-150',
                             isActive
-                              ? 'bg-emerald-500 text-white shadow-md shadow-emerald-900/50'
+                              ? 'bg-emerald-800 text-white'
                               : 'text-emerald-100/80 hover:bg-emerald-900/70 hover:text-white'
                           )}
                           data-testid={`nav-${item.name.toLowerCase().replace(/\s+/g, '-')}`}
@@ -240,7 +240,7 @@ export default function Sidebar({ mobileOpen, setMobileOpen }: { mobileOpen?: bo
                 <p className="text-xs font-semibold text-white truncate">
                   {user?.name || user?.email || 'User'}
                 </p>
-                <p className="text-[10px] text-emerald-400/60 truncate">{userRole}</p>
+                <p className="text-xs text-emerald-400/60 truncate">{userRole}</p>
               </div>
               <button
                 onClick={async () => {

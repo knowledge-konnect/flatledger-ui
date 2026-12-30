@@ -52,7 +52,7 @@ export default function Modal({
   });
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" data-testid="modal-overlay">
+    <div className="fixed inset-0 !m-0 z-50 flex items-center justify-center p-4" data-testid="modal-overlay">
       {/* Overlay with blur, below content */}
       <div
         className="absolute inset-0 bg-black/60 backdrop-blur-sm z-40"
@@ -63,7 +63,7 @@ export default function Modal({
       <div
         className={cn(
           'relative z-50 w-full overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl dark:border-slate-800 dark:bg-slate-900',
-          'max-h-[90vh] flex flex-col animate-scale-in',
+          'max-h-[90vh] flex flex-col',
           sizes[size]
         )}
         data-testid="modal-content"

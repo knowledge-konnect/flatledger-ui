@@ -18,9 +18,9 @@ const BENEFITS = [
   'Maintenance billing',
   'Expense tracking',
   'Payment recording',
-  'Defaulter tracking',
+  'Who has to pay',
   'Dashboard & reports',
-  'Data export',
+  'Excel download',
 ];
 
 function BillingToggle({
