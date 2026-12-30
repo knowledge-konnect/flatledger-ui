@@ -236,7 +236,7 @@
     border: 1px solid #E2E8F0;
     @apply dark:border-slate-800;
     border-radius: 12px;
-    @apply p-6;
+    @apply p-6 shadow-sm;
   }
 
   .card-hover {
@@ -326,8 +326,7 @@
   .badge {
     @apply inline-flex items-center gap-1;
     @apply px-2.5 py-0.5;
-    font-size: 12px;
-    @apply font-medium;
+    @apply text-[13px] font-medium whitespace-nowrap;
     border-radius: 6px;
   }
 
@@ -339,30 +338,30 @@
 
   .badge-success {
     background-color: var(--color-success-bg);
-    color: var(--color-success-text);
+    @apply text-emerald-800;
     @apply dark:bg-green-900/30 dark:text-green-300;
   }
 
   .badge-warning {
     background-color: var(--color-warning-bg);
-    color: var(--color-warning-text);
+    @apply text-amber-900;
     @apply dark:bg-amber-900/30 dark:text-amber-300;
   }
 
   .badge-error {
     background-color: var(--color-error-bg);
-    color: var(--color-error-text);
+    @apply text-red-800;
     @apply dark:bg-red-900/30 dark:text-red-300;
   }
 
   .badge-info {
     background-color: var(--color-info-bg);
-    color: var(--color-info);
+    @apply text-sky-900;
     @apply dark:bg-sky-900/30 dark:text-sky-300;
   }
 
   .badge-neutral {
-    @apply bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300;
+    @apply bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300;
   }
 
   /* ============================================
@@ -783,4 +782,14 @@
 .dark .apexcharts-gridlines-horizontal line,
 .dark .apexcharts-gridlines-vertical line {
   stroke: #1e293b !important;
+}
+
+/* The brand green is too dark to read on dark pages. */
+.dark .text-primary,
+.dark .btn-outline {
+  color: #34D399;
+}
+
+.dark .btn-outline {
+  border-color: #047857;
 }

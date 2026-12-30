@@ -1,3 +1,4 @@
+import { Clock, Landmark, Wallet } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthProvider';
@@ -69,7 +70,7 @@ export default function OpeningBalanceEntry() {
   const review = () => {
     const amounts = [draft.bank, ...Object.values(draft.dues), ...Object.values(draft.advance)];
     if (amounts.some((v) => Number(v) < 0)) return setError('Amounts cannot be less than 0.');
-    if (bank + dues + advance === 0) return setError('Enter at least one amount. If you are starting from zero, go back and choose "Start from zero".');
+    if (bank + dues + advance === 0) return setError('Enter at least one amount. If there is nothing to enter, go back and choose "No opening balance".');
     setError('');
     setConfirming(true);
   };
@@ -104,7 +105,7 @@ export default function OpeningBalanceEntry() {
         />
 
         <section className="card">
-          <h2 className="text-base font-semibold">1. Money the society has now</h2>
+          <h2 className="text-base font-semibold">1. Society balance today</h2>
           <p className="mt-1 text-[15px]">Bank balance and cash in hand together.</p>
           <div className="mt-4 max-w-xs">
             <Input label="Amount (₹)" type="number" min={0} placeholder="0" value={draft.bank} onChange={(e) => setDraft({ ...draft, bank: e.target.value })} />
@@ -113,16 +114,16 @@ export default function OpeningBalanceEntry() {
 
         <section className="card overflow-hidden p-0">
           <div className="px-6 py-5">
-            <h2 className="text-base font-semibold">2. Old dues of each flat</h2>
-            <p className="mt-1 text-[15px]">Fill only the flats that owe money or have paid ahead. Leave the rest empty.</p>
+            <h2 className="text-base font-semibold">2. Old dues and advance of each flat</h2>
+            <p className="mt-1 text-[15px]">Fill only the flats that have old dues or have paid in advance. Leave the rest empty.</p>
           </div>
           <table className="table border-t border-slate-200 dark:border-slate-800">
             <thead>
               <tr>
                 <th className="text-left">Flat</th>
                 <th className="text-left">Owner</th>
-                <th className="w-44 text-left">Owes (₹)</th>
-                <th className="w-44 text-left">Paid ahead (₹)</th>
+                <th className="w-44 text-left">Old dues (₹)</th>
+                <th className="w-44 text-left">Advance (₹)</th>
               </tr>
             </thead>
             <tbody>
@@ -137,7 +138,7 @@ export default function OpeningBalanceEntry() {
                         type="number"
                         min={0}
                         placeholder="0"
-                        aria-label={`Flat ${f.flatNo} ${field === 'dues' ? 'owes' : 'paid ahead'}`}
+                        aria-label={`Flat ${f.flatNo} ${field === 'dues' ? 'old dues' : 'advance'}`}
                         value={draft[field][f.publicId] ?? ''}
                         onChange={(e) => setFlat(field, f.publicId, e.target.value)}
                       />
@@ -158,9 +159,9 @@ export default function OpeningBalanceEntry() {
 
       <Modal isOpen={confirming} onClose={() => setConfirming(false)} title="Is this right?" size="sm">
         <dl className="space-y-2 text-[15px]">
-          <div className="flex justify-between"><dt>Money the society has</dt><dd className="font-semibold tabular-nums">{formatCurrency(bank)}</dd></div>
-          <div className="flex justify-between"><dt>Old dues to collect</dt><dd className="font-semibold tabular-nums">{formatCurrency(dues)}</dd></div>
-          <div className="flex justify-between"><dt>Paid ahead by flats</dt><dd className="font-semibold tabular-nums">{formatCurrency(advance)}</dd></div>
+          <div className="flex justify-between"><dt>Society balance</dt><dd className="font-semibold tabular-nums">{formatCurrency(bank)}</dd></div>
+          <div className="flex justify-between"><dt>Old dues</dt><dd className="font-semibold tabular-nums">{formatCurrency(dues)}</dd></div>
+          <div className="flex justify-between"><dt>Advance paid by flats</dt><dd className="font-semibold tabular-nums">{formatCurrency(advance)}</dd></div>
         </dl>
         <p className="mt-4 text-[15px]">You can save this only once, so please check it.</p>
         <ModalFooter>
@@ -179,15 +180,13 @@ function Saved({ on, by }: { on: string | null; by: string | null }) {
       <div className="mx-auto max-w-4xl space-y-6">
         <PageHeader title="Opening balance" description={`Saved${on ? ` on ${formatDate(on)}` : ''}${by ? ` by ${by}` : ''}. It cannot be changed here. If something is wrong, write to us from Contact.`} />
         {data && (
-          <div className="card">
-            <Totals
-              items={[
-                { label: 'Money the society had', value: formatCurrency(data.societyOpeningAmount) },
-                { label: 'Old dues to collect', value: formatCurrency(data.totalMemberDues) },
-                { label: 'Paid ahead by flats', value: formatCurrency(data.totalMemberAdvance) },
-              ]}
-            />
-          </div>
+          <Totals
+            items={[
+              { label: 'Society balance', value: formatCurrency(data.societyOpeningAmount), icon: Landmark, note: 'Cash and bank when you started' },
+              { label: 'Old dues', value: formatCurrency(data.totalMemberDues), icon: Clock, note: 'Flats had to pay this' },
+              { label: 'Advance paid by flats', value: formatCurrency(data.totalMemberAdvance), icon: Wallet, note: 'Paid before it was due' },
+            ]}
+          />
         )}
       </div>
     </DashboardLayout>

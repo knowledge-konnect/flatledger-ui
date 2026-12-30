@@ -4,6 +4,7 @@ import { Check } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import DashboardLayout from '../components/layout/DashboardLayout';
+import Badge from '../components/ui/Badge';
 import Button from '../components/ui/Button';
 import LoadingSpinner from '../components/ui/LoadingSpinner';
 import Modal, { ModalFooter } from '../components/ui/Modal';
@@ -31,7 +32,7 @@ const PLAN_FEATURES = [
   'Monthly bills for every flat',
   'Payments, receipts and old dues',
   'Expenses and other income',
-  'Who has to pay, money in and out, cash book',
+  'Pending dues, income and expenses, cash book',
   'Excel download',
   'Separate logins for committee members',
 ];
@@ -156,7 +157,7 @@ export default function SubscriptionManagement() {
   const isExpired = status === 'expired';
   const canChoosePlan = isAdmin && status !== 'active';
   const heading = status === 'active' ? `${planName ?? 'Your'} plan`
-    : status === 'trial' ? `Free trial${trialDaysRemaining !== null ? `, ${trialDaysRemaining} ${trialDaysRemaining === 1 ? 'day' : 'days'} left` : ''}`
+    : status === 'trial' ? trialDaysRemaining !== null ? `${trialDaysRemaining} ${trialDaysRemaining === 1 ? 'day' : 'days'} left` : 'Free trial'
       : isExpired ? 'Your plan has ended' : status === 'cancelled' ? 'Your plan is cancelled' : 'No plan yet';
   const detail = status === 'active'
     ? [subscribedAmount ? `${formatCurrency(subscribedAmount)} a ${billingInterval}` : '', currentPeriodEnd ? `Paid until ${formatDate(currentPeriodEnd)}` : ''].filter(Boolean).join('. ')
@@ -190,7 +191,7 @@ export default function SubscriptionManagement() {
   return (
     <DashboardLayout title="Subscription">
       <div className="mx-auto max-w-4xl space-y-6">
-        <PageHeader title="Subscription" />
+        <PageHeader title="Subscription" description="Your plan and payments to FlatLedger" />
 
         {(error || paymentError) && (
           <div role="alert" className="flex items-center justify-between gap-4 rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-[15px] text-red-800 dark:border-red-900 dark:bg-red-950/30 dark:text-red-200">
@@ -201,7 +202,10 @@ export default function SubscriptionManagement() {
 
         <section className="card flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h2 className="text-xl font-semibold">{heading}</h2>
+            <div className="flex items-center gap-3">
+              <h2 className="text-xl font-semibold">{heading}</h2>
+              <Badge variant={status === 'active' ? 'success' : status === 'trial' ? 'info' : 'error'}>{status === 'active' ? 'Active' : status === 'trial' ? 'Free trial' : 'Not active'}</Badge>
+            </div>
             <p className="mt-1 text-[15px]">{detail}</p>
           </div>
           <div className="flex gap-2">

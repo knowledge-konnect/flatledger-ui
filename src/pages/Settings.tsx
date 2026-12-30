@@ -45,9 +45,9 @@ const NAV_SECTIONS: { label: string; items: { id: string; label: string; icon: R
   {
     label: 'Society',
     items: [
-      { id: 'society', label: 'Society Details', icon: Building2, description: 'Name & address', adminOnly: true },
-      { id: 'maintenance-config', label: 'Maintenance Charges', icon: Wrench, description: 'Monthly fee per flat and due date', adminOnly: true },
-      { id: 'opening-balance', label: 'Opening Balance', icon: Calculator, description: 'Initial society balances', adminOnly: true, href: '/settings/opening-balance' },
+      { id: 'society', label: 'Society details', icon: Building2, description: 'Name & address', adminOnly: true },
+      { id: 'maintenance-config', label: 'Maintenance charges', icon: Wrench, description: 'Monthly fee per flat and due date', adminOnly: true },
+      { id: 'opening-balance', label: 'Opening balance', icon: Calculator, description: 'Initial society balances', adminOnly: true, href: '/settings/opening-balance' },
     ],
   },
   {
@@ -338,15 +338,15 @@ export default function SettingsPageRedesigned() {
                 <Card>
                   <CardContent className="space-y-5">
                     <div className="flex items-center gap-2">
-                      <h3 className="font-semibold text-base text-slate-900 dark:text-white">Account Details</h3>
+                      <h3 className="font-semibold text-base text-slate-900 dark:text-white">Your details</h3>
                     </div>
                     <div className="grid sm:grid-cols-2 gap-4">
                       <div className="space-y-1">
-                        <p className="text-xs font-medium text-slate-600 dark:text-slate-400">Full Name</p>
+                        <p className="text-xs font-medium text-slate-600 dark:text-slate-400">Name</p>
                         <p className="text-sm font-semibold text-base text-slate-900 dark:text-white">{profileFormData.name || '—'}</p>
                       </div>
                       <div className="space-y-1">
-                        <p className="text-xs font-medium text-slate-600 dark:text-slate-400">Email Address</p>
+                        <p className="text-xs font-medium text-slate-600 dark:text-slate-400">Email</p>
                         <p className="text-sm font-semibold text-base text-slate-900 dark:text-white">{profileFormData.email || '—'}</p>
                         <p className="text-xs text-slate-400">This cannot be changed</p>
                       </div>
@@ -354,8 +354,8 @@ export default function SettingsPageRedesigned() {
                     <div className="border-t border-slate-100 dark:border-slate-800 pt-4">
                       <div className="max-w-xs space-y-3">
                         <Input
-                          label="Mobile Number"
-                          placeholder="Enter mobile number"
+                          label="Phone number"
+                          placeholder="10-digit number"
                           value={profileFormData.mobile}
                           onChange={e => setProfileFormData(p => ({ ...p, mobile: e.target.value }))}
                         />
@@ -375,12 +375,12 @@ export default function SettingsPageRedesigned() {
               <Card>
                 <CardContent className="space-y-5">
                   <div>
-                    <h3 className="font-semibold text-base text-slate-900 dark:text-white">Change Password</h3>
+                    <h3 className="font-semibold text-base text-slate-900 dark:text-white">Change password</h3>
                     <p className="text-sm text-slate-600 dark:text-slate-400 mt-0.5">Use a strong password of at least 6 characters</p>
                   </div>
                   <div className="max-w-sm space-y-4">
                     {(['current', 'new', 'confirm'] as const).map((key) => {
-                      const labels = { current: 'Current Password', new: 'New Password', confirm: 'Confirm New Password' }
+                      const labels = { current: 'Current password', new: 'New password', confirm: 'Confirm new password' }
                       const fields = { current: 'currentPassword', new: 'newPassword', confirm: 'confirmPassword' } as const
                       return (
                         <div key={key} className="relative">
@@ -408,7 +408,7 @@ export default function SettingsPageRedesigned() {
                       disabled={changePassword.isPending || !passwordFormData.currentPassword || !passwordFormData.newPassword}
                     >
                       {changePassword.isPending ? <Loader className="w-4 h-4 animate-spin" /> : <Shield className="w-4 h-4" />}
-                      {changePassword.isPending ? 'Changing...' : 'Change Password'}
+                      {changePassword.isPending ? 'Changing...' : 'Change password'}
                     </Button>
                   </div>
                 </CardContent>
@@ -421,7 +421,7 @@ export default function SettingsPageRedesigned() {
                 <CardContent className="space-y-5">
                   <div className="flex items-center justify-between">
                     <div>
-                      <h3 className="font-semibold text-base text-slate-900 dark:text-white">Society Information</h3>
+                      <h3 className="font-semibold text-base text-slate-900 dark:text-white">Society details</h3>
                       <p className="text-sm text-slate-600 dark:text-slate-400 mt-0.5">Visible to all members of your society</p>
                     </div>
                   </div>
@@ -434,7 +434,7 @@ export default function SettingsPageRedesigned() {
                     </div>
                   ) : (
                     <div className="max-w-sm space-y-4">
-                      <Input label="Society Name" placeholder="Enter society name" value={societyFormData.name} onChange={e => setSocietyFormData(p => ({ ...p, name: e.target.value }))} disabled={!isAdmin} />
+                      <Input label="Society name" placeholder="Enter society name" value={societyFormData.name} onChange={e => setSocietyFormData(p => ({ ...p, name: e.target.value }))} disabled={!isAdmin} />
                       <Input label="Address" placeholder="Enter address" value={societyFormData.address} onChange={e => setSocietyFormData(p => ({ ...p, address: e.target.value }))} disabled={!isAdmin} />
                       <Button variant="primary" className="flex items-center gap-2" onClick={handleSaveSociety} disabled={updateSociety.isPending || !isAdmin}>
                         {updateSociety.isPending ? <Loader className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
@@ -452,7 +452,7 @@ export default function SettingsPageRedesigned() {
                 <CardContent className="space-y-5">
                   <div className="flex items-center justify-between">
                     <div>
-                      <h3 className="font-semibold text-base text-slate-900 dark:text-white">Monthly Charges</h3>
+                      <h3 className="font-semibold text-base text-slate-900 dark:text-white">Maintenance charges</h3>
                       <p className="text-sm text-slate-600 dark:text-slate-400 mt-0.5">Used when the next bills are made</p>
                     </div>
                   </div>

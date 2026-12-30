@@ -1,9 +1,14 @@
+import { ArrowDownLeft, ArrowUpRight, BookOpen, Download, Landmark } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import reportsApi, { FundLedgerData } from '../../api/reportsApi';
 import DashboardLayout from '../../components/layout/DashboardLayout';
+import Button from '../../components/ui/Button';
+import FilterTabs from '../../components/ui/FilterTabs';
 import PageHeader from '../../components/ui/PageHeader';
 import Pagination from '../../components/ui/Pagination';
+import SearchBox from '../../components/ui/SearchBox';
 import Totals from '../../components/ui/Totals';
+import { exportCsv } from '../../lib/exportCsv';
 import { useSocietyPeriodBounds } from '../../hooks/useSocietyPeriodBounds';
 import {
   fmtDate, formatCurrency,
@@ -19,6 +24,8 @@ import {
 export default function FundLedgerPage() {
   const [startDate, setStartDate] = useState(startOfMonth());
   const [endDate, setEndDate] = useState(today());
+  const [show, setShow] = useState<'all' | 'income' | 'expense'>('all');
+  const [search, setSearch] = useState('');
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(50);
   const [state, setState] = useState<ReportState<FundLedgerData>>(initialState());
@@ -61,7 +68,16 @@ export default function FundLedgerPage() {
   const totalOpeningFund = d?.total_opening_fund ?? 0;
 
   const entriesAsc = [...(d?.entries ?? [])].sort((a, b) => (a.date ?? '').localeCompare(b.date ?? ''));
-  const entriesDesc = [...entriesAsc].reverse();
+  const query = search.trim().toLowerCase();
+  const entriesDesc = [...entriesAsc].reverse()
+    .filter((e) => (show === 'all' || (show === 'income' ? e.credit > 0 : e.debit > 0))
+      && (!query || `${e.reference ?? ''} ${e.notes ?? ''}`.toLowerCase().includes(query)));
+
+  const download = () => exportCsv(
+    entriesDesc.map((e) => ({ Date: e.date, Details: e.entry_type === 'opening_fund' ? 'Opening balance' : e.reference, Note: e.notes, Income: e.credit || '', Expense: e.debit || '', Balance: e.running_balance })),
+    ['Date', 'Details', 'Note', 'Income', 'Expense', 'Balance'],
+    `cash-book-${startDate}-to-${endDate}.csv`,
+  );
 
   const startIndex = page * pageSize;
   const paginatedEntries = entriesDesc.slice(startIndex, startIndex + pageSize);
@@ -72,6 +88,7 @@ export default function FundLedgerPage() {
         <PageHeader
           title="Cash book"
           description="Every rupee in and out, with the balance after each"
+          actions={<Button variant="outline" onClick={download} disabled={entriesDesc.length === 0}><Download className="h-4 w-4" />Download</Button>}
         />
 
         <ReportDates start={startDate} end={endDate} min={minDate} max={maxDate} onChange={changeDates} />
@@ -81,21 +98,34 @@ export default function FundLedgerPage() {
         {d && (
           <div className="space-y-6">
             <Totals items={[
-              { label: 'Money left', value: formatCurrency(d.closing_balance) },
-              { label: 'At start', value: formatCurrency(openingBalance + totalOpeningFund) },
-              { label: 'Came in', value: formatCurrency(totalCollections) },
-              { label: 'Spent', value: formatCurrency(totalExpenses) },
+              { label: 'Society balance', icon: Landmark, note: 'At the end of these dates', value: formatCurrency(d.closing_balance) },
+              { label: 'Opening balance', icon: BookOpen, note: 'At the start', value: formatCurrency(openingBalance + totalOpeningFund) },
+              { label: 'Total income', icon: ArrowDownLeft, note: 'Maintenance and other income', value: formatCurrency(totalCollections) },
+              { label: 'Total expenses', icon: ArrowUpRight, note: 'Everything spent', value: formatCurrency(totalExpenses) },
             ]} />
 
             <div className="card overflow-x-auto p-0">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3 dark:border-slate-800">
+                <FilterTabs
+                  label="Show"
+                  value={show}
+                  onChange={(key) => { setShow(key); setPage(0); }}
+                  tabs={[
+                    { key: 'all', label: 'All', count: entriesAsc.length },
+                    { key: 'income', label: 'Income', count: entriesAsc.filter((e) => e.credit > 0).length },
+                    { key: 'expense', label: 'Expenses', count: entriesAsc.filter((e) => e.debit > 0).length },
+                  ]}
+                />
+                <SearchBox placeholder="Search details or note" value={search} onChange={(v) => { setSearch(v); setPage(0); }} />
+              </div>
               <table className="table">
                 <thead>
                   <tr>
                     <th className="text-left">Date</th>
-                    <th className="text-left">From / to</th>
+                    <th className="text-left">Details</th>
                     <th className="text-left">Note</th>
-                    <th className="text-right">In</th>
-                    <th className="text-right">Out</th>
+                    <th className="text-right">Income</th>
+                    <th className="text-right">Expense</th>
                     <th className="text-right">Balance</th>
                   </tr>
                 </thead>
@@ -110,7 +140,7 @@ export default function FundLedgerPage() {
                       <td className="text-right font-semibold tabular-nums">{formatCurrency(e.running_balance)}</td>
                     </tr>
                   ))}
-                  {entriesDesc.length === 0 && <tr><td colSpan={6} className="py-10 text-center">Nothing came in or went out in these dates.</td></tr>}
+                  {entriesDesc.length === 0 && <tr><td colSpan={6} className="py-10 text-center">No entries found.</td></tr>}
                 </tbody>
               </table>
             </div>

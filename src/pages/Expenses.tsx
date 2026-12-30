@@ -1,9 +1,11 @@
 ﻿import { zodResolver } from '@hookform/resolvers/zod';
-import { Search, Trash2 } from 'lucide-react';
+import { Plus, Tag, Trash2, TrendingDown, TrendingUp, Wallet } from 'lucide-react';
 import { useState } from 'react';
+import ReactApexChart from 'react-apexcharts';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { ExpenseResponse } from '../api/expensesApi';
+import CategoryDonut from '../components/charts/CategoryDonut';
 import DashboardLayout from '../components/layout/DashboardLayout';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
@@ -11,15 +13,18 @@ import LoadingSpinner from '../components/ui/LoadingSpinner';
 import Modal, { ModalFooter } from '../components/ui/Modal';
 import MonthSwitcher from '../components/ui/MonthSwitcher';
 import PageHeader from '../components/ui/PageHeader';
+import SearchBox from '../components/ui/SearchBox';
+import Section from '../components/ui/Section';
 import Select from '../components/ui/Select';
 import { useToast } from '../components/ui/Toast';
 import Totals from '../components/ui/Totals';
 import { useAuth } from '../contexts/AuthProvider';
 import { useApiErrorToast } from '../hooks/useApiErrorHandler';
-import { useCreateExpense, useDeleteExpense, useExpenseCategories, useExpenses, useUpdateExpense } from '../hooks/useExpenses';
+import { useCreateExpense, useDeleteExpense, useExpenseCategories, useExpensesByDateRange, useUpdateExpense } from '../hooks/useExpenses';
 import { useSocietyPeriodBounds } from '../hooks/useSocietyPeriodBounds';
+import { axisLabelStyle, baseChartOptions, baseGrid, currencyK, currencyTooltip } from '../lib/chartOptions';
 import { getCurrentYearMonth } from '../lib/periodFilters';
-import { formatCurrency, formatDate, formatLocalDateInput, formatPeriodLabel } from '../lib/utils';
+import { formatCurrency, formatDate, formatLocalDateInput, formatPeriodLabel, lastDayOf, shiftMonth } from '../lib/utils';
 import { collectUserRoles, isAdminRole } from '../types/roles';
 
 const expenseSchema = z.object({
@@ -47,8 +52,8 @@ export default function Expenses() {
   const [localSubmitting, setLocalSubmitting] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<ExpenseResponse | null>(null);
 
-  // API hooks
-  const { data: expensesData = [], isLoading, isError, refetch } = useExpenses();
+  // API hooks. Six months are loaded, for the graph and the comparison.
+  const { data: expensesData = [], isLoading, isError, refetch } = useExpensesByDateRange(`${shiftMonth(month, -5)}-01`, lastDayOf(maxMonth));
   const { data: categoriesData = [] } = useExpenseCategories();
   const createMutation = useCreateExpense();
   const updateMutation = useUpdateExpense();
@@ -75,12 +80,23 @@ export default function Expenses() {
   };
 
   const search = searchTerm.trim().toLowerCase();
-  const shown = expensesData
-    .filter((e) => e.dateIncurred.startsWith(month)
-      && (!selectedCategoryFilter || e.categoryCode === selectedCategoryFilter)
+  const inMonth = (m: string) => expensesData.filter((e) => e.dateIncurred.startsWith(m));
+  const sum = (list: ExpenseResponse[]) => list.reduce((s, e) => s + e.amount, 0);
+  const monthExpenses = inMonth(month);
+  const total = sum(monthExpenses);
+
+  const byCategory = [...new Set(monthExpenses.map((e) => e.categoryCode))]
+    .map((code) => ({ code, name: getCategoryLabel(code), amount: sum(monthExpenses.filter((e) => e.categoryCode === code)) }))
+    .sort((a, b) => b.amount - a.amount);
+
+  const lastSixMonths = Array.from({ length: 6 }, (_, i) => shiftMonth(month, i - 5)).map((m) => ({ month: m, amount: sum(inMonth(m)) }));
+  const previous = lastSixMonths[4];
+  const change = previous.amount > 0 ? Math.round(((total - previous.amount) / previous.amount) * 100) : null;
+
+  const shown = monthExpenses
+    .filter((e) => (!selectedCategoryFilter || e.categoryCode === selectedCategoryFilter)
       && (!search || `${e.vendor ?? ''} ${e.description ?? ''} ${getCategoryLabel(e.categoryCode)}`.toLowerCase().includes(search)))
     .sort((a, b) => b.dateIncurred.localeCompare(a.dateIncurred));
-  const total = shown.reduce((sum, e) => sum + e.amount, 0);
 
   const onSubmit = async (data: ExpenseFormData, optionsOrEvent?: any) => {
     const options: { closeAfterSave?: boolean } | undefined = (optionsOrEvent && typeof optionsOrEvent === 'object' && 'closeAfterSave' in optionsOrEvent)
@@ -264,8 +280,9 @@ export default function Expenses() {
       <div className="space-y-6">
         <PageHeader
           title="Expenses"
+          description="Everything the society has spent"
           beside={<MonthSwitcher month={month} min={minMonth} max={maxMonth} onChange={setMonth} />}
-          actions={isAdmin && <Button onClick={() => openAddExpenseModal()}>Add expense</Button>}
+          actions={isAdmin && <Button onClick={() => openAddExpenseModal()}><Plus className="h-4 w-4" />Add expense</Button>}
         />
 
         {isLoading && <LoadingSpinner centered />}
@@ -278,7 +295,37 @@ export default function Expenses() {
 
         {!isLoading && !isError && (
           <>
-            <Totals items={[{ label: `Spent in ${formatPeriodLabel(month)}`, value: formatCurrency(total) }]} />
+            <Totals items={[
+              { label: 'Total expenses', value: formatCurrency(total), icon: Wallet, note: `${monthExpenses.length} ${monthExpenses.length === 1 ? 'entry' : 'entries'} in ${formatPeriodLabel(month)}` },
+              { label: 'Compared to last month', value: change === null ? '—' : change === 0 ? 'Same' : `${Math.abs(change)}% ${change > 0 ? 'more' : 'less'}`, icon: change !== null && change > 0 ? TrendingUp : TrendingDown, note: `${formatPeriodLabel(previous.month)}: ${formatCurrency(previous.amount)}` },
+              { label: 'Highest category', value: byCategory[0]?.name ?? '—', icon: Tag, note: byCategory[0] ? `${formatCurrency(byCategory[0].amount)}, ${Math.round((byCategory[0].amount / total) * 100)}% of the total` : 'No expenses yet' },
+            ]} />
+
+            <div className="grid gap-6 xl:grid-cols-2">
+              <Section title="Expenses by category" note="Click a category to filter the list">
+                <CategoryDonut
+                  items={byCategory}
+                  selected={selectedCategoryFilter ? getCategoryLabel(selectedCategoryFilter) : ''}
+                  onSelect={(name) => setSelectedCategoryFilter(byCategory.find((c) => c.name === name)?.code ?? '')}
+                />
+              </Section>
+              <Section title="Monthly expenses" note="Last 6 months">
+                <ReactApexChart
+                  type="bar"
+                  height={220}
+                  series={[{ name: 'Expenses', data: lastSixMonths.map((m) => m.amount) }]}
+                  options={{
+                    ...baseChartOptions,
+                    colors: ['#EA7A2B'],
+                    plotOptions: { bar: { borderRadius: 4, borderRadiusApplication: 'end', columnWidth: '40%' } },
+                    xaxis: { categories: lastSixMonths.map((m) => formatPeriodLabel(m.month).replace(/^(\w{3})\w*/, '$1')), labels: { style: axisLabelStyle }, axisBorder: { show: false }, axisTicks: { show: false } },
+                    yaxis: { labels: { style: axisLabelStyle, formatter: currencyK } },
+                    grid: { ...baseGrid, strokeDashArray: 4 },
+                    tooltip: { y: { formatter: currencyTooltip }, theme: 'light' },
+                  }}
+                />
+              </Section>
+            </div>
 
             <div className="card overflow-hidden p-0">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3 dark:border-slate-800">
@@ -286,10 +333,7 @@ export default function Expenses() {
                   <option value="">All categories</option>
                   {categoriesData.map((c) => <option key={c.code} value={c.code}>{c.displayName}</option>)}
                 </select>
-                <div className="relative w-72">
-                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
-                  <input className="input h-10 pl-9" type="search" aria-label="Search expenses" placeholder="Search paid to or note" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
-                </div>
+                <SearchBox placeholder="Search vendor or note" value={searchTerm} onChange={setSearchTerm} />
               </div>
               <div className="overflow-x-auto">
                 <table className="table">
@@ -297,7 +341,7 @@ export default function Expenses() {
                     <tr>
                       <th className="text-left">Date</th>
                       <th className="text-left">Category</th>
-                      <th className="text-left">Paid to</th>
+                      <th className="text-left">Vendor</th>
                       <th className="text-left">Note</th>
                       <th className="text-right">Amount</th>
                       <th><span className="sr-only">Actions</span></th>
@@ -353,7 +397,7 @@ export default function Expenses() {
                   {...register('categoryCode')}
                 />
                 <Input label="Date" type="date" min={minDate} error={errors.date?.message} {...register('date')} />
-                <Input label="Paid to (optional)" placeholder="For example: Ravi Plumbing" error={errors.vendor?.message} {...register('vendor')} />
+                <Input label="Vendor (optional)" placeholder="For example: Ravi Plumbing" error={errors.vendor?.message} {...register('vendor')} />
                 <div className="sm:col-span-2">
                   <Input label="Note (optional)" placeholder="For example: pipe repair" error={errors.description?.message} {...register('description')} />
                 </div>

@@ -103,18 +103,23 @@ export type DatePresetKey = typeof PRESET_DATE_LABELS[number]['key'];
 
 /** From, to, and quick ranges. Loads as soon as a date changes. */
 export function ReportDates({ start, end, min, max, onChange }: { start: string; end: string; min?: string; max: string; onChange: (start: string, end: string) => void }) {
+  const presets = PRESET_DATE_LABELS.map((p) => {
+    const range = presetDate(p.key);
+    return { ...p, from: min && range.start < min ? min : range.start, to: range.end };
+  });
+  // For a new society, two choices can mean the same dates; mark only the first.
+  const activeKey = presets.find((p) => p.from === start && p.to === end)?.key;
+
   return (
     <div className="flex flex-wrap items-center gap-2">
-      {PRESET_DATE_LABELS.map((p) => {
-        const range = presetDate(p.key);
-        const from = min && range.start < min ? min : range.start;
-        const active = from === start && range.end === end;
+      {presets.map((p) => {
+        const active = p.key === activeKey;
         return (
           <button
             key={p.key}
             type="button"
             aria-pressed={active}
-            onClick={() => onChange(from, range.end)}
+            onClick={() => onChange(p.from, p.to)}
             className={cn('rounded-lg px-3 py-1.5 text-[15px] font-medium', active ? 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800')}
           >
             {p.label}

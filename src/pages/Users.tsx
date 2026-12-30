@@ -1,14 +1,18 @@
 ﻿import { useQueryClient } from '@tanstack/react-query';
-import { AlertCircle, Check, Copy, KeyRound, Search, Trash } from 'lucide-react';
+import { AlertCircle, Check, Clock, Copy, KeyRound, Plus, ShieldCheck, Trash, Users as UsersIcon } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { FlatDto } from '../api/flatsApi';
 import { User, usersApi } from '../api/usersApi';
 import DashboardLayout from '../components/layout/DashboardLayout';
+import Badge from '../components/ui/Badge';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 import Modal, { ModalFooter } from '../components/ui/Modal';
 import PageHeader from '../components/ui/PageHeader';
+import PersonCell from '../components/ui/PersonCell';
+import SearchBox from '../components/ui/SearchBox';
 import Select from '../components/ui/Select';
+import Totals from '../components/ui/Totals';
 import { useToast } from '../components/ui/Toast';
 import { useApiErrorToast } from '../hooks/useApiErrorHandler';
 import { useFlats } from '../hooks/useFlats';
@@ -402,24 +406,27 @@ export default function Users() {
     <DashboardLayout title="Members">
       <div>
         <div className="space-y-6">
-          <PageHeader title="Members" description="People who can log in to this society's accounts" actions={isAdmin && <Button onClick={() => setShowModal(true)}>Add member</Button>} />
+          <PageHeader title="Members" description="People who can log in to this society's accounts" actions={isAdmin && <Button onClick={() => setShowModal(true)}><Plus className="h-4 w-4" />Add member</Button>} />
+
+          <Totals items={[
+            { label: 'Total members', value: String(users.length), icon: UsersIcon, note: 'Can open these accounts' },
+            { label: 'Admins', value: String(users.filter((u) => /admin/i.test(u.roleDisplayName ?? '')).length), icon: ShieldCheck, note: 'Can add, edit and delete' },
+            { label: 'Not logged in yet', value: String(users.filter((u) => !u.lastLogin).length), icon: Clock, note: users.every((u) => u.lastLogin) ? 'Everyone has logged in' : 'Remind them to log in' },
+          ]} />
 
           <div className="card overflow-hidden p-0">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3 dark:border-slate-800">
-              <p className="text-[15px]">{users.length} {users.length === 1 ? 'member' : 'members'}</p>
-                <div className="relative w-72">
-                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
-                  <input className="input h-10 pl-9" type="search" aria-label="Search members" placeholder="Search name, email or role" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
-                </div>
+              <h2 className="text-base font-semibold">All members</h2>
+                <SearchBox placeholder="Search name, email or role" value={searchQuery} onChange={setSearchQuery} />
             </div>
             <div className="overflow-x-auto">
               <table className="table">
                 <thead>
                   <tr>
                     <th className="text-left">Name</th>
-                    <th className="text-left">Login</th>
                     <th className="text-left">Phone</th>
                     <th className="text-left">Role</th>
+                    <th className="text-left">Status</th>
                     <th className="text-left">Last login</th>
                     <th><span className="sr-only">Actions</span></th>
                   </tr>
@@ -427,11 +434,11 @@ export default function Users() {
                 <tbody>
                   {filteredUsers.map((member) => (
                     <tr key={member.publicId}>
-                      <td className="font-semibold">{member.name}{!member.isActive && <span className="ml-2 font-normal text-slate-600">(inactive)</span>}</td>
-                      <td>{member.email || '—'}</td>
+                      <td><PersonCell name={member.name} note={member.email} /></td>
                       <td className="whitespace-nowrap">{member.mobile || '—'}</td>
-                      <td>{member.roleDisplayName}</td>
-                      <td className="whitespace-nowrap">{member.lastLogin ? formatDate(member.lastLogin) : 'Not yet'}</td>
+                      <td><Badge variant={/admin/i.test(member.roleDisplayName ?? '') ? 'success' : /treasurer/i.test(member.roleDisplayName ?? '') ? 'info' : 'neutral'}>{member.roleDisplayName}</Badge></td>
+                      <td>{!member.isActive ? <Badge variant="error">Not active</Badge> : member.lastLogin ? <Badge variant="success">Active</Badge> : <Badge variant="warning">Not logged in yet</Badge>}</td>
+                      <td className="whitespace-nowrap">{member.lastLogin ? formatDate(member.lastLogin) : '—'}</td>
                       <td className="whitespace-nowrap text-right">
                         {isAdmin && (
                           <>
@@ -466,7 +473,7 @@ export default function Users() {
           </div>
         </div>
 
-        {/* Add/Edit User Modal */}
+        {/* Add/Edit member Modal */}
         {isAdmin && (
           <Modal
             isOpen={showModal}

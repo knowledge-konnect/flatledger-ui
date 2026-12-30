@@ -1,4 +1,4 @@
-﻿import { AlertTriangle, LogOut, Menu, Moon, Settings, Sun, X } from 'lucide-react';
+﻿import { X, AlertTriangle, LogOut, Menu, Moon, Settings, Sun } from 'lucide-react';
 import { ReactNode, useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -109,11 +109,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
               aria-controls="sidebar"
               data-testid="menu-toggle"
             >
-              {isSidebarOpen ? (
-                <X className="w-[18px] h-[18px]" />
-              ) : (
-                <Menu className="w-[18px] h-[18px]" />
-              )}
+              <Menu className="w-[18px] h-[18px]" />
             </button>
 
           </div>

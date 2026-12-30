@@ -45,7 +45,7 @@ export default function PaymentPanel({ flats, flatPublicId = '', period, minDate
   const left = (flat?.toPay ?? 0) - value;
   const hint = !flat || value <= 0 ? ''
     : left === 0 ? 'This clears everything.'
-      : left > 0 ? `${formatCurrency(left)} will still be due.`
+      : left > 0 ? `${formatCurrency(left)} will still be pending.`
         : `${formatCurrency(-left)} extra is kept as advance.`;
 
   const save = async (e: React.FormEvent) => {
@@ -80,7 +80,7 @@ export default function PaymentPanel({ flats, flatPublicId = '', period, minDate
           <dl className="space-y-1.5 rounded-lg bg-slate-50 px-4 py-3 text-[15px] dark:bg-slate-800/50">
             {flat.oldDues > 0 && <Line label="Old dues" value={flat.oldDues} />}
             {flat.toPay - flat.oldDues > 0 && <Line label={formatPeriodLabel(period)} value={flat.toPay - flat.oldDues} />}
-            <Line label="To pay" value={flat.toPay} strong />
+            <Line label="Total due" value={flat.toPay} strong />
           </dl>
         )}
 

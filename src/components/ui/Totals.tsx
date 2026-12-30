@@ -1,39 +1,51 @@
+import type { LucideIcon } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { cn } from '../../lib/utils';
 
 export interface Total {
   label: string;
   value: string;
-  /** owed = red, for money still to collect. */
-  tone?: 'owed' | 'good';
+  icon?: LucideIcon;
+  /** Small line under the number. */
+  note?: string;
+  /** due = red, for money that flats still owe. */
+  tone?: 'due';
+  /** 0 to 100 */
+  progress?: number;
+  /** Page with the details. */
+  to?: string;
 }
 
-/** One slim row of totals above a list. The first one is the largest. */
-export default function Totals({ items, progress }: { items: Total[]; progress?: number }) {
+/** The row of number cards at the top of a page. */
+export default function Totals({ items }: { items: Total[] }) {
   return (
-    <div>
-      <dl className="flex flex-wrap items-end gap-x-12 gap-y-4">
-        {items.map((item, i) => (
-          <div key={item.label}>
-            <dt className="text-sm text-slate-600 dark:text-slate-400">{item.label}</dt>
-            <dd
-              className={cn(
-                'mt-0.5 font-semibold tabular-nums',
-                i === 0 ? 'text-3xl' : 'text-xl',
-                item.tone === 'owed' ? 'text-red-700 dark:text-red-400'
-                  : item.tone === 'good' ? 'text-emerald-800 dark:text-emerald-400'
-                    : 'text-slate-900 dark:text-white'
-              )}
-            >
-              {item.value}
-            </dd>
-          </div>
-        ))}
-      </dl>
+    <dl className={cn('grid gap-4 sm:grid-cols-2', items.length >= 4 ? 'xl:grid-cols-4' : items.length === 3 && 'lg:grid-cols-3')}>
+      {items.map((item) => <TotalCard key={item.label} {...item} />)}
+    </dl>
+  );
+}
+
+function TotalCard({ label, value, icon: Icon, note, tone, progress, to }: Total) {
+  const isDue = tone === 'due';
+  return (
+    <div className={cn('card relative p-5', to && 'transition-shadow hover:shadow-md')}>
+      <div className="flex items-start justify-between gap-3">
+        <dt className="text-sm font-medium text-slate-600 dark:text-slate-400">
+          {to ? <Link to={to} className="after:absolute after:inset-0 after:rounded-xl">{label}</Link> : label}
+        </dt>
+        {Icon && (
+          <span className={cn('flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg', isDue ? 'bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-400' : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400')}>
+            <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
+          </span>
+        )}
+      </div>
+      <dd className={cn('mt-1 text-2xl font-semibold tabular-nums', isDue ? 'text-red-700 dark:text-red-400' : 'text-slate-900 dark:text-white')}>{value}</dd>
       {progress !== undefined && (
-        <div className="mt-4 h-1.5 rounded-full bg-slate-200 dark:bg-slate-800" role="progressbar" aria-label="Received" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress)}>
+        <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800" aria-hidden="true">
           <div className="h-full rounded-full bg-primary" style={{ width: `${Math.min(100, Math.max(0, progress))}%` }} />
         </div>
       )}
+      {note && <dd className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">{note}</dd>}
     </div>
   );
 }

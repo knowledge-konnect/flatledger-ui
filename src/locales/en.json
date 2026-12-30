@@ -43,27 +43,27 @@
       },
       "features": {
         "dashboard": {
-          "title": "Live KPI Dashboard",
-          "desc": "Collection rate, fund balance and pending dues - always current."
+          "title": "Clear dashboard",
+          "desc": "Society balance, pending dues, income and expenses."
         },
         "billing": {
-          "title": "One-Click Billing",
-          "desc": "Generate bills for every flat in seconds."
+          "title": "Monthly bills",
+          "desc": "Make bills for all flats in one click."
         },
         "payments": {
-          "title": "Real-Time Payment Status",
-          "desc": "Know instantly who has paid - no WhatsApp follow-ups."
+          "title": "Payments and receipts",
+          "desc": "See who has paid and who has not."
         },
         "reports": {
-          "title": "Audit-Ready Reports",
-          "desc": "Income vs expense, defaulter list - export to CSV anytime."
+          "title": "Simple reports",
+          "desc": "Pending dues, income and expenses, cash book."
         },
         "expenses": {
-          "title": "Expense Tracking",
-          "desc": "Categorised expenses, perfect for AGM presentations."
+          "title": "Expenses by category",
+          "desc": "Know where the society's money was spent."
         },
         "flats": {
-          "title": "Flat & Resident Management",
+          "title": "Flats and residents",
           "desc": "Manage flats, owners and tenants - import from Excel."
         }
       }
@@ -93,10 +93,10 @@
       "privacyPolicy": "Privacy Policy",
       "included": {
         "billing": "One-click monthly billing",
-        "payments": "Real-time payment tracking",
-        "kpi": "Live KPI dashboard",
+        "payments": "Payments and receipts",
+        "kpi": "Clear dashboard",
         "reports": "Income & expense reports",
-        "defaulters": "Defaulter tracking",
+        "defaulters": "Pending dues",
         "flats": "Unlimited flats & residents",
         "roles": "Role-based team access",
         "config": "Society & maintenance config"

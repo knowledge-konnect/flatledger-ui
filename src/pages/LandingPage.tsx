@@ -276,8 +276,8 @@ const LandingPage: React.FC = () => {
               <div className="w-12 h-12 bg-emerald-500/20 rounded-xl flex items-center justify-center mb-5">
                 <AlertCircle className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
               </div>
-              <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2">Who Has to Pay</h3>
-              <p className="text-slate-600 dark:text-[#a8c5ba] leading-relaxed text-sm">See every flat that owes money, old dues included.</p>
+              <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2">Pending Dues</h3>
+              <p className="text-slate-600 dark:text-[#a8c5ba] leading-relaxed text-sm">See every flat that has not paid, old dues included.</p>
             </div>
             <div className="flex flex-col items-start p-8 bg-emerald-50/50 dark:bg-[#0B2A24] rounded-2xl shadow-sm dark:shadow-[0_8px_30px_rgba(0,0,0,.25)] border border-slate-200 dark:border-[rgba(52,211,153,.15)] hover:shadow-md dark:hover:shadow-[0_8px_30px_rgba(0,0,0,.25)] dark:hover:bg-[#10352D] dark:hover:border-[rgba(52,211,153,.3)] transition-all duration-200">
               <div className="w-12 h-12 bg-emerald-500/20 rounded-xl flex items-center justify-center mb-5">
@@ -291,7 +291,7 @@ const LandingPage: React.FC = () => {
                 <BarChart3 className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
               </div>
               <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2">Reports</h3>
-              <p className="text-slate-600 dark:text-[#a8c5ba] leading-relaxed text-sm">Money in and out, a cash book, and an Excel file for your annual meeting.</p>
+              <p className="text-slate-600 dark:text-[#a8c5ba] leading-relaxed text-sm">Income and expenses, a cash book, and an Excel file for your annual meeting.</p>
             </div>
             <div className="flex flex-col items-start p-8 bg-emerald-50/50 dark:bg-[#0B2A24] rounded-2xl shadow-sm dark:shadow-[0_8px_30px_rgba(0,0,0,.25)] border border-slate-200 dark:border-[rgba(52,211,153,.15)] hover:shadow-md dark:hover:shadow-[0_8px_30px_rgba(0,0,0,.25)] dark:hover:bg-[#10352D] dark:hover:border-[rgba(52,211,153,.3)] transition-all duration-200">
               <div className="w-12 h-12 bg-emerald-500/20 rounded-xl flex items-center justify-center mb-5">
