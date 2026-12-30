@@ -1,13 +1,18 @@
 import { ArrowLeft, FileText } from 'lucide-react';
+import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import CorrectBillModal from '../components/CorrectBillModal';
 import DashboardLayout from '../components/layout/DashboardLayout';
 import Badge from '../components/ui/Badge';
 import Button from '../components/ui/Button';
 import Card, { CardContent } from '../components/ui/Card';
 import PageHeader from '../components/ui/PageHeader';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/ui/Table';
+import type { FlatLedgerBillDto } from '../api/flatsApi';
+import { useAuth } from '../contexts/AuthProvider';
 import { useFlatLedger } from '../hooks/useFlats';
 import { formatCurrency } from '../lib/utils';
+import { collectUserRoles, isAdminRole } from '../types/roles';
 
 function normalizeStatus(status?: string) {
   return (status || '').trim().toLowerCase();
@@ -32,6 +37,9 @@ function getStatusLabel(status?: string) {
 export default function MaintenanceLedger() {
   const { publicId } = useParams<{ publicId: string }>();
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const isAdmin = isAdminRole(collectUserRoles(user));
+  const [correcting, setCorrecting] = useState<FlatLedgerBillDto | null>(null);
   const { data: ledger, isLoading, error, refetch, isRefetching } = useFlatLedger(publicId);
 
   if (isLoading) {
@@ -144,6 +152,7 @@ export default function MaintenanceLedger() {
                       <TableHead className="text-right">Paid</TableHead>
                       <TableHead className="text-right">Balance</TableHead>
                       <TableHead>Status</TableHead>
+                      {isAdmin && <TableHead>{''}</TableHead>}
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -170,10 +179,19 @@ export default function MaintenanceLedger() {
                           </span>
                         </TableCell>
                         <TableCell>
-                          <Badge variant={getStatusBadgeVariant(bill.status || bill.statusCode)}>
-                            {getStatusLabel(bill.status || bill.statusCode)}
-                          </Badge>
+                          {bill.amount === 0
+                            ? <Badge variant="neutral">Cancelled</Badge>
+                            : <Badge variant={getStatusBadgeVariant(bill.status || bill.statusCode)}>
+                                {getStatusLabel(bill.status || bill.statusCode)}
+                              </Badge>}
                         </TableCell>
+                        {isAdmin && (
+                          <TableCell className="text-right">
+                            {bill.billPublicId && (
+                              <Button variant="outline" size="sm" onClick={() => setCorrecting(bill)}>Correct</Button>
+                            )}
+                          </TableCell>
+                        )}
                       </TableRow>
                     ))}
                   </TableBody>
@@ -183,6 +201,7 @@ export default function MaintenanceLedger() {
           </CardContent>
         </Card>
       </div>
+      {correcting && <CorrectBillModal bill={correcting} onClose={() => setCorrecting(null)} />}
     </DashboardLayout>
   );
 }

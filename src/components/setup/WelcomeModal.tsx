@@ -15,7 +15,7 @@ const STEPS = [
     icon: Wrench,
     color: 'bg-orange-100 dark:bg-orange-900/40 text-orange-600 dark:text-orange-400',
     label: 'Maintenance Config',
-    description: 'Set the default monthly charge, due date, and late fee used when generating bills.',
+    description: 'Set the monthly charge and due date used for bills.',
   },
   {
     icon: Home,

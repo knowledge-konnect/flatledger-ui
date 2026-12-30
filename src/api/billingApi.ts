@@ -57,6 +57,11 @@ export const billingApi = {
     return response.data.data;
   },
 
+  /** PUT /billing/bills/{id} — corrects one bill; amount 0 cancels it. */
+  async correctBill(billPublicId: string, amount: number, reason: string): Promise<void> {
+    await apiClient.put<ApiResponse<null>>(`/billing/bills/${billPublicId}`, { amount, reason });
+  },
+
   async generateForFlat(payload: GenerateBillForFlatRequest): Promise<void> {
     await apiClient.post<ApiResponse<null>>('/billing/generate-for-flat', payload);
   },

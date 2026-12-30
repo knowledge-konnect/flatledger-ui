@@ -93,7 +93,7 @@ export default function Sidebar({ mobileOpen, setMobileOpen }: { mobileOpen?: bo
           isMobileOpen ? 'translate-x-0' : '-translate-x-full'
         )}
         aria-hidden={!isMobileOpen}
-        inert={!isMobileOpen}
+        {...(!isMobileOpen && { inert: '' })} // React 18 has no inert prop yet
         data-testid="sidebar-menu"
       >
         <div className="h-full flex flex-col">

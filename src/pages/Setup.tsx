@@ -34,7 +34,7 @@ const STEP_CONFIG = [
     icon: Wrench,
     label: 'Maintenance Config',
     pendingText:
-      'Set your default monthly maintenance charge, due date, late fee, and grace period.',
+      'Set your monthly maintenance charge and due date.',
     completedText: 'Maintenance charges and billing rules are configured.',
     route: '/settings?section=maintenance-config',
     color: 'orange',

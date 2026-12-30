@@ -279,7 +279,7 @@ export const FAQ_CATEGORIES: FAQCategory[] = [
       {
         question: 'How do I configure maintenance charges and due dates?',
         answer:
-          'Go to **Settings** → under **Society**, click **"Maintenance Charges"** → set the default monthly amount, due day, late fee, and grace period → click **Save**. (Admin-only)',
+          'Go to **Settings** → under **Society**, click **"Maintenance Charges"** → set the monthly amount and due day → click **Save**. (Admin-only)',
       },
       {
         question: 'How do I enable dark mode?',

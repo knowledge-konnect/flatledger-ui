@@ -1,4 +1,4 @@
-﻿"use client"
+"use client"
 
 import {
   AlertCircle,
@@ -49,7 +49,7 @@ const NAV_SECTIONS: { label: string; items: { id: string; label: string; icon: R
     label: 'Society',
     items: [
       { id: 'society', label: 'Society Details', icon: Building2, description: 'Name & address', adminOnly: true },
-      { id: 'maintenance-config', label: 'Maintenance Charges', icon: Wrench, description: 'Monthly fee per flat, due dates & late fees', adminOnly: true },
+      { id: 'maintenance-config', label: 'Maintenance Charges', icon: Wrench, description: 'Monthly fee per flat and due date', adminOnly: true },
       { id: 'opening-balance', label: 'Opening Balance', icon: Calculator, description: 'Initial society balances', adminOnly: true, href: '/settings/opening-balance' },
     ],
   },
@@ -182,14 +182,6 @@ export default function SettingsPageRedesigned() {
     }
     if (!maintenanceForm.dueDayOfMonth || maintenanceForm.dueDayOfMonth < 1 || maintenanceForm.dueDayOfMonth > 28) {
       showToast("Due day of month must be between 1 and 28", "error")
-      return
-    }
-    if (maintenanceForm.lateFeePerMonth < 0) {
-      showToast("Late fee cannot be negative", "error")
-      return
-    }
-    if (maintenanceForm.gracePeriodDays < 0) {
-      showToast("Grace period cannot be negative", "error")
       return
     }
 
@@ -537,35 +529,12 @@ export default function SettingsPageRedesigned() {
                           />
                           <p className="text-xs text-slate-400 mt-1">Bills become due on this day each month (e.g. 5 = 5th)</p>
                         </div>
-                        <div>
-                          <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-1.5">Late Fee (per month)</label>
-                          <div className="relative">
-                            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"><IndianRupee className="w-4 h-4" /></span>
-                            <input
-                              className="w-full pl-9 pr-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                              placeholder="e.g. 100" type="number" min={0}
-                              value={maintenanceForm.lateFeePerMonth || ''}
-                              onChange={e => setMaintenanceForm(p => ({ ...p, lateFeePerMonth: e.target.value === '' ? 0 : Number(e.target.value) }))}
-                            />
-                          </div>
-                          <p className="text-xs text-slate-400 mt-1">Extra charge added each month after the grace period if unpaid</p>
-                        </div>
-                        <div>
-                          <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-1.5">Grace Period (days)</label>
-                          <input
-                            className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                            placeholder="e.g. 5" type="number" min={0}
-                            value={maintenanceForm.gracePeriodDays || ''}
-                            onChange={e => setMaintenanceForm(p => ({ ...p, gracePeriodDays: e.target.value === '' ? 0 : Number(e.target.value) }))}
-                          />
-                          <p className="text-xs text-slate-400 mt-1">Days after the due date before late fees start applying</p>
-                        </div>
                       </div>
                       <Button
                         variant="primary"
                         className="flex items-center gap-2"
                         onClick={handleSaveMaintenanceConfig}
-                        disabled={isSaving || !isAdmin || !maintenanceForm.defaultMonthlyCharge || maintenanceForm.defaultMonthlyCharge <= 0 || !maintenanceForm.dueDayOfMonth || maintenanceForm.dueDayOfMonth < 1 || maintenanceForm.dueDayOfMonth > 28 || maintenanceForm.lateFeePerMonth < 0 || maintenanceForm.gracePeriodDays < 0}
+                        disabled={isSaving || !isAdmin || !maintenanceForm.defaultMonthlyCharge || maintenanceForm.defaultMonthlyCharge <= 0 || !maintenanceForm.dueDayOfMonth || maintenanceForm.dueDayOfMonth < 1 || maintenanceForm.dueDayOfMonth > 28}
                       >
                         {isSaving ? <Loader className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
                         {isSaving ? 'Saving...' : 'Save Configuration'}
