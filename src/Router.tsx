@@ -30,11 +30,9 @@ const Maintenance = lazy(() => import('./pages/Maintenance'));
 const Income = lazy(() => import('./pages/Income'));
 const MaintenanceLedger = lazy(() => import('./pages/MaintenanceLedger'));
 const Expenses = lazy(() => import('./pages/Expenses'));
-const CollectionSummary = lazy(() => import('./pages/reports/CollectionSummary'));
 const Defaulters = lazy(() => import('./pages/reports/Defaulters'));
 const IncomeVsExpense = lazy(() => import('./pages/reports/IncomeVsExpense'));
 const FundLedger = lazy(() => import('./pages/reports/FundLedger'));
-const PaymentRegister = lazy(() => import('./pages/reports/PaymentRegister'));
 const DownloadReports = lazy(() => import('./pages/reports/DownloadReports'));
 const Users = lazy(() => import('./pages/Users'));
 const Settings = lazy(() => import('./pages/Settings'));
@@ -123,12 +121,13 @@ function UserRoutes() {
           <Route path="/income" element={<ProtectedRoute><Income /></ProtectedRoute>} />
           <Route path="/flats/:publicId/ledger" element={<ProtectedRoute><MaintenanceLedger /></ProtectedRoute>} />
           <Route path="/expenses" element={<ProtectedRoute><Expenses /></ProtectedRoute>} />
-          <Route path="/reports" element={<Navigate to="/reports/collection-summary" replace />} />
-          <Route path="/reports/collection-summary" element={<ProtectedRoute><CollectionSummary /></ProtectedRoute>} />
+          <Route path="/reports" element={<Navigate to="/reports/defaulters" replace />} />
           <Route path="/reports/defaulters" element={<ProtectedRoute><Defaulters /></ProtectedRoute>} />
           <Route path="/reports/income-vs-expense" element={<ProtectedRoute><IncomeVsExpense /></ProtectedRoute>} />
           <Route path="/reports/fund-ledger" element={<ProtectedRoute><FundLedger /></ProtectedRoute>} />
-          <Route path="/reports/payment-register" element={<ProtectedRoute><PaymentRegister /></ProtectedRoute>} />
+          {/* Reports that repeated the Maintenance page; old links go there */}
+          <Route path="/reports/collection-summary" element={<Navigate to="/maintenance" replace />} />
+          <Route path="/reports/payment-register" element={<Navigate to="/maintenance" replace />} />
           <Route path="/reports/download-reports" element={<ProtectedRoute roles={[RoleCode.SOCIETY_ADMIN]}><DownloadReports /></ProtectedRoute>} />
           <Route path="/users" element={<ProtectedRoute roles={[RoleCode.SOCIETY_ADMIN]}><Users /></ProtectedRoute>} />
           <Route path="/settings" element={<ProtectedRoute roles={[RoleCode.SOCIETY_ADMIN]}><Settings /></ProtectedRoute>} />

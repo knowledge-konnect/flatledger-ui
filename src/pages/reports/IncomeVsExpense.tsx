@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import ReactApexChart from 'react-apexcharts';
-import { TrendingUp, TrendingDown, Loader2, RefreshCw, Percent } from 'lucide-react';
+import { TrendingUp, TrendingDown, Loader2, RefreshCw } from 'lucide-react';
 import DashboardLayout from '../../components/layout/DashboardLayout';
 import Card, { CardHeader, CardTitle, CardContent } from '../../components/ui/Card';
 import PageHeader from '../../components/ui/PageHeader';
@@ -64,8 +64,6 @@ export default function IncomeVsExpensePage() {
     Net: m.net,
   }));
 
-  const expRatio = state.data && state.data.total_income > 0
-    ? (state.data.total_expense / state.data.total_income) * 100 : 0;
   const catSorted = [...(state.data?.categories ?? [])].sort(
     (a: ExpenseCategory, b: ExpenseCategory) => b.total_amount - a.total_amount
   );
@@ -76,8 +74,8 @@ export default function IncomeVsExpensePage() {
     <DashboardLayout title="Reports">
       <div className="space-y-5">
         <PageHeader
-          title="Income & Expenses"
-          description="Monthly income, expenses, and net balance trends"
+          title="Money In & Out"
+          description="What came in and what was spent each month"
           icon={TrendingUp}
         />
 
@@ -117,24 +115,17 @@ export default function IncomeVsExpensePage() {
         {state.error && <ReportError message={state.error} onRetry={() => fetchData(startDate, endDate)} />}
         {state.data && (
           <div className="space-y-3">
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-              <StatCard label="Total Received" value={formatCurrency(state.data.total_income)} icon={TrendingUp}
+            <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
+              <StatCard label="Came in" value={formatCurrency(state.data.total_income)} icon={TrendingUp}
                 colorClass="bg-green-50 dark:bg-green-950/30" iconColorClass="text-green-600 dark:text-green-400" />
-              <StatCard label="Total Spent" value={formatCurrency(state.data.total_expense)} icon={TrendingDown}
+              <StatCard label="Spent" value={formatCurrency(state.data.total_expense)} icon={TrendingDown}
                 colorClass="bg-red-50 dark:bg-red-950/30" iconColorClass="text-red-600 dark:text-red-400" />
               <StatCard
-                label="Net Surplus / (Deficit)"
+                label="Difference"
                 value={`${state.data.net_balance >= 0 ? '+' : ''}${formatCurrency(state.data.net_balance)}`}
                 icon={state.data.net_balance >= 0 ? TrendingUp : TrendingDown}
                 colorClass={state.data.net_balance >= 0 ? 'bg-green-50 dark:bg-green-950/30' : 'bg-red-50 dark:bg-red-950/30'}
                 iconColorClass={state.data.net_balance >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}
-              />
-              <StatCard
-                label="Expense Ratio"
-                value={`${expRatio.toFixed(1)}%`}
-                icon={Percent}
-                colorClass={expRatio > 100 ? 'bg-red-50 dark:bg-red-950/30' : expRatio > 75 ? 'bg-amber-50 dark:bg-amber-950/30' : 'bg-blue-50 dark:bg-blue-950/30'}
-                iconColorClass={expRatio > 100 ? 'text-red-600 dark:text-red-400' : expRatio > 75 ? 'text-amber-600 dark:text-amber-400' : 'text-blue-600 dark:text-blue-400'}
               />
             </div>
 
@@ -210,7 +201,7 @@ export default function IncomeVsExpensePage() {
             {catSorted.length > 0 && (
               <Card>
                 <CardHeader>
-                  <CardTitle className="text-sm font-semibold">Expenses by Category</CardTitle>
+                  <CardTitle className="text-sm font-semibold">Spent on</CardTitle>
                 </CardHeader>
                 <CardContent className="p-0">
                   <Table>

@@ -1,4 +1,4 @@
-﻿import { AlertTriangle, BarChart2, BarChart3, Building2, ChevronDown, FileDown, IndianRupee, LayoutDashboard, LogOut, Settings, TrendingUp, Users, Wrench, X } from 'lucide-react';
+﻿import { AlertTriangle, BarChart3, BookOpen, Building2, ChevronDown, FileDown, IndianRupee, LayoutDashboard, LogOut, Settings, TrendingUp, Users, Wrench, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthProvider';
@@ -8,10 +8,10 @@ import { collectUserRoles, getPrimaryRoleLabel, isAdminRole } from '../../types/
 import { useToast } from '../ui/Toast';
 
 const reportsSubItems = [
-  { name: 'Billing Summary', href: '/reports/collection-summary', icon: BarChart2 },
-  { name: 'Outstanding Dues', href: '/reports/defaulters', icon: AlertTriangle },
-  { name: 'Income & Expenses', href: '/reports/income-vs-expense', icon: TrendingUp },
-  { name: 'Download Reports', href: '/reports/download-reports', icon: FileDown, adminOnly: true },
+  { name: 'Who Has to Pay', href: '/reports/defaulters', icon: AlertTriangle },
+  { name: 'Money In & Out', href: '/reports/income-vs-expense', icon: TrendingUp },
+  { name: 'Cash Book', href: '/reports/fund-ledger', icon: BookOpen },
+  { name: 'Download Excel', href: '/reports/download-reports', icon: FileDown, adminOnly: true },
 ];
 
 const navGroups = [

@@ -1,15 +1,14 @@
-﻿import { BookOpen, Loader2, RefreshCw, TrendingDown, TrendingUp, Wallet } from 'lucide-react';
+import { BookOpen, Loader2, RefreshCw, TrendingDown, TrendingUp, Wallet } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import ReactApexChart from 'react-apexcharts';
 import reportsApi, { FundLedgerData } from '../../api/reportsApi';
 import DashboardLayout from '../../components/layout/DashboardLayout';
 import Button from '../../components/ui/Button';
-import Card, { CardContent, CardHeader, CardTitle } from '../../components/ui/Card';
+import Card, { CardContent } from '../../components/ui/Card';
 import PageHeader from '../../components/ui/PageHeader';
 import Pagination from '../../components/ui/Pagination';
 import { Table, TableBody, TableCell, TableFoot, TableHead, TableHeader, TableRow } from '../../components/ui/Table';
 import { useSocietyPeriodBounds } from '../../hooks/useSocietyPeriodBounds';
-import { cn, formatDayMonth } from '../../lib/utils';
+import { cn } from '../../lib/utils';
 import {
   DatePresetKey,
   fmtDate, formatCurrency,
@@ -74,12 +73,6 @@ export default function FundLedgerPage() {
   const entriesAsc = [...(d?.entries ?? [])].sort((a, b) => (a.date ?? '').localeCompare(b.date ?? ''));
   const entriesDesc = [...entriesAsc].reverse();
 
-  const balanceChartData = entriesAsc.map(e => ({
-    name: e.date
-      ? formatDayMonth(e.date)
-      : '',
-    Balance: e.running_balance,
-  }));
   // footerCredit: only maintenance collection credits (entry_type === 'credit')
   // footerOpeningFund: opening fund entries (entry_type === 'opening_fund')
   // Both are credits in the ledger but kept separate so the footer matches the stat cards
@@ -95,8 +88,8 @@ export default function FundLedgerPage() {
     <DashboardLayout title="Reports">
       <div className="space-y-5">
         <PageHeader
-          title="Fund Transactions"
-          description="Complete transaction history with running balance"
+          title="Cash Book"
+          description="Every rupee in and out, with the balance after each"
           icon={BookOpen}
         />
 
@@ -132,47 +125,20 @@ export default function FundLedgerPage() {
           </Button>
         </div>
 
-        {state.loading && <ReportLoading label="Fund Ledger" />}
+        {state.loading && <ReportLoading label="Cash Book" />}
         {state.error && <ReportError message={state.error} onRetry={() => fetchData(startDate, endDate)} />}
         {d && (
           <div className="space-y-3">
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-              <StatCard label="Opening Balance" value={formatCurrency(openingBalance)} icon={Wallet}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+              <StatCard label="At start" value={formatCurrency(openingBalance + totalOpeningFund)} icon={Wallet}
                 colorClass="bg-slate-50 dark:bg-slate-800/40" iconColorClass="text-slate-500 dark:text-slate-400" />
-              <StatCard label="Opening Fund" value={formatCurrency(totalOpeningFund)} icon={BookOpen}
-                colorClass="bg-emerald-50 dark:bg-emerald-950/30" iconColorClass="text-emerald-600 dark:text-emerald-400" />
-              <StatCard label="Total Collections" value={formatCurrency(totalCollections)} icon={TrendingUp}
+              <StatCard label="In" value={formatCurrency(totalCollections)} icon={TrendingUp}
                 colorClass="bg-green-50 dark:bg-green-950/30" iconColorClass="text-green-600 dark:text-green-400" />
-              <StatCard label="Total Expenses" value={formatCurrency(totalExpenses)} icon={TrendingDown}
+              <StatCard label="Out" value={formatCurrency(totalExpenses)} icon={TrendingDown}
                 colorClass="bg-red-50 dark:bg-red-950/30" iconColorClass="text-red-600 dark:text-red-400" />
-              <StatCard label="Closing Balance" value={formatCurrency(d.closing_balance)} icon={Wallet}
+              <StatCard label="Left" value={formatCurrency(d.closing_balance)} icon={Wallet}
                 colorClass="bg-emerald-50 dark:bg-emerald-950/30" iconColorClass="text-emerald-600 dark:text-emerald-400" />
             </div>
-
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base">Running Balance</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <ReactApexChart
-                  type="area"
-                  height={240}
-                  series={[{ name: 'Balance', data: balanceChartData.map((d: any) => d.Balance ?? 0) }]}
-                  options={{
-                    chart: { toolbar: { show: false }, background: 'transparent' },
-                    colors: ['#10B981'],
-                    stroke: { width: 2.5, curve: 'smooth' },
-                    dataLabels: { enabled: false },
-                    fill: { type: 'gradient', gradient: { shadeIntensity: 1, opacityFrom: 0.4, opacityTo: 0.02 } },
-                    xaxis: { categories: balanceChartData.map((d: any) => d.name), labels: { style: { fontSize: '10px', colors: '#1e293b' }, rotate: -30 }, tickAmount: 8 },
-                    yaxis: { labels: { formatter: (v: number) => `₹${(v / 1000).toFixed(0)}k`, style: { fontSize: '11px', colors: '#1e293b' } } },
-                    tooltip: { y: { formatter: (v: number) => formatCurrency(v) } },
-                    legend: { show: false },
-                    grid: { borderColor: '#E2E8F0' },
-                  }}
-                />
-              </CardContent>
-            </Card>
 
             <Card>
               <CardContent className="p-0">
@@ -182,10 +148,10 @@ export default function FundLedgerPage() {
                       <TableHead className="text-left w-8">#</TableHead>
                       <TableHead className="text-left">Date</TableHead>
                       <TableHead className="text-left">Type</TableHead>
-                      <TableHead className="text-right text-green-300">Credit (₹)</TableHead>
-                      <TableHead className="text-right text-red-300">Debit (₹)</TableHead>
+                      <TableHead className="text-right text-green-300">Money In (₹)</TableHead>
+                      <TableHead className="text-right text-red-300">Money Out (₹)</TableHead>
                       <TableHead className="text-right">Balance (₹)</TableHead>
-                      <TableHead className="text-left">Reference</TableHead>
+                      <TableHead className="text-left">From / To</TableHead>
                       <TableHead className="text-left">Notes</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -210,13 +176,13 @@ export default function FundLedgerPage() {
                           </TableCell>
                           <TableCell>
                             {isCredit && (
-                              <span className="inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-400 whitespace-nowrap">Credit</span>
+                              <span className="inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-400 whitespace-nowrap">In</span>
                             )}
                             {isDebit && (
-                              <span className="inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-400 whitespace-nowrap">Debit</span>
+                              <span className="inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-400 whitespace-nowrap">Out</span>
                             )}
                             {isOpeningFund && (
-                              <span className="inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300 whitespace-nowrap">Opening Fund</span>
+                              <span className="inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300 whitespace-nowrap">Opening balance</span>
                             )}
                             {!isCredit && !isDebit && !isOpeningFund && (
                               <span className="inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300 whitespace-nowrap">{type}</span>
@@ -254,7 +220,7 @@ export default function FundLedgerPage() {
                           <div>Total ({entriesDesc.length} {entriesDesc.length === 1 ? 'entry' : 'entries'})</div>
                           {footerOpeningFund > 0 && (
                             <div className="text-[10px] font-medium text-emerald-600 dark:text-emerald-400 mt-0.5 normal-case">
-                              incl. {formatCurrency(footerOpeningFund)} opening fund
+                              incl. {formatCurrency(footerOpeningFund)} opening balance
                             </div>
                           )}
                         </TableCell>

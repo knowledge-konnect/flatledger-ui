@@ -181,8 +181,8 @@ export default function DownloadReportsPage() {
 
       <div className="space-y-5">
         <PageHeader
-          title="Download Reports"
-          description="Export Excel reports with collections, balances, expenses, and saved expense descriptions"
+          title="Download Excel"
+          description="Monthly and yearly report files to save or share"
           icon={FileDown}
         />
 

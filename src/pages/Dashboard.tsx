@@ -642,7 +642,7 @@ export default function Dashboard() {
                 label="Maintenance Billed"
                 value={formatCurrency(totalBilled)}
                 color="indigo"
-                onClick={() => navigate('/reports/collection-summary')}
+                onClick={() => navigate('/maintenance')}
               />
               <KpiCard
                 label="Maintenance Collected"
