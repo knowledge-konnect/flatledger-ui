@@ -39,6 +39,15 @@ export function useMaintenancePayments(
   });
 }
 
+/** One month of maintenance: totals, and where every flat stands. */
+export function useMaintenanceMonth(period: string) {
+  return useQuery({
+    queryKey: ['maintenance-payments', 'month', period],
+    queryFn: () => maintenanceApi.getMonth(period),
+    staleTime: 0,
+  });
+}
+
 /**
  * Hook: useMaintenanceSummary
  * Purpose: Fetches aggregated billing stats (total charges, collected, outstanding)
@@ -116,8 +125,8 @@ export function useCreateMaintenancePayment() {
             userName: user.name,
             action: 'created',
             entityType: 'payment',
-            entityId: variables.payload.flatPublicId,
-            entityName: `Flat Payment #${variables.payload.flatPublicId}`,
+            entityId: variables.payload.flatPublicId ?? data.receiptId ?? '',
+            entityName: variables.payload.flatPublicId ? `Flat Payment #${variables.payload.flatPublicId}` : 'Society income',
             amount: data.totalPaid,
             societyId: user.societyId,
             details: `Created maintenance payment of ₹${data.totalPaid} via ${variables.payload.paymentModeId}${data.remainingAdvance > 0 ? ` with ₹${data.remainingAdvance} advance` : ''
@@ -187,6 +196,7 @@ export function useDeleteMaintenancePayment() {
     },
     onSuccess: async (_, publicId) => {
       qc.invalidateQueries({ queryKey: ['maintenance-payments'] });
+      qc.invalidateQueries({ queryKey: ['income-payments'] });
       qc.invalidateQueries({ queryKey: ['maintenance-summary'] });
       // Broad invalidation — flat context is unavailable after deletion
       qc.invalidateQueries({ queryKey: ['flat-financial-summary'] });

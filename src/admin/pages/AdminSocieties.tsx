@@ -138,7 +138,7 @@ export default function AdminSocieties() {
                   <p className="text-2xl font-bold text-slate-900 dark:text-white leading-none">
                     {stat.value}
                   </p>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">{stat.label}</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">{stat.label}</p>
                 </div>
               ))}
             </div>
@@ -151,7 +151,7 @@ export default function AdminSocieties() {
                     {viewTarget.activeSubscription.planName}
                   </p>
                   {viewTarget.activeSubscription.currentPeriodEnd && (
-                    <p className="text-[11px] text-indigo-500 dark:text-indigo-400 mt-0.5">
+                    <p className="text-xs text-indigo-500 dark:text-indigo-400 mt-0.5">
                       Renews {formatDate(viewTarget.activeSubscription.currentPeriodEnd)}
                     </p>
                   )}

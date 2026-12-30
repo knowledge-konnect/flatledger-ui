@@ -118,7 +118,7 @@ export default function Navbar({ variant = 'landing' }: NavbarProps) {
                   <span className="text-[19px] tracking-tight leading-tight">
                     <span className="text-slate-800 dark:text-white font-bold">Flat</span><span className="font-black bg-gradient-to-r from-emerald-600 to-teal-500 dark:from-emerald-400 dark:to-teal-300 bg-clip-text text-transparent">Ledger</span>
                   </span>
-                  <span className="text-[10px] tracking-[0.07em] text-emerald-600/85 dark:text-emerald-400/80 font-semibold hidden sm:block">Society Maintenance Simplified</span>
+                  <span className="text-xs tracking-[0.07em] text-emerald-600/85 dark:text-emerald-400/80 font-semibold hidden sm:block">Society Maintenance Simplified</span>
                 </div>
               </Link>
             </div>

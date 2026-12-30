@@ -1,31 +1,24 @@
-import { BookOpen, Loader2, RefreshCw, TrendingDown, TrendingUp, Wallet } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import reportsApi, { FundLedgerData } from '../../api/reportsApi';
 import DashboardLayout from '../../components/layout/DashboardLayout';
-import Button from '../../components/ui/Button';
-import Card, { CardContent } from '../../components/ui/Card';
 import PageHeader from '../../components/ui/PageHeader';
 import Pagination from '../../components/ui/Pagination';
-import { Table, TableBody, TableCell, TableFoot, TableHead, TableHeader, TableRow } from '../../components/ui/Table';
+import Totals from '../../components/ui/Totals';
 import { useSocietyPeriodBounds } from '../../hooks/useSocietyPeriodBounds';
-import { cn } from '../../lib/utils';
 import {
-  DatePresetKey,
   fmtDate, formatCurrency,
   initialState,
-  QuickDatePresets,
+  ReportDates,
   ReportError,
   ReportLoading,
   ReportState,
   startOfMonth,
-  StatCard,
   today,
 } from './_shared';
 
 export default function FundLedgerPage() {
   const [startDate, setStartDate] = useState(startOfMonth());
   const [endDate, setEndDate] = useState(today());
-  const [activeDatePreset, setActiveDatePreset] = useState<DatePresetKey | null>('thisMonth');
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(50);
   const [state, setState] = useState<ReportState<FundLedgerData>>(initialState());
@@ -54,14 +47,11 @@ export default function FundLedgerPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const applyPreset = (preset: DatePresetKey, sd: string, ed: string) => {
-    const safeStart = clampDate(sd);
-    const safeEnd = clampDate(ed);
-    setActiveDatePreset(preset);
-    setStartDate(safeStart);
-    setEndDate(safeEnd);
+  const changeDates = (from: string, to: string) => {
+    setStartDate(from);
+    setEndDate(to);
     setPage(0);
-    fetchData(safeStart, safeEnd);
+    fetchData(from, to);
   };
 
   const d = state.data;
@@ -73,173 +63,57 @@ export default function FundLedgerPage() {
   const entriesAsc = [...(d?.entries ?? [])].sort((a, b) => (a.date ?? '').localeCompare(b.date ?? ''));
   const entriesDesc = [...entriesAsc].reverse();
 
-  // footerCredit: only maintenance collection credits (entry_type === 'credit')
-  // footerOpeningFund: opening fund entries (entry_type === 'opening_fund')
-  // Both are credits in the ledger but kept separate so the footer matches the stat cards
-  const footerCollections = d?.entries.reduce((s, e) => s + (e.entry_type === 'credit' ? (e.credit || 0) : 0), 0) ?? 0;
-  const footerOpeningFund = d?.entries.reduce((s, e) => s + (e.entry_type === 'opening_fund' ? (e.credit || 0) : 0), 0) ?? 0;
-  const footerCredit = footerCollections + footerOpeningFund;
-  const footerDebit = d?.entries.reduce((s, e) => s + (e.debit || 0), 0) ?? 0;
-
   const startIndex = page * pageSize;
   const paginatedEntries = entriesDesc.slice(startIndex, startIndex + pageSize);
 
   return (
     <DashboardLayout title="Reports">
-      <div className="space-y-5">
+      <div className="space-y-6">
         <PageHeader
-          title="Cash Book"
+          title="Cash book"
           description="Every rupee in and out, with the balance after each"
-          icon={BookOpen}
         />
 
-        {/* Filter Bar */}
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-lg px-4 py-2.5 shadow-sm">
-          <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-widest whitespace-nowrap">Date</span>
-          <div className="flex items-center gap-1.5">
-            <input
-              type="date"
-              value={startDate}
-              min={minDate}
-              max={maxDate}
-              onChange={e => { setStartDate(clampDate(e.target.value)); setActiveDatePreset(null); }}
-              className="h-8 px-2.5 text-xs font-medium rounded-md border border-slate-400 dark:border-slate-500 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-colors"
-            />
-            <span className="text-slate-500 dark:text-slate-400 text-sm select-none">–</span>
-            <input
-              type="date"
-              value={endDate}
-              min={minDate}
-              max={maxDate}
-              onChange={e => { setEndDate(clampDate(e.target.value)); setActiveDatePreset(null); }}
-              className="h-8 px-2.5 text-xs font-medium rounded-md border border-slate-400 dark:border-slate-500 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-colors"
-            />
-          </div>
-          <div className="w-px h-5 bg-slate-300 dark:bg-slate-600 self-center" />
-          <QuickDatePresets onSelect={applyPreset} activeKey={activeDatePreset} />
-          <div className="flex-1" />
-          <Button variant="primary" size="sm" onClick={() => { setPage(0); fetchData(clampDate(startDate), clampDate(endDate)); }} disabled={state.loading}>
-            {state.loading
-              ? <><Loader2 className="w-3 h-3 mr-1 animate-spin" /> Loading…</>
-              : <><RefreshCw className="w-3 h-3 mr-1" /> Apply</>}
-          </Button>
-        </div>
+        <ReportDates start={startDate} end={endDate} min={minDate} max={maxDate} onChange={changeDates} />
 
         {state.loading && <ReportLoading label="Cash Book" />}
         {state.error && <ReportError message={state.error} onRetry={() => fetchData(startDate, endDate)} />}
         {d && (
-          <div className="space-y-3">
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-              <StatCard label="At start" value={formatCurrency(openingBalance + totalOpeningFund)} icon={Wallet}
-                colorClass="bg-slate-50 dark:bg-slate-800/40" iconColorClass="text-slate-500 dark:text-slate-400" />
-              <StatCard label="In" value={formatCurrency(totalCollections)} icon={TrendingUp}
-                colorClass="bg-green-50 dark:bg-green-950/30" iconColorClass="text-green-600 dark:text-green-400" />
-              <StatCard label="Out" value={formatCurrency(totalExpenses)} icon={TrendingDown}
-                colorClass="bg-red-50 dark:bg-red-950/30" iconColorClass="text-red-600 dark:text-red-400" />
-              <StatCard label="Left" value={formatCurrency(d.closing_balance)} icon={Wallet}
-                colorClass="bg-emerald-50 dark:bg-emerald-950/30" iconColorClass="text-emerald-600 dark:text-emerald-400" />
-            </div>
+          <div className="space-y-6">
+            <Totals items={[
+              { label: 'Money left', value: formatCurrency(d.closing_balance) },
+              { label: 'At start', value: formatCurrency(openingBalance + totalOpeningFund) },
+              { label: 'Came in', value: formatCurrency(totalCollections) },
+              { label: 'Spent', value: formatCurrency(totalExpenses) },
+            ]} />
 
-            <Card>
-              <CardContent className="p-0">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="text-left w-8">#</TableHead>
-                      <TableHead className="text-left">Date</TableHead>
-                      <TableHead className="text-left">Type</TableHead>
-                      <TableHead className="text-right text-green-300">Money In (₹)</TableHead>
-                      <TableHead className="text-right text-red-300">Money Out (₹)</TableHead>
-                      <TableHead className="text-right">Balance (₹)</TableHead>
-                      <TableHead className="text-left">From / To</TableHead>
-                      <TableHead className="text-left">Notes</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {paginatedEntries.length === 0 ? (
-                      <TableRow>
-                        <TableCell colSpan={8} className="text-center py-10 text-slate-400 dark:text-slate-500 text-sm">
-                          {entriesDesc.length === 0 ? 'No entries found for the selected range.' : 'No results on this page'}
-                        </TableCell>
-                      </TableRow>
-                    ) : paginatedEntries.map((e, idx) => {
-                      const type = e.entry_type;
-                      const isCredit = type === 'credit';
-                      const isOpeningFund = type === 'opening_fund';
-                      const isDebit = type === 'debit';
-                      const actualIndex = startIndex + idx + 1;
-                      return (
-                        <TableRow key={idx}>
-                          <TableCell className="text-slate-400 dark:text-slate-600 text-xs tabular-nums">{actualIndex}</TableCell>
-                          <TableCell className="whitespace-nowrap text-xs font-mono text-slate-700 dark:text-slate-300">
-                            {fmtDate(e.date)}
-                          </TableCell>
-                          <TableCell>
-                            {isCredit && (
-                              <span className="inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-400 whitespace-nowrap">In</span>
-                            )}
-                            {isDebit && (
-                              <span className="inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-400 whitespace-nowrap">Out</span>
-                            )}
-                            {isOpeningFund && (
-                              <span className="inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300 whitespace-nowrap">Opening balance</span>
-                            )}
-                            {!isCredit && !isDebit && !isOpeningFund && (
-                              <span className="inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300 whitespace-nowrap">{type}</span>
-                            )}
-                          </TableCell>
-                          <TableCell className="text-right tabular-nums whitespace-nowrap">
-                            {(e.credit || 0) > 0
-                              ? <span className="font-semibold text-green-600 dark:text-green-400">{formatCurrency(e.credit)}</span>
-                              : <span className="text-slate-300 dark:text-slate-600">—</span>}
-                          </TableCell>
-                          <TableCell className="text-right tabular-nums whitespace-nowrap">
-                            {(e.debit || 0) > 0
-                              ? <span className="font-semibold text-red-600 dark:text-red-400">{formatCurrency(e.debit)}</span>
-                              : <span className="text-slate-300 dark:text-slate-600">—</span>}
-                          </TableCell>
-                          <TableCell className="text-right tabular-nums whitespace-nowrap">
-                            <span className={cn('font-bold text-sm', e.running_balance >= 0 ? 'text-slate-900 dark:text-white' : 'text-red-600 dark:text-red-400')}>
-                              {e.running_balance < 0 ? '(' : ''}{formatCurrency(Math.abs(e.running_balance))}{e.running_balance < 0 ? ')' : ''}
-                            </span>
-                          </TableCell>
-                          <TableCell className="text-slate-700 dark:text-slate-300 text-xs whitespace-nowrap">
-                            {e.reference || <span className="text-slate-300 dark:text-slate-600">—</span>}
-                          </TableCell>
-                          <TableCell className="text-slate-500 dark:text-slate-400 text-xs max-w-[200px] truncate italic">
-                            {e.notes || <span className="text-slate-300 dark:text-slate-600 not-italic">—</span>}
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })}
-                  </TableBody>
-                  {entriesDesc.length > 0 && (
-                    <TableFoot>
-                      <TableRow>
-                        <TableCell colSpan={3} className="text-right text-xs font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wide">
-                          <div>Total ({entriesDesc.length} {entriesDesc.length === 1 ? 'entry' : 'entries'})</div>
-                          {footerOpeningFund > 0 && (
-                            <div className="text-[10px] font-medium text-emerald-600 dark:text-emerald-400 mt-0.5 normal-case">
-                              incl. {formatCurrency(footerOpeningFund)} opening balance
-                            </div>
-                          )}
-                        </TableCell>
-                        <TableCell className="text-right text-sm font-bold text-green-700 dark:text-green-400 tabular-nums whitespace-nowrap">
-                          {formatCurrency(footerCredit)}
-                        </TableCell>
-                        <TableCell className="text-right text-sm font-bold text-red-700 dark:text-red-400 tabular-nums whitespace-nowrap">
-                          {formatCurrency(footerDebit)}
-                        </TableCell>
-                        <TableCell className="text-right text-sm font-bold text-slate-900 dark:text-white tabular-nums whitespace-nowrap">
-                          {formatCurrency(d.closing_balance)}
-                        </TableCell>
-                        <TableCell colSpan={2}>{''}</TableCell>
-                      </TableRow>
-                    </TableFoot>
-                  )}
-                </Table>
-              </CardContent>
-            </Card>
+            <div className="card overflow-x-auto p-0">
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th className="text-left">Date</th>
+                    <th className="text-left">From / to</th>
+                    <th className="text-left">Note</th>
+                    <th className="text-right">In</th>
+                    <th className="text-right">Out</th>
+                    <th className="text-right">Balance</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {paginatedEntries.map((e, i) => (
+                    <tr key={startIndex + i}>
+                      <td className="whitespace-nowrap">{fmtDate(e.date)}</td>
+                      <td>{e.entry_type === 'opening_fund' ? 'Opening balance' : e.reference || '—'}</td>
+                      <td className="max-w-xs truncate">{e.notes || '—'}</td>
+                      <td className="text-right tabular-nums text-emerald-800 dark:text-emerald-400">{e.credit ? formatCurrency(e.credit) : ''}</td>
+                      <td className="text-right tabular-nums">{e.debit ? formatCurrency(e.debit) : ''}</td>
+                      <td className="text-right font-semibold tabular-nums">{formatCurrency(e.running_balance)}</td>
+                    </tr>
+                  ))}
+                  {entriesDesc.length === 0 && <tr><td colSpan={6} className="py-10 text-center">Nothing came in or went out in these dates.</td></tr>}
+                </tbody>
+              </table>
+            </div>
 
             {entriesDesc.length > pageSize && (
               <Pagination

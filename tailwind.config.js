@@ -42,7 +42,7 @@ module.exports = {
         },
         // Primary - Emerald SaaS #10B981
         primary: {
-          DEFAULT: '#10B981',
+          DEFAULT: '#047857',
           50: '#ECFDF5',
           100: '#D1FAE5',
           200: '#A7F3D0',
@@ -129,7 +129,7 @@ module.exports = {
         mono: ['JetBrains Mono', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
       },
       fontSize: {
-        'xs': ['12px', { lineHeight: '16px' }],
+        'xs': ['13px', { lineHeight: '18px' }],
         'sm': ['14px', { lineHeight: '20px' }],
         'base': ['16px', { lineHeight: '24px' }],
         'lg': ['18px', { lineHeight: '28px' }],

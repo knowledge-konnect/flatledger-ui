@@ -78,7 +78,7 @@ export function AdminLayout() {
             </div>
             <div>
               <p className="text-sm font-bold text-white leading-none">FlatLedger</p>
-              <p className="text-[10px] text-slate-400 leading-none mt-0.5">Super Admin</p>
+              <p className="text-xs text-slate-400 leading-none mt-0.5">Super Admin</p>
             </div>
           </div>
           <button
@@ -129,7 +129,7 @@ export function AdminLayout() {
               <p className="text-xs font-semibold text-slate-100 truncate">
                 {admin?.name ?? 'Admin'}
               </p>
-              <p className="text-[10px] text-slate-400 truncate">{admin?.email}</p>
+              <p className="text-xs text-slate-400 truncate">{admin?.email}</p>
             </div>
             <button
               onClick={logout}
@@ -182,7 +182,7 @@ export function AdminLayout() {
             <button className="hidden xl:flex items-center gap-2 h-9 px-3 rounded-lg bg-slate-100 dark:bg-slate-800 text-sm text-slate-400 dark:text-slate-500 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors w-52">
               <Search className="w-3.5 h-3.5 flex-shrink-0" />
               <span className="flex-1 text-left">Search…</span>
-              <kbd className="text-[10px] bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 px-1.5 py-0.5 rounded text-slate-400 font-sans leading-none">⌘K</kbd>
+              <kbd className="text-xs bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 px-1.5 py-0.5 rounded text-slate-400 font-sans leading-none">⌘K</kbd>
             </button>
             {/* Theme toggle */}
             <button

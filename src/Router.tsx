@@ -5,6 +5,7 @@ import { ErrorBoundary } from './components/shared/ErrorBoundary';
 import { FLAT_LEDGER_ICON_SIZES, FlatLedgerIcon } from './components/ui/FlatLedgerIcon';
 import MobileFAB from './components/ui/MobileFAB';
 import { AuthProvider, useAuth } from './contexts/AuthProvider';
+import { PUBLIC_PATHS } from './lib/publicPaths';
 import { RoleCode } from './types/roles';
 
 // Every top-level component is lazy-loaded so its code is NOT part of the
@@ -71,13 +72,12 @@ function UserRoutes() {
   const { isAuthenticated, isLoading, user } = useAuth();
   const { pathname } = useLocation();
 
-  const publicPaths = ['/', '/privacy', '/terms', '/contact', '/subscription', '/free-trial', '/login', '/signup', '/forgot-password', '/reset-password'];
   const protectedPaths = [
     '/dashboard', '/flats', '/maintenance', '/expenses', '/reports', '/users', '/settings', '/setup', '/payment', '/subscription/manage', '/subscription/renew', '/flats/', '/reports/'
   ];
   const wasManualLogout = sessionStorage.getItem('__flatledger_manual_logout') === '1';
 
-  if (isLoading && !publicPaths.includes(pathname)) {
+  if (isLoading && !PUBLIC_PATHS.includes(pathname)) {
     return <PageLoader />;
   }
 

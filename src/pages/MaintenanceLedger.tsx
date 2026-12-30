@@ -1,207 +1,134 @@
-import { ArrowLeft, FileText } from 'lucide-react';
 import { useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { Link, useParams } from 'react-router-dom';
+import type { FlatLedgerBillDto } from '../api/flatsApi';
+import { maintenanceApi } from '../api/maintenanceApi';
 import CorrectBillModal from '../components/CorrectBillModal';
 import DashboardLayout from '../components/layout/DashboardLayout';
-import Badge from '../components/ui/Badge';
+import ReceiptPanel from '../components/maintenance/ReceiptPanel';
 import Button from '../components/ui/Button';
-import Card, { CardContent } from '../components/ui/Card';
+import LoadingSpinner from '../components/ui/LoadingSpinner';
 import PageHeader from '../components/ui/PageHeader';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/ui/Table';
-import type { FlatLedgerBillDto } from '../api/flatsApi';
+import { useToast } from '../components/ui/Toast';
+import Totals from '../components/ui/Totals';
 import { useAuth } from '../contexts/AuthProvider';
+import { useDeleteMaintenancePayment } from '../hooks/useBilling';
 import { useFlatLedger } from '../hooks/useFlats';
-import { formatCurrency } from '../lib/utils';
+import { formatCurrency, formatDate, formatPeriodLabel } from '../lib/utils';
 import { collectUserRoles, isAdminRole } from '../types/roles';
 
-function normalizeStatus(status?: string) {
-  return (status || '').trim().toLowerCase();
-}
-
-function getStatusBadgeVariant(status?: string): 'success' | 'warning' | 'error' | 'neutral' {
-  const normalized = normalizeStatus(status);
-  if (normalized === 'paid') return 'success';
-  if (normalized === 'partial') return 'warning';
-  if (normalized === 'unpaid') return 'error';
-  return 'neutral';
-}
-
-function getStatusLabel(status?: string) {
-  const normalized = normalizeStatus(status);
-  if (normalized === 'paid') return 'Paid';
-  if (normalized === 'partial') return 'Partial';
-  if (normalized === 'unpaid') return 'Unpaid';
-  return status || 'Unknown';
-}
-
+/** One flat's bills and payments. */
 export default function MaintenanceLedger() {
-  const { publicId } = useParams<{ publicId: string }>();
-  const navigate = useNavigate();
+  const { publicId = '' } = useParams<{ publicId: string }>();
   const { user } = useAuth();
   const isAdmin = isAdminRole(collectUserRoles(user));
+  const { showToast } = useToast();
   const [correcting, setCorrecting] = useState<FlatLedgerBillDto | null>(null);
-  const { data: ledger, isLoading, error, refetch, isRefetching } = useFlatLedger(publicId);
+  const [receiptId, setReceiptId] = useState<string | null>(null);
+  const deletePayment = useDeleteMaintenancePayment();
 
-  if (isLoading) {
-    return (
-      <DashboardLayout title="Bill History">
-        <div className="flex items-center justify-center min-h-[400px]">
-          <div className="w-10 h-10 border-4 border-emerald-500/30 border-t-emerald-500 rounded-full animate-spin" />
-        </div>
-      </DashboardLayout>
-    );
+  const { data: ledger, isLoading, isError, refetch } = useFlatLedger(publicId);
+  const { data: rows = [] } = useQuery({
+    queryKey: ['maintenance-payments', 'flat', publicId],
+    queryFn: () => maintenanceApi.getByFlat(publicId),
+    staleTime: 0,
+  });
+
+  // One payment can clear several bills; the server sends a row for each. Show it once.
+  const receipts = new Map<string, { date: string; mode: string; amount: number }>();
+  for (const row of rows) {
+    if (row.isReversed || row.reversedAt || (row.category && row.category !== 'maintenance')) continue;
+    const id = row.receiptId ?? row.publicId;
+    const amount = (receipts.get(id)?.amount ?? 0) + row.amount;
+    receipts.set(id, { date: row.paymentDate, mode: row.paymentModeName, amount });
   }
+  const payments = [...receipts.entries()].sort(([, a], [, b]) => b.date.localeCompare(a.date));
+  const bills = [...(ledger?.bills ?? [])].sort((a, b) => b.period.localeCompare(a.period));
 
-  if (error || !ledger) {
-    return (
-      <DashboardLayout title="Bill History">
-        <div className="flex items-center justify-center min-h-[400px]">
-          <div className="text-center">
-            <FileText className="w-16 h-16 text-slate-400 mx-auto mb-4" />
-            <h3 className="text-lg font-semibold text-slate-900 dark:text-white mb-2">
-              Unable to Load Ledger
-            </h3>
-            <p className="text-slate-600 dark:text-slate-400 mb-4">
-              {error instanceof Error ? error.message : 'Failed to fetch ledger data'}
-            </p>
-            <div className="flex items-center justify-center gap-3">
-              <Button variant="outline" onClick={() => refetch()} disabled={isRefetching}>
-                {isRefetching ? 'Retrying...' : 'Retry'}
-              </Button>
-              <Button onClick={() => navigate('/flats')}>
-                <ArrowLeft className="w-4 h-4 mr-2" />
-                Back to Flats
-              </Button>
-            </div>
-          </div>
-        </div>
-      </DashboardLayout>
-    );
-  }
-
-  const sortedBills = [...ledger.bills].sort((a, b) => a.period.localeCompare(b.period));
+  const undo = async (id: string) => {
+    await deletePayment.mutateAsync(id);
+    setReceiptId(null);
+    showToast('Payment undone', 'success');
+  };
 
   return (
-    <DashboardLayout title="Bill History">
+    <DashboardLayout title="Flat">
       <div className="space-y-6">
-        {/* Page Header */}
-        <PageHeader
-          title={`Ledger - ${ledger.flatNo || publicId}`}
-          description="Flat maintenance bill and payment ledger"
-          icon={FileText}
-          actions={
-            <div className="flex items-center gap-3">
-              <Button variant="outline" onClick={() => refetch()} disabled={isRefetching}>
-                {isRefetching ? 'Refreshing...' : 'Refresh Ledger'}
-              </Button>
-              <Button variant="outline" onClick={() => navigate('/flats')}>
-                <ArrowLeft className="w-4 h-4 mr-2" />
-                Back to Flats
-              </Button>
-            </div>
-          }
-        />
-
-        {/* Summary Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <Card className="hover:shadow-md transition-all duration-200">
-            <CardContent className="p-6">
-              <p className="text-sm text-slate-600 dark:text-slate-400 mb-1">Total Unpaid</p>
-              <p className={`text-2xl font-bold ${ledger.totalOutstanding > 0 ? 'text-red-600 dark:text-red-400' : 'text-green-600 dark:text-green-400'}`}>
-                {formatCurrency(ledger.totalOutstanding || 0)}
-              </p>
-            </CardContent>
-          </Card>
-
-          <Card className="hover:shadow-md transition-all duration-200">
-            <CardContent className="p-6">
-              <p className="text-sm text-slate-600 dark:text-slate-400 mb-1">Advance Balance</p>
-              <p className="text-2xl font-bold text-green-600 dark:text-green-400">
-                {formatCurrency(ledger.totalAdvance || 0)}
-              </p>
-            </CardContent>
-          </Card>
-
-          <Card className="hover:shadow-md transition-all duration-200">
-            <CardContent className="p-6">
-              <p className="text-sm text-slate-600 dark:text-slate-400 mb-1">Total Bills</p>
-              <p className="text-2xl font-bold text-slate-900 dark:text-slate-100">
-                {sortedBills.length}
-              </p>
-            </CardContent>
-          </Card>
+        <div>
+          <Link to="/flats" className="text-sm font-medium text-primary hover:underline">Flats</Link>
+          <PageHeader
+            className="mb-0 mt-1"
+            title={ledger?.flatNo ? `Flat ${ledger.flatNo}` : 'Flat'}
+            description={ledger?.ownerName}
+            actions={isAdmin && ledger?.flatNo && <Link to={`/maintenance?flat=${encodeURIComponent(ledger.flatNo)}`} className="btn btn-primary">Add payment</Link>}
+          />
         </div>
 
-        {/* Ledger Table */}
-        <Card className="overflow-hidden">
-          <CardContent>
-            {sortedBills.length === 0 ? (
-              <div className="flex items-center justify-center py-16">
-                <div className="text-center">
-                  <FileText className="w-16 h-16 text-slate-400 mx-auto mb-4" />
-                  <p className="text-slate-600 dark:text-slate-400">No bills recorded yet</p>
-                </div>
-              </div>
-            ) : (
-              <div className="w-full overflow-x-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Period</TableHead>
-                      <TableHead className="text-right">Amount</TableHead>
-                      <TableHead className="text-right">Paid</TableHead>
-                      <TableHead className="text-right">Balance</TableHead>
-                      <TableHead>Status</TableHead>
-                      {isAdmin && <TableHead>{''}</TableHead>}
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {sortedBills.map((bill) => (
-                      <TableRow key={`${bill.billPublicId || bill.period}-${bill.period}`}>
-                        <TableCell>
-                          <span className="text-sm font-medium text-slate-900 dark:text-white">
-                            {bill.period}
-                          </span>
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <span className="font-semibold text-slate-900 dark:text-slate-100">
-                            {formatCurrency(bill.amount || 0)}
-                          </span>
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <span className="font-semibold text-green-600 dark:text-green-400">
-                            {formatCurrency(bill.paidAmount || 0)}
-                          </span>
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <span className={`font-bold ${(bill.balanceAmount || 0) > 0 ? 'text-orange-600 dark:text-orange-400' : 'text-green-600 dark:text-green-400'}`}>
-                            {formatCurrency(bill.balanceAmount || 0)}
-                          </span>
-                        </TableCell>
-                        <TableCell>
-                          {bill.amount === 0
-                            ? <Badge variant="neutral">Cancelled</Badge>
-                            : <Badge variant={getStatusBadgeVariant(bill.status || bill.statusCode)}>
-                                {getStatusLabel(bill.status || bill.statusCode)}
-                              </Badge>}
-                        </TableCell>
-                        {isAdmin && (
-                          <TableCell className="text-right">
-                            {bill.billPublicId && (
-                              <Button variant="outline" size="sm" onClick={() => setCorrecting(bill)}>Correct</Button>
-                            )}
-                          </TableCell>
-                        )}
-                      </TableRow>
+        {isLoading && <LoadingSpinner centered />}
+        {isError && (
+          <div role="alert" className="card flex items-center justify-between">
+            <p>Could not load this flat.</p>
+            <Button variant="outline" onClick={() => refetch()}>Try again</Button>
+          </div>
+        )}
+
+        {ledger && (
+          <>
+            <Totals items={[
+              { label: 'To pay', value: formatCurrency(ledger.totalOutstanding), tone: ledger.totalOutstanding > 0 ? 'owed' : undefined },
+              ...(ledger.totalAdvance > 0 ? [{ label: 'Paid ahead', value: formatCurrency(ledger.totalAdvance) }] : []),
+            ]} />
+
+            <div className="grid items-start gap-6 xl:grid-cols-2">
+              <section className="card overflow-x-auto p-0">
+                <h2 className="px-5 py-4 text-base font-semibold">Bills</h2>
+                <table className="table border-t border-slate-200 dark:border-slate-800">
+                  <thead><tr><th className="text-left">Month</th><th className="text-right">Bill</th><th className="text-right">Paid</th><th className="text-right">Left</th>{isAdmin && <th><span className="sr-only">Action</span></th>}</tr></thead>
+                  <tbody>
+                    {ledger.openingBalances.filter((o) => o.remainingAmount > 0).map((o) => (
+                      <tr key={o.adjustmentPublicId}>
+                        <td colSpan={3}>Old dues from before FlatLedger</td>
+                        <td className="text-right font-semibold tabular-nums text-red-700 dark:text-red-400">{formatCurrency(o.remainingAmount)}</td>
+                        {isAdmin && <td />}
+                      </tr>
                     ))}
-                  </TableBody>
-                </Table>
-              </div>
-            )}
-          </CardContent>
-        </Card>
+                    {bills.map((bill) => (
+                      <tr key={bill.billPublicId ?? bill.period}>
+                        <td className="whitespace-nowrap font-semibold">{formatPeriodLabel(bill.period)}</td>
+                        <td className="text-right tabular-nums">{bill.amount === 0 ? 'Cancelled' : formatCurrency(bill.amount)}</td>
+                        <td className="text-right tabular-nums">{formatCurrency(bill.paidAmount)}</td>
+                        <td className={`text-right font-semibold tabular-nums ${bill.balanceAmount > 0 ? 'text-red-700 dark:text-red-400' : ''}`}>{bill.balanceAmount > 0 ? formatCurrency(bill.balanceAmount) : '—'}</td>
+                        {isAdmin && <td className="text-right">{bill.billPublicId && <Button variant="ghost" size="sm" onClick={() => setCorrecting(bill)}>Correct</Button>}</td>}
+                      </tr>
+                    ))}
+                    {bills.length === 0 && <tr><td colSpan={5} className="py-10 text-center">No bills yet.</td></tr>}
+                  </tbody>
+                </table>
+              </section>
+
+              <section className="card overflow-x-auto p-0">
+                <h2 className="px-5 py-4 text-base font-semibold">Payments</h2>
+                <table className="table border-t border-slate-200 dark:border-slate-800">
+                  <thead><tr><th className="text-left">Date</th><th className="text-left">Paid by</th><th className="text-right">Amount</th><th><span className="sr-only">Action</span></th></tr></thead>
+                  <tbody>
+                    {payments.map(([id, p]) => (
+                      <tr key={id}>
+                        <td className="whitespace-nowrap">{formatDate(p.date)}</td>
+                        <td>{p.mode}</td>
+                        <td className="text-right font-semibold tabular-nums">{formatCurrency(p.amount)}</td>
+                        <td className="text-right"><Button variant="ghost" size="sm" onClick={() => setReceiptId(id)}>Receipt</Button></td>
+                      </tr>
+                    ))}
+                    {payments.length === 0 && <tr><td colSpan={4} className="py-10 text-center">No payments yet.</td></tr>}
+                  </tbody>
+                </table>
+              </section>
+            </div>
+          </>
+        )}
       </div>
       {correcting && <CorrectBillModal bill={correcting} onClose={() => setCorrecting(null)} />}
+      {receiptId && <ReceiptPanel receiptId={receiptId} onUndo={isAdmin ? undo : undefined} onClose={() => setReceiptId(null)} />}
     </DashboardLayout>
   );
 }

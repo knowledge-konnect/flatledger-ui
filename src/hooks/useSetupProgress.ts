@@ -74,7 +74,7 @@ export function useSetupProgress(): SetupProgress {
         id: 'flats',
         label: 'Flats Added',
         completed: flatsCount > 0,
-        description: `${flatsCount} ${flatsCount === 1 ? 'flat' : 'flats'} registered`,
+        description: `${flatsCount} ${flatsCount === 1 ? 'flat' : 'flats'} added`,
       },
       {
         id: 'opening-balance',

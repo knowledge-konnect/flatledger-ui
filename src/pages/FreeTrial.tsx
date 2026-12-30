@@ -10,15 +10,15 @@ export default function FreeTrial() {
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-10">
             <h1 className="text-3xl md:text-4xl font-bold text-slate-900 dark:text-white">Try FlatLedger free for 30 days</h1>
-            <p className="text-slate-500 dark:text-slate-400 max-w-2xl mx-auto mt-3">No credit card required. Set up your society, send the first bill, and see payments come in.</p>
+            <p className="text-slate-500 dark:text-slate-400 max-w-2xl mx-auto mt-3">No credit card required. Set up your society, make the first bills and add payments.</p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
             <div className="p-8 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-sm text-center">
               <h2 className="text-lg font-semibold text-slate-900 dark:text-white mb-4">What you get</h2>
               <ul className="mx-auto max-w-md space-y-3 text-slate-500 dark:text-slate-400">
-                <li className="flex items-center justify-center gap-3"><span className="text-emerald-600 dark:text-emerald-400">•</span> Full access to Professional features for 30 days</li>
-                <li className="flex items-center justify-center gap-3"><span className="text-emerald-600 dark:text-emerald-400">•</span> Create bills, send email reminders, and track payments</li>
+                <li className="flex items-center justify-center gap-3"><span className="text-emerald-600 dark:text-emerald-400">•</span> Everything in FlatLedger for 30 days</li>
+                <li className="flex items-center justify-center gap-3"><span className="text-emerald-600 dark:text-emerald-400">•</span> Make monthly bills and add payments</li>
                 <li className="flex items-center justify-center gap-3"><span className="text-emerald-600 dark:text-emerald-400">•</span> Invite admins and members, export reports</li>
                 <li className="flex items-center justify-center gap-3"><span className="text-emerald-600 dark:text-emerald-400">•</span> No credit card required, cancel anytime</li>
               </ul>
@@ -36,15 +36,15 @@ export default function FreeTrial() {
                   Create your society — name, address and admin contact.
                 </li>
                 <li>
-                  Add flats and members, or invite them by email.
+                  Add your flats, or import them from Excel.
                 </li>
                 <li>
-                  Create your first bill and send reminders — then watch payments arrive.
+                  Make your first bills, then add payments as they come.
                 </li>
               </ol>
 
               <div className="mt-8">
-                <p className="text-sm text-slate-500 dark:text-slate-400">Need help? <Link to="/suggestions" className="text-emerald-600 dark:text-emerald-400 underline">Contact our team</Link> and we'll walk you through setup.</p>
+                <p className="text-sm text-slate-500 dark:text-slate-400">Need help? <Link to="/contact" className="text-emerald-600 dark:text-emerald-400 underline">Contact our team</Link> and we'll walk you through setup.</p>
               </div>
             </div>
           </div>

@@ -30,7 +30,7 @@ interface DashboardLayoutProps {
  *   children: Page content to render inside the main area
  *   title: Optional page title shown in the navbar breadcrumb
  */
-export default function DashboardLayout({ children, title }: DashboardLayoutProps) {
+export default function DashboardLayout({ children }: DashboardLayoutProps) {
   const { t } = useTranslation();
   const { theme, toggleTheme } = useTheme();
   const { user, logout } = useAuth();
@@ -116,14 +116,6 @@ export default function DashboardLayout({ children, title }: DashboardLayoutProp
               )}
             </button>
 
-            {title && (
-              <div className="hidden md:flex items-center gap-2">
-                <span className="text-slate-300 dark:text-slate-700">/</span>
-                <h1 className="text-[15px] font-semibold text-[#0F172A] dark:text-white truncate">
-                  {title}
-                </h1>
-              </div>
-            )}
           </div>
 
           <div className="flex items-center gap-1.5">
@@ -154,7 +146,7 @@ export default function DashboardLayout({ children, title }: DashboardLayoutProp
               >
                 <Bell className="w-4 h-4" />
                 {unreadCount > 0 && (
-                  <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 flex items-center justify-center text-[10px] font-bold text-white bg-red-500 rounded-full ring-2 ring-white dark:ring-[#0B0F19]">
+                  <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 flex items-center justify-center text-xs font-bold text-white bg-red-500 rounded-full ring-2 ring-white dark:ring-[#0B0F19]">
                     {unreadCount > 9 ? '9+' : unreadCount}
                   </span>
                 )}
@@ -184,7 +176,7 @@ export default function DashboardLayout({ children, title }: DashboardLayoutProp
                   <p className="text-[13px] font-semibold text-[#0F172A] dark:text-white leading-tight">
                     {user?.name?.split(' ')[0] || 'User'}
                   </p>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-tight">
+                  <p className="text-xs text-slate-500 dark:text-slate-400 leading-tight">
                     {getPrimaryRoleLabel(user)}
                   </p>
                 </div>

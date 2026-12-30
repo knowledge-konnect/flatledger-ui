@@ -17,7 +17,7 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>(
     const helperId = `${selectId}-helper`;
 
     return (
-      <div className="form-group">
+      <div>
         {label && (
           <label htmlFor={selectId} className="label">
             <span>{label}</span>

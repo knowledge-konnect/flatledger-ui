@@ -394,7 +394,7 @@ export default function ImportFlatsModal({ isOpen, onClose, onSuccess }: ImportF
                     >
                       {value || <span className="text-slate-300 dark:text-slate-600 italic">—</span>}
                       {error && (
-                        <div className="text-red-500 dark:text-red-400 text-[10px] leading-tight mt-0.5 whitespace-normal">
+                        <div className="text-red-500 dark:text-red-400 text-xs leading-tight mt-0.5 whitespace-normal">
                           {error}
                         </div>
                       )}
@@ -530,7 +530,7 @@ export default function ImportFlatsModal({ isOpen, onClose, onSuccess }: ImportF
                 <div className="w-64 space-y-3 text-xs py-0.5">
                   {/* Required */}
                   <div>
-                    <p className="text-[10px] uppercase tracking-wider text-emerald-400 font-bold mb-1.5">Required</p>
+                    <p className="text-xs uppercase tracking-wider text-emerald-400 font-bold mb-1.5">Required</p>
                     <div className="space-y-1">
                       <div className="flex items-baseline justify-between gap-3">
                         <span className="font-semibold text-white">Flat No</span>
@@ -548,7 +548,7 @@ export default function ImportFlatsModal({ isOpen, onClose, onSuccess }: ImportF
                   </div>
                   {/* Optional */}
                   <div className="border-t border-slate-700 pt-2.5">
-                    <p className="text-[10px] uppercase tracking-wider text-slate-400 font-bold mb-1.5">Optional</p>
+                    <p className="text-xs uppercase tracking-wider text-slate-400 font-bold mb-1.5">Optional</p>
                     <div className="space-y-1">
                       <div className="flex items-baseline justify-between gap-3">
                         <span className="font-semibold text-white">Email</span>

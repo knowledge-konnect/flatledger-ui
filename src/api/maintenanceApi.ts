@@ -53,7 +53,8 @@ export interface MaintenancePaymentDto {
  * POST /maintenance-payments
  */
 export interface CreateMaintenancePaymentDto {
-  flatPublicId: string;
+  /** Left out for income that belongs to the society, not a flat. */
+  flatPublicId?: string;
   amount: number;
   paymentDate: string;
   paymentModeId: string;
@@ -118,12 +119,70 @@ export interface MaintenanceSummaryDto {
   otherIncome?: number;
 }
 
+/** One flat's position in a month. toPay is everything owed up to that month, old dues included. */
+export interface MonthFlat {
+  flatPublicId: string;
+  flatNo: string;
+  ownerName?: string | null;
+  contactMobile?: string | null;
+  tenantName?: string | null;
+  tenantMobile?: string | null;
+  billed: number;
+  paid: number;
+  oldDues: number;
+  toPay: number;
+  status: 'paid' | 'partPaid' | 'due';
+  lastReceiptId?: string | null;
+  lastPaidOn?: string | null;
+}
+
+/** GET /maintenance-payments/month?period=2026-12 */
+export interface MaintenanceMonth {
+  societyName: string;
+  period: string;
+  earlierPeriod?: string | null;
+  laterPeriod?: string | null;
+  billed: number;
+  received: number;
+  flats: MonthFlat[];
+}
+
+/** GET /maintenance-payments/receipts/{receiptId} */
+export interface PaymentReceipt {
+  receiptId: string;
+  societyName?: string | null;
+  flatNo?: string | null;
+  ownerName?: string | null;
+  contactMobile?: string | null;
+  tenantName?: string | null;
+  tenantMobile?: string | null;
+  paymentDate: string;
+  paymentModeName?: string | null;
+  referenceNumber?: string | null;
+  recordedByName?: string | null;
+  amount: number;
+  oldDues: number;
+  bills: { period: string; amount: number }[];
+  advance: number;
+  stillToPay?: number | null;
+}
+
 /**
  * Maintenance Payments API Service
  * All endpoints require authentication and active subscription
  * Society isolation is automatic via JWT token
  */
 export const maintenanceApi = {
+  async getMonth(period: string): Promise<MaintenanceMonth> {
+    const response = await apiClient.get<ApiResponse<MaintenanceMonth>>('/maintenance-payments/month', { params: { period } });
+    return response.data.data;
+  },
+
+  async getReceipt(receiptId: string): Promise<PaymentReceipt> {
+    const response = await apiClient.get<ApiResponse<PaymentReceipt>>(`/maintenance-payments/receipts/${receiptId}`);
+    return response.data.data;
+  },
+
   /**
    * Create a new maintenance payment
    * POST /maintenance-payments

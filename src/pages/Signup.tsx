@@ -32,7 +32,7 @@ const includedDefs = [
   { icon: Receipt, label: 'Real-time payment tracking' },
   { icon: Zap, label: 'Live KPI dashboard' },
   { icon: BarChart3, label: 'Income & expense reports' },
-  { icon: PieChart, label: 'Defaulter tracking' },
+  { icon: PieChart, label: 'Who has to pay' },
   { icon: Building2, label: 'Flat and resident records' },
   { icon: Users, label: 'Role-based team access' },
   { icon: Building2, label: 'Society settings & maintenance config' },
@@ -152,7 +152,6 @@ export default function Signup() {
         <div className="relative z-10 pt-5 border-t border-white/20 flex items-center gap-5 text-xs text-emerald-100/60">
           <span>🔒 Encrypted & secure</span>
           <span>📤 Export to Excel/CSV</span>
-          <span>✉️ Receipts by email</span>
         </div>
       </div>
 
