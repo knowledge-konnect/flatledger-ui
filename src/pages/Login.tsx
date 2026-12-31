@@ -62,7 +62,7 @@ export default function Login() {
 
   const loginSchema = z.object({
     usernameOrEmail: z.string().min(1, t('auth.login.validation.usernameRequired')),
-    password: z.string().min(6, t('auth.login.validation.passwordMin')),
+    password: z.string().min(1, t('auth.login.validation.passwordMin')),
   });
 
   const features = featureDefs.map(feature => ({

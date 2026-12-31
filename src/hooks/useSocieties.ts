@@ -44,6 +44,17 @@ export const useUpdateSociety = (publicId: string) => {
   });
 };
 
+/** Set the date the accounts start from (asked in setup). */
+export const useSetStartDate = (publicId: string) => {
+  const queryClient = useQueryClient();
+  return useMutation<void, Error, string>({
+    mutationFn: (startDate) => societiesApi.setStartDate(publicId, startDate),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['society'] });
+    },
+  });
+};
+
 /**
  * Fetch maintenance billing config for a society.
  * GET /societies/{societyPublicId}/maintenance-config

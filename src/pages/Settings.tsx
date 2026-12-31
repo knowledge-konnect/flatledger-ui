@@ -31,6 +31,7 @@ import { useNotifications, useUpdateNotifications } from "../hooks/useNotificati
 import { useOpeningBalanceStatus } from "../hooks/useOpeningBalance"
 import { useMaintenanceConfig, useSociety, useUpdateMaintenanceConfig, useUpdateSociety } from "../hooks/useSocieties"
 import { useUpdateProfile } from "../hooks/useUpdateProfile"
+import { apiMessage } from "../lib/validation"
 import { cn } from "../lib/utils"
 import { collectUserRoles, getPrimaryRoleLabel, isAdminRole } from "../types/roles"
 
@@ -156,11 +157,11 @@ export default function SettingsPageRedesigned() {
   const handleSaveMaintenanceConfig = async () => {
     // Validation
     if (!maintenanceForm.defaultMonthlyCharge || maintenanceForm.defaultMonthlyCharge <= 0) {
-      showToast("Default monthly charge must be greater than ₹0", "error")
+      showToast("Enter the monthly amount", "error")
       return
     }
     if (!maintenanceForm.dueDayOfMonth || maintenanceForm.dueDayOfMonth < 1 || maintenanceForm.dueDayOfMonth > 28) {
-      showToast("Due day of month must be between 1 and 28", "error")
+      showToast("Choose a day from 1 to 28", "error")
       return
     }
 
@@ -200,8 +201,8 @@ export default function SettingsPageRedesigned() {
     if (passwordFormData.newPassword !== passwordFormData.confirmPassword) {
       showToast("New passwords do not match", "error"); return
     }
-    if (passwordFormData.newPassword.length < 6) {
-      showToast("Password must be at least 6 characters", "error"); return
+    if (passwordFormData.newPassword.length < 8) {
+      showToast("Password must be at least 8 characters", "error"); return
     }
     try {
       setIsSaving(true)
@@ -230,8 +231,8 @@ export default function SettingsPageRedesigned() {
       setIsSaving(true)
       await updateSociety.mutateAsync({ name: societyFormData.name, address: societyFormData.address })
       showToast("Society information updated successfully", "success")
-    } catch {
-      showToast("Failed to update society information", "error")
+    } catch (error) {
+      showToast(apiMessage(error), "error")
     } finally {
       setIsSaving(false)
     }
@@ -376,7 +377,7 @@ export default function SettingsPageRedesigned() {
                 <CardContent className="space-y-5">
                   <div>
                     <h3 className="font-semibold text-base text-slate-900 dark:text-white">Change password</h3>
-                    <p className="text-sm text-slate-600 dark:text-slate-400 mt-0.5">Use a strong password of at least 6 characters</p>
+                    <p className="text-sm text-slate-600 dark:text-slate-400 mt-0.5">Use a strong password of at least 8 characters</p>
                   </div>
                   <div className="max-w-sm space-y-4">
                     {(['current', 'new', 'confirm'] as const).map((key) => {
@@ -434,8 +435,8 @@ export default function SettingsPageRedesigned() {
                     </div>
                   ) : (
                     <div className="max-w-sm space-y-4">
-                      <Input label="Society name" placeholder="Enter society name" value={societyFormData.name} onChange={e => setSocietyFormData(p => ({ ...p, name: e.target.value }))} disabled={!isAdmin} />
-                      <Input label="Address" placeholder="Enter address" value={societyFormData.address} onChange={e => setSocietyFormData(p => ({ ...p, address: e.target.value }))} disabled={!isAdmin} />
+                      <Input label="Society name" maxLength={100} placeholder="Enter society name" value={societyFormData.name} onChange={e => setSocietyFormData(p => ({ ...p, name: e.target.value }))} disabled={!isAdmin} />
+                      <Input label="Address" maxLength={500} placeholder="Enter address" value={societyFormData.address} onChange={e => setSocietyFormData(p => ({ ...p, address: e.target.value }))} disabled={!isAdmin} />
                       <Button variant="primary" className="flex items-center gap-2" onClick={handleSaveSociety} disabled={updateSociety.isPending || !isAdmin}>
                         {updateSociety.isPending ? <Loader className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
                         {updateSociety.isPending ? 'Saving...' : 'Save'}

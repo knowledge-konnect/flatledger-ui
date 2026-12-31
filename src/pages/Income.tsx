@@ -23,6 +23,7 @@ import { useFlats } from '../hooks/useFlats';
 import { useSocietyPeriodBounds } from '../hooks/useSocietyPeriodBounds';
 import { getCurrentYearMonth } from '../lib/periodFilters';
 import { formatCurrency, formatDate, formatLocalDateInput, formatPeriodLabel } from '../lib/utils';
+import { amountField, apiMessage, dateError, isPossibleDuplicate } from '../lib/validation';
 import { collectUserRoles, isAdminRole } from '../types/roles';
 
 const incomeTypeOptions = [
@@ -40,14 +41,10 @@ const incomeTypeLabels: Record<string, string> = incomeTypeOptions.reduce((acc, 
 const incomeSchema = z.object({
     flatPublicId: z.string().optional(),
     category: z.string().min(1, 'Please select a type'),
-    amount: z.string()
-        .min(1, 'Amount is required')
-        .refine(val => Number(val) > 0, { message: 'Amount must be greater than ₹0' }),
+    amount: amountField,
     paymentModeId: z.string().min(1, 'Please select a payment mode'),
-    paymentDate: z.string()
-        .min(1, 'Payment date is required')
-        .refine(val => new Date(val) <= new Date(), { message: 'Payment date cannot be in the future' }),
-    referenceNumber: z.string().max(200).optional(),
+    paymentDate: z.string(),
+    referenceNumber: z.string().max(100, 'Use not more than 100 characters.').optional(),
     notes: z.string().max(500).optional(),
 });
 
@@ -85,7 +82,7 @@ export default function Income() {
     const total = incomeRows.reduce((sum, row) => sum + row.amount, 0);
     const today = formatLocalDateInput(new Date());
 
-    const { register, handleSubmit, formState: { errors, isSubmitting }, reset } = useForm<IncomeForm>({
+    const { register, handleSubmit, formState: { errors, isSubmitting }, reset, setError } = useForm<IncomeForm>({
         resolver: zodResolver(incomeSchema),
         defaultValues: {
             flatPublicId: '',
@@ -98,7 +95,13 @@ export default function Income() {
         }
     });
 
+    // The reference number that was already used, once the API has asked about it.
+    const [usedReference, setUsedReference] = useState('');
+
     const onSubmit = async (data: IncomeForm) => {
+        const wrongDate = dateError(data.paymentDate, minDate, today);
+        if (wrongDate) return setError('paymentDate', { message: wrongDate });
+        const reference = data.referenceNumber?.trim();
         try {
             await createPayment.mutateAsync({
                 payload: {
@@ -107,7 +110,8 @@ export default function Income() {
                     paymentDate: new Date(data.paymentDate).toISOString(),
                     paymentModeId: data.paymentModeId,
                     paymentModeCode: data.paymentModeId,
-                    referenceNumber: data.referenceNumber || undefined,
+                    referenceNumber: reference || undefined,
+                    allowDuplicate: Boolean(reference) && reference === usedReference,
                     notes: data.notes || undefined,
                     category: data.category,
                 }
@@ -115,8 +119,10 @@ export default function Income() {
             showToast(`${formatCurrency(Number(data.amount))} saved`, 'success');
             setShowAddModal(false);
             reset();
-        } catch (err: any) {
-            showToast(err?.response?.data?.message || err?.message || 'Could not save. Try again.', 'error');
+        } catch (err) {
+            if (!isPossibleDuplicate(err)) return showToast(apiMessage(err), 'error');
+            setUsedReference(reference ?? '');
+            setError('referenceNumber', { message: `${apiMessage(err)} Press Save again if it is right.` });
         }
     };
 
@@ -204,18 +210,18 @@ export default function Income() {
             )}
 
             <Modal isOpen={showAddModal} onClose={() => setShowAddModal(false)} title="Add income" size="md">
-                <form id="income-form" onSubmit={handleSubmit(onSubmit)} className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <form id="income-form" noValidate onSubmit={handleSubmit(onSubmit)} className="grid grid-cols-1 gap-4 md:grid-cols-2">
                     <Input label="Amount (₹)" type="number" step="0.01" error={errors.amount?.message} {...register('amount')} />
                     <Select label="Type" options={[{ value: '', label: 'Choose a type' }, ...incomeTypeOptions]} error={errors.category?.message} {...register('category')} />
                     <Select
                         label="From"
-                        options={[{ value: '', label: 'Society (no flat)' }, ...flats.map((flat) => ({ value: flat.publicId, label: `${flat.flatNo} - ${flat.ownerName}` }))]}
+                        options={[{ value: '', label: 'Society (no flat)' }, ...flats.map((flat) => ({ value: flat.publicId, label: flat.ownerName ? `${flat.flatNo} - ${flat.ownerName}` : flat.flatNo }))]}
                         {...register('flatPublicId')}
                     />
                     <Select label="Paid by" options={paymentModes.map((mode) => ({ value: mode.code, label: mode.displayName }))} error={errors.paymentModeId?.message} {...register('paymentModeId')} />
                     <Input label="Date received" type="date" min={minDate} max={today} error={errors.paymentDate?.message} {...register('paymentDate')} />
                     <Input label="Reference number (optional)" error={errors.referenceNumber?.message} {...register('referenceNumber')} />
-                    <div className="md:col-span-2"><Input label="Note (optional)" {...register('notes')} /></div>
+                    <div className="md:col-span-2"><Input label="Note (optional)" maxLength={500} {...register('notes')} /></div>
                 </form>
 
                 <ModalFooter>

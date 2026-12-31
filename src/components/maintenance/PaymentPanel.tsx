@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import type { MonthFlat } from '../../api/maintenanceApi';
 import { useCreateMaintenancePayment, usePaymentModes } from '../../hooks/useBilling';
 import { cn, formatCurrency, formatLocalDateInput, formatPeriodLabel } from '../../lib/utils';
+import { amountError, apiMessage, dateError, isPossibleDuplicate } from '../../lib/validation';
 import Button from '../ui/Button';
 import Input from '../ui/Input';
 import SidePanel from '../ui/SidePanel';
@@ -35,8 +36,11 @@ export default function PaymentPanel({ flats, flatPublicId = '', period, minDate
   const [amount, setAmount] = useState(() => amountFor(flatPublicId));
   const [modeCode, setModeCode] = useState('upi');
   const [date, setDate] = useState(today);
+  const [reference, setReference] = useState('');
   const [notes, setNotes] = useState('');
   const [error, setError] = useState('');
+  // What to ask before saving: an advance, or what looks like the same payment again.
+  const [question, setQuestion] = useState<{ text: string; duplicate: boolean } | null>(null);
   // One key per opened form, so a double click or a retry never saves twice.
   const idempotencyKey = useMemo(() => crypto.randomUUID(), []);
 
@@ -48,26 +52,33 @@ export default function PaymentPanel({ flats, flatPublicId = '', period, minDate
       : left > 0 ? `${formatCurrency(left)} will still be pending.`
         : `${formatCurrency(-left)} extra is kept as advance.`;
 
-  const save = async (e: React.FormEvent) => {
+  const check = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!flat) return setError('Choose a flat.');
-    if (value <= 0) return setError('Enter the amount received.');
-    if (!date || date > today) return setError('Choose the date you received the money.');
-    setError('');
+    const problem = !flat ? 'Choose a flat.' : amountError(amount) || dateError(date, minDate, today);
+    setError(problem);
+    if (problem) return;
+    if (left < 0) return setQuestion({ text: `This is ${formatCurrency(-left)} more than the dues. Keep it as advance?`, duplicate: false });
+    save(false);
+  };
+
+  const save = async (allowDuplicate: boolean) => {
+    if (!flat) return;
+    setQuestion(null);
     try {
       const saved = await createPayment.mutateAsync({
-        payload: { flatPublicId: flat.flatPublicId, amount: value, paymentDate: `${date}T00:00:00Z`, paymentModeId: modeCode, notes: notes.trim() || undefined },
+        payload: { flatPublicId: flat.flatPublicId, amount: value, paymentDate: `${date}T00:00:00Z`, paymentModeId: modeCode, referenceNumber: reference.trim() || undefined, notes: notes.trim() || undefined, allowDuplicate },
         idempotencyKey,
       });
       onSaved({ receiptId: saved.receiptId, amount: value, flatNo: flat.flatNo });
-    } catch (err: any) {
-      setError(err?.response?.data?.message || err?.message || 'Could not save. Try again.');
+    } catch (err) {
+      if (isPossibleDuplicate(err)) setQuestion({ text: `${apiMessage(err)} Save it again?`, duplicate: true });
+      else setError(apiMessage(err));
     }
   };
 
   return (
     <SidePanel title="Add payment" onClose={onClose}>
-      <form onSubmit={save} className="space-y-5" noValidate>
+      <form onSubmit={check} onChange={() => setQuestion(null)} className="space-y-5" noValidate>
         <div>
           <label className="label" htmlFor="pay-flat">Flat</label>
           <select id="pay-flat" className="input" value={flatId} onChange={(e) => { setFlatId(e.target.value); setAmount(amountFor(e.target.value)); }}>
@@ -79,6 +90,7 @@ export default function PaymentPanel({ flats, flatPublicId = '', period, minDate
         {flat && (
           <dl className="space-y-1.5 rounded-lg bg-slate-50 px-4 py-3 text-[15px] dark:bg-slate-800/50">
             {flat.oldDues > 0 && <Line label="Old dues" value={flat.oldDues} />}
+            {flat.oldDues < 0 && flat.toPay > 0 && <Line label="Advance paid before" value={flat.oldDues} />}
             {flat.toPay - flat.oldDues > 0 && <Line label={formatPeriodLabel(period)} value={flat.toPay - flat.oldDues} />}
             <Line label="Total due" value={flat.toPay} strong />
           </dl>
@@ -112,12 +124,23 @@ export default function PaymentPanel({ flats, flatPublicId = '', period, minDate
         </fieldset>
 
         <Input label="Date received" type="date" min={minDate} max={today} value={date} onChange={(e) => setDate(e.target.value)} />
-        <Input label="Note (optional)" maxLength={200} placeholder="For example: UPI reference number" value={notes} onChange={(e) => setNotes(e.target.value)} />
+        <Input label="UPI or cheque number (optional)" maxLength={100} value={reference} onChange={(e) => setReference(e.target.value)} />
+        <Input label="Note (optional)" maxLength={500} value={notes} onChange={(e) => setNotes(e.target.value)} />
 
         {error && <p role="alert" className="text-sm font-medium text-red-700 dark:text-red-400">{error}</p>}
-        <Button type="submit" className="w-full" size="lg" isLoading={createPayment.isPending}>
-          {value > 0 ? `Save ${formatCurrency(value)}` : 'Save'}
-        </Button>
+        {question ? (
+          <div role="alert" className="space-y-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-[15px] text-amber-950 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-100">
+            <p>{question.text}</p>
+            <div className="flex gap-2">
+              <Button type="button" onClick={() => save(question.duplicate)}>Yes, save</Button>
+              <Button type="button" variant="ghost" onClick={() => setQuestion(null)}>No, go back</Button>
+            </div>
+          </div>
+        ) : (
+          <Button type="submit" className="w-full" size="lg" isLoading={createPayment.isPending}>
+            {value > 0 ? `Save ${formatCurrency(value)}` : 'Save'}
+          </Button>
+        )}
       </form>
     </SidePanel>
   );

@@ -161,10 +161,7 @@ export function formatFieldErrors(fieldErrors?: Record<string, string[]>): strin
     return null;
   }
 
-  const lines = Object.entries(fieldErrors)
-    .flatMap(([field, messages]) => messages.map((msg) => `${field}: ${msg}`));
-
-  return lines.join('\n');
+  return Object.values(fieldErrors).flat().join('\n');
 }
 
 /**

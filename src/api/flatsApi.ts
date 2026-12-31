@@ -39,6 +39,8 @@ export interface CreateFlatDto {
   tenantEmail?: string;
   maintenanceAmount?: number; // Default: 0
   statusCode?: string; // Valid values: 'owner_occupied' | 'tenant_occupied' | 'vacant' | 'under_maintenance'
+  /** For a flat added after the opening balance. Less than 0 is advance. */
+  oldDues?: number;
 }
 
 /**

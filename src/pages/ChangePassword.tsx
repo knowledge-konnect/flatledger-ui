@@ -45,8 +45,8 @@ export default function ChangePassword() {
 
     if (!formData.newPassword) {
       newErrors.newPassword = 'New password is required';
-    } else if (formData.newPassword.length < 6) {
-      newErrors.newPassword = 'Password must be at least 6 characters';
+    } else if (formData.newPassword.length < 8) {
+      newErrors.newPassword = 'Password must be at least 8 characters';
     } else if (!/[A-Z]/.test(formData.newPassword)) {
       newErrors.newPassword = 'Password must contain at least one uppercase letter';
     } else if (!/[a-z]/.test(formData.newPassword)) {
@@ -213,7 +213,7 @@ export default function ChangePassword() {
                 </p>
               )}
               <p className="mt-2 text-xs text-[#64748B] dark:text-[#94A3B8]">
-                Min 6 characters with at least one uppercase letter, lowercase letter, and number
+                Min 8 characters with at least one uppercase letter, lowercase letter, and number
               </p>
             </div>
 

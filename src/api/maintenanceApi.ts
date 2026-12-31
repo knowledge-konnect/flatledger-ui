@@ -66,6 +66,8 @@ export interface CreateMaintenancePaymentDto {
   openingBalanceAllocations?: { adjustmentPublicId: string; amount: number }[];
   advanceAmount?: number;
   category?: string; // optional category for one-time incomes (e.g., 'lift_usage_charges')
+  /** Set after the user confirms that it is not the same payment again. */
+  allowDuplicate?: boolean;
 }
 
 export interface PaymentAllocationDto {

@@ -536,20 +536,20 @@ export default function ImportFlatsModal({ isOpen, onClose, onSuccess }: ImportF
                         <span className="font-semibold text-white">Flat No</span>
                         <span className="text-slate-400 text-right">unique number</span>
                       </div>
-                      <div className="flex items-baseline justify-between gap-3">
-                        <span className="font-semibold text-white">Owner Name</span>
-                        <span className="text-slate-400 text-right">full name</span>
-                      </div>
-                      <div className="flex items-baseline justify-between gap-3">
-                        <span className="font-semibold text-white">Mobile</span>
-                        <span className="text-slate-400 text-right">10+ digits</span>
-                      </div>
                     </div>
                   </div>
                   {/* Optional */}
                   <div className="border-t border-slate-700 pt-2.5">
                     <p className="text-xs uppercase tracking-wider text-slate-400 font-bold mb-1.5">Optional</p>
                     <div className="space-y-1">
+                      <div className="flex items-baseline justify-between gap-3">
+                        <span className="font-semibold text-white">Owner Name</span>
+                        <span className="text-slate-400 text-right">full name</span>
+                      </div>
+                      <div className="flex items-baseline justify-between gap-3">
+                        <span className="font-semibold text-white">Mobile</span>
+                        <span className="text-slate-400 text-right">10 digits</span>
+                      </div>
                       <div className="flex items-baseline justify-between gap-3">
                         <span className="font-semibold text-white">Email</span>
                         <span className="text-slate-400 text-right">owner's email</span>
