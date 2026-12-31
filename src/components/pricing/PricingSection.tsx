@@ -2,14 +2,24 @@ import { ArrowRight, Check } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { pickPlanForCycle, resolvePlanDisplay, usePlanGroups, yearlySavingsLabel, type PlanGroup } from '../../hooks/usePlanGroups';
-import { usePlans } from '../../hooks/usePlans';
+import { usePlans, type Plan } from '../../hooks/usePlans';
 import { cn, formatCurrency } from '../../lib/utils';
 
 interface PricingSectionProps {
   onChoosePlan: (planId: string) => void;
   isBusy?: boolean;
   currentPlanId?: string | null;
+  /** Landing page only: shows the usual prices until the server answers, as it can take a minute to wake up. */
+  showUsualPrices?: boolean;
 }
+
+/** Without an id, so they are only shown and never bought. Keep them the same as the plans in the database. */
+const USUAL_PLANS: Plan[] = [
+  { id: '', name: 'Basic - Monthly', price: 99, currency: 'INR', durationMonths: 1, maxFlats: 25, displayOrder: 1 },
+  { id: '', name: 'Basic - Yearly', price: 990, currency: 'INR', durationMonths: 12, maxFlats: 25, displayOrder: 1 },
+  { id: '', name: 'Standard - Monthly', price: 199, currency: 'INR', durationMonths: 1, maxFlats: 50, displayOrder: 2 },
+  { id: '', name: 'Standard - Yearly', price: 1990, currency: 'INR', durationMonths: 12, maxFlats: 50, displayOrder: 2 },
+];
 
 const BENEFITS = [
   'Monthly bills for all flats',
@@ -22,17 +32,17 @@ const BENEFITS = [
   'Import flats from Excel',
 ];
 
-/** Prices come from the server, so a price change needs no change here. */
-export function PricingSection({ onChoosePlan, isBusy = false, currentPlanId = null }: PricingSectionProps) {
+export function PricingSection({ onChoosePlan, isBusy = false, currentPlanId = null, showUsualPrices = false }: PricingSectionProps) {
   const { plans, plansLoading, plansError, trialText, isLaunchOffer } = usePlans();
   const [billingCycle, setBillingCycle] = useState<'yearly' | 'monthly'>('monthly');
-  const groups = usePlanGroups(plans);
+  const isUsual = showUsualPrices && plans.length === 0;
+  const groups = usePlanGroups(isUsual ? USUAL_PLANS : plans);
 
-  if (plansLoading) {
+  if (plansLoading && !isUsual) {
     return <div className="mx-auto h-80 max-w-3xl animate-pulse rounded-2xl border border-slate-200 bg-white dark:border-emerald-900 dark:bg-[#0B2A24]" aria-label="Loading prices" />;
   }
 
-  if (plansError || groups.length === 0) {
+  if ((plansError && !isUsual) || groups.length === 0) {
     return (
       <div className="mx-auto max-w-xl rounded-2xl border border-slate-200 bg-white p-8 text-center dark:border-emerald-900 dark:bg-[#0B2A24]">
         <p className="text-slate-700 dark:text-slate-200">Prices could not be loaded. Refresh the page to see them, or start your free trial now.</p>
@@ -126,7 +136,7 @@ function PlanCard({ group, billingCycle, isCurrent, isBusy, trialText, onChoose 
           <p className="rounded-lg bg-emerald-50 px-4 py-3 text-center font-medium text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200">This is your plan</p>
         ) : (
           <button type="button" className="btn btn-primary w-full" disabled={isBusy} onClick={() => onChoose(plan.id)}>
-            {isBusy ? 'Please wait...' : `Start free for ${trialText}`}
+            {isBusy ? 'Please wait...' : plan.id ? `Start free for ${trialText}` : 'Start free trial'}
             {!isBusy && <ArrowRight className="h-4 w-4" aria-hidden="true" />}
           </button>
         )}

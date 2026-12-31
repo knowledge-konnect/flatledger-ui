@@ -1,5 +1,5 @@
 import { ArrowRight, Check, ChevronDown, X } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
 import DashboardPreview from '../components/landing/DashboardPreview';
@@ -46,6 +46,11 @@ const LandingPage = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { trialText, isLaunchOffer } = usePlans();
+
+  // A shared link such as flatledger.in/#pricing opens at that part.
+  useEffect(() => {
+    if (window.location.hash) document.getElementById(window.location.hash.slice(1))?.scrollIntoView();
+  }, []);
 
   const faqs = [
     { q: 'Do flat owners pay through FlatLedger?', a: "No. They pay your society the way they do now, by UPI, cash or bank. You add the payment here, and everyone's dues stay correct." },
@@ -129,7 +134,7 @@ const LandingPage = () => {
         </Section>
 
         <Section id="pricing" title="Simple prices for small societies" text="One price for the whole society. Flat owners pay nothing." tinted>
-          <PricingSection onChoosePlan={(planId) => navigate(`/signup?plan=${planId}`)} />
+          <PricingSection showUsualPrices onChoosePlan={(planId) => navigate(planId ? `/signup?plan=${planId}` : '/signup')} />
         </Section>
 
         <Section id="faq" title="Common questions">
