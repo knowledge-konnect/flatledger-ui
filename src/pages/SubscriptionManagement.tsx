@@ -102,7 +102,7 @@ export default function SubscriptionManagement() {
   const visibleGroups = usePlanGroups(plans);
   const savingsLabel = yearlySavingsLabel(visibleGroups);
 
-  const [billingCycle, setBillingCycle] = useState<'monthly' | 'yearly'>('yearly');
+  const [billingCycle, setBillingCycle] = useState<'monthly' | 'yearly'>('monthly');
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [paymentError, setPaymentError] = useState<string | null>(null);
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);

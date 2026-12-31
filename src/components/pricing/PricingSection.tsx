@@ -25,7 +25,7 @@ const BENEFITS = [
 /** Prices come from the server, so a price change needs no change here. */
 export function PricingSection({ onChoosePlan, isBusy = false, currentPlanId = null }: PricingSectionProps) {
   const { plans, plansLoading, plansError, trialText, isLaunchOffer } = usePlans();
-  const [billingCycle, setBillingCycle] = useState<'yearly' | 'monthly'>('yearly');
+  const [billingCycle, setBillingCycle] = useState<'yearly' | 'monthly'>('monthly');
   const groups = usePlanGroups(plans);
 
   if (plansLoading) {
@@ -104,7 +104,7 @@ function PlanCard({ group, billingCycle, isCurrent, isBusy, trialText, onChoose 
   const { title, maxFlats } = resolvePlanDisplay(plan, group.key);
   const isYearly = Number(plan.durationMonths) === 12;
   const price = Number(plan.price);
-  const perFlat = maxFlats > 0 ? Math.ceil(price / (isYearly ? 12 : 1) / maxFlats) : 0;
+  const perFlat = maxFlats > 0 ? Math.ceil(price / maxFlats) : 0;
   const savings = Number(group.monthlyPlan?.price ?? 0) * 12 - Number(group.yearlyPlan?.price ?? 0);
 
   return (
@@ -115,9 +115,11 @@ function PlanCard({ group, billingCycle, isCurrent, isBusy, trialText, onChoose 
         <span className="text-slate-600 dark:text-slate-300">a {isYearly ? 'year' : 'month'}</span>
       </p>
       <p className="mt-2 text-[15px] text-slate-600 dark:text-slate-300">
-        {perFlat > 0 ? `About ${formatCurrency(perFlat)} a flat each month, for ${maxFlats} flats` : 'For the whole society'}
+        {isYearly
+          ? `About ${formatCurrency(Math.round(price / 12))} a month, paid once a year`
+          : perFlat > 0 ? `About ${formatCurrency(perFlat)} a flat each month, for ${maxFlats} flats` : 'For the whole society'}
       </p>
-      {isYearly && savings > 0 && <p className="mt-1 text-[15px] font-medium text-emerald-800 dark:text-emerald-400">You save {formatCurrency(savings)} a year</p>}
+      {savings > 0 && <p className="mt-1 text-[15px] font-medium text-emerald-800 dark:text-emerald-400">{isYearly ? `You save ${formatCurrency(savings)} a year` : `Save ${formatCurrency(savings)} a year if you pay yearly`}</p>}
 
       <div className="mt-auto pt-8">
         {isCurrent ? (
