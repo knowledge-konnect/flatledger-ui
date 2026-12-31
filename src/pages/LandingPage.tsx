@@ -312,10 +312,7 @@ const LandingPage: React.FC = () => {
             <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-slate-900 dark:text-white animate-slide-in-up">
               Simple Pricing for Apartment Societies
             </h2>
-            <p className="text-sm text-emerald-600 dark:text-emerald-400 font-semibold">Less than Rs 7 per day for most societies.</p>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#d1fae5] dark:bg-[rgba(52,211,153,0.08)] border border-emerald-200 dark:border-emerald-700/40 text-[#065f46] dark:text-[#86efc7] font-semibold text-xs mt-2 uppercase tracking-[0.06em]">
-              Early Access Pricing
-            </div>
+            <p className="text-slate-600 dark:text-[#a8c5ba]">One price for the whole society. Flat owners pay nothing.</p>
           </div>
           <PricingSection
             onChoosePlan={(planId) => navigate(`/signup?plan=${planId}`)}
