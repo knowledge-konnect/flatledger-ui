@@ -28,7 +28,7 @@ const sections = [
   },
   {
     title: '7. Data Retention',
-    body: 'We retain your account and society data for as long as your subscription is active. If you cancel or your account is terminated, we retain data for a reasonable period (typically 90 days) to allow you to export your records before permanent deletion. Billing records and invoices may be retained longer to comply with tax and accounting regulations under Indian law. You may request early deletion by contacting support@flatledger.in, subject to any legal retention obligations.',
+    body: 'We retain your account and society data for as long as your subscription is active. If you cancel or your account is terminated, we retain data for a reasonable period (typically 90 days) to allow you to export your records before permanent deletion. Billing records and invoices may be retained longer to comply with tax and accounting regulations under Indian law. An admin can also delete the account in Settings or in the mobile app. The society data and the personal details of its members are then deleted after 30 days, and any admin can stop this before that day. You may also ask for deletion by contacting support@flatledger.in, subject to any legal retention obligations.',
   },
   {
     title: '8. Your Rights and Choices',

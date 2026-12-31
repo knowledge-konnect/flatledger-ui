@@ -103,6 +103,13 @@ export default function Dashboard() {
               ]}
             />
 
+            {society?.deletionDate && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-300 bg-red-50 px-4 py-3 dark:border-red-900 dark:bg-red-950/30">
+                <p className="text-[15px] text-red-800 dark:text-red-300">{society.name} will be deleted on {formatDate(society.deletionDate)}.</p>
+                {isAdmin && <Link to="/settings?section=society" className="btn btn-outline btn-sm">See or stop</Link>}
+              </div>
+            )}
+
             {billing?.currentMonth === month && !billing.isGenerated && (month !== minMonth || minDate?.endsWith('-01')) && (
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 dark:border-amber-900 dark:bg-amber-950/30">
                 <p className="text-[15px] text-amber-900 dark:text-amber-200">Bills for {formatPeriodLabel(month)} are not made yet.</p>
