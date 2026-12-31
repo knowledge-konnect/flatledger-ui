@@ -62,15 +62,15 @@ export function yearlySavingsLabel(groups: PlanGroup[]): string {
   const grp = groups[0];
   if (!grp) return 'Save with yearly';
 
-  const discount = grp.yearlyPlan?.discountPercentage ?? grp.monthlyPlan?.discountPercentage;
-  if (discount != null && discount > 0) return `${discount}% off`;
-
   const monthly = Number(grp.monthlyPlan?.price ?? 0);
   const yearly = Number(grp.yearlyPlan?.price ?? 0);
   if (monthly > 0 && yearly > 0) {
     const monthsFree = Math.round((monthly * 12 - yearly) / monthly);
     if (monthsFree > 0) return `${monthsFree} months free`;
   }
+
+  const discount = grp.yearlyPlan?.discountPercentage ?? grp.monthlyPlan?.discountPercentage;
+  if (discount != null && discount > 0) return `${discount}% off`;
 
   return 'Save with yearly';
 }
