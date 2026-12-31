@@ -67,6 +67,8 @@ export function useSubmitOpeningBalance() {
     onSuccess: () => {
       // Invalidate status to reflect the change
       queryClient.invalidateQueries({ queryKey: ['opening-balance-status'] });
+      queryClient.invalidateQueries({ queryKey: ['maintenance-payments'] }); // this month's bills are made now
+      queryClient.invalidateQueries({ queryKey: ['society'] }); // the start date is fixed now
       queryClient.invalidateQueries({ queryKey: ['opening-balance-summary'] });
       queryClient.invalidateQueries({ queryKey: ['flats'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
@@ -80,6 +82,8 @@ export function useConfirmNoOpeningBalances() {
     mutationFn: () => openingBalanceApi.confirmNoBalances(),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['opening-balance-status'] });
+      queryClient.invalidateQueries({ queryKey: ['maintenance-payments'] }); // this month's bills are made now
+      queryClient.invalidateQueries({ queryKey: ['society'] }); // the start date is fixed now
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
     },
   });

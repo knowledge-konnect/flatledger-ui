@@ -18,10 +18,11 @@ import Totals from '../components/ui/Totals';
 import { useAuth } from '../contexts/AuthProvider';
 import { useDeleteMaintenancePayment, useMaintenanceMonth, useMaintenancePayments } from '../hooks/useBilling';
 import { useBillingStatus, useGenerateBilling } from '../hooks/useBillingStatus';
+import { useOwnSociety } from '../hooks/useSocieties';
 import { useSocietyPeriodBounds } from '../hooks/useSocietyPeriodBounds';
 import { exportCsv } from '../lib/exportCsv';
 import { getCurrentYearMonth } from '../lib/periodFilters';
-import { cn, formatCurrency, formatDate, formatPeriodLabel } from '../lib/utils';
+import { cn, formatCurrency, formatDate, formatPeriodLabel, shiftMonth } from '../lib/utils';
 import { collectUserRoles, isAdminRole } from '../types/roles';
 
 type Tab = 'all' | MonthFlat['status'] | 'received';
@@ -38,6 +39,7 @@ export default function Maintenance() {
   const isAdmin = isAdminRole(collectUserRoles(user));
   const { showToast } = useToast();
   const { minDate, minMonth, maxMonth } = useSocietyPeriodBounds();
+  const setupPending = Boolean(useOwnSociety().data?.canChangeStartDate);
 
   const [period, setPeriod] = useState(getCurrentYearMonth);
   const [tab, setTab] = useState<Tab>('all');
@@ -106,6 +108,9 @@ export default function Maintenance() {
     else showToast(`Bills made for ${formatPeriodLabel(period)}`, 'success');
   });
 
+  // Started after the 1st: that month has no bills.
+  const startsMidMonth = period === minMonth && !minDate?.endsWith('-01');
+
   return (
     <DashboardLayout title="Maintenance">
       <div className="space-y-6 pb-20">
@@ -143,14 +148,19 @@ export default function Maintenance() {
               items={[
                 { label: 'Pending dues', value: formatCurrency(pendingDues), icon: Clock, note: 'Old dues included', tone: pendingDues > 0 ? 'due' : undefined },
                 { label: 'Collected', value: formatCurrency(month.received), icon: IndianRupee, note: `of ${formatCurrency(month.billed)} billed for ${formatPeriodLabel(period)}`, progress: month.billed > 0 ? (month.received / month.billed) * 100 : 0 },
-                { label: 'Flats paid', value: `${paidCount} of ${flats.length}`, icon: Building2, note: paidCount === flats.length ? 'Everyone has paid' : `${flats.length - paidCount} still pending` },
+                { label: 'Flats paid', value: `${paidCount} of ${flats.length}`, icon: Building2, note: month.billed === 0 && pendingDues === 0 ? 'No dues in this month' : paidCount === flats.length ? 'Everyone has paid' : `${flats.length - paidCount} still pending` },
               ]}
             />
 
             {billing?.currentMonth === period && !billing.isGenerated && (
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 dark:border-amber-900 dark:bg-amber-950/30">
-                <p className="text-[15px] text-amber-900 dark:text-amber-200">Bills for {formatPeriodLabel(period)} are not made yet.</p>
-                {isAdmin && <Button variant="outline" size="sm" isLoading={makeBills.isPending} onClick={makeMonthBills}>Make bills</Button>}
+                <p className="text-[15px] text-amber-900 dark:text-amber-200">
+                  {setupPending ? 'Finish the opening balance first. The bills are made after that.'
+                    : startsMidMonth ? `Your accounts start from ${formatDate(minDate!)}, so the first bills are for ${formatPeriodLabel(shiftMonth(period, 1))}.`
+                      : `Bills for ${formatPeriodLabel(period)} are not made yet.`}
+                </p>
+                {isAdmin && setupPending && <Link to="/setup" className="btn btn-outline btn-sm">Continue setup</Link>}
+                {isAdmin && !setupPending && !startsMidMonth && <Button variant="outline" size="sm" isLoading={makeBills.isPending} onClick={makeMonthBills}>Make bills</Button>}
               </div>
             )}
 

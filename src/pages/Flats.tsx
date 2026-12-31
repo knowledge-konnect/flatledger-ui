@@ -26,20 +26,25 @@ import { useKeyboardShortcut } from '../hooks/useKeyboardShortcut';
 import { useMaintenanceConfig } from '../hooks/useSocieties';
 import { exportCsv as exportCsvLib } from '../lib/exportCsv';
 import { logger } from '../lib/logger';
+import { amountError, amountField, apiMessage, emailField, mobileField } from '../lib/validation';
+
+const nameField = z.string().trim().max(100, 'Use not more than 100 characters.');
 
 const flatSchema = z.object({
-  flatNumber: z.string().min(1, 'Flat number is required'),
-  ownerName: z.string().trim().min(1, 'Owner name is required'),
-  ownerEmail: z.string().optional().or(z.literal('')),
-  ownerPhone: z.string().trim().min(1, 'Owner phone is required'),
-  tenantName: z.string().optional().or(z.literal('')),
-  tenantEmail: z.string().optional().or(z.literal('')),
-  tenantPhone: z.string().optional().or(z.literal('')),
-  maintenanceAmount: z.string().refine(
-    val => !isNaN(Number(val)) && Number(val) > 0,
-    'Maintenance amount must be a positive number'
-  ),
-  statusCode: z.string().min(1, 'Status is required'),
+  flatNumber: z.string().trim().min(1, 'Enter the flat number.').max(50, 'Use not more than 50 characters.'),
+  ownerName: nameField,
+  ownerEmail: emailField,
+  ownerPhone: mobileField,
+  tenantName: nameField,
+  tenantEmail: emailField,
+  tenantPhone: mobileField,
+  maintenanceAmount: amountField,
+  statusCode: z.string().min(1, 'Choose who lives there.'),
+  oldDuesType: z.enum(['none', 'dues', 'advance']),
+  oldDues: z.string(),
+}).superRefine((data, ctx) => {
+  const message = data.oldDuesType === 'none' ? '' : amountError(data.oldDues);
+  if (message) ctx.addIssue({ code: 'custom', path: ['oldDues'], message });
 });
 
 type FlatFormData = z.infer<typeof flatSchema>;
@@ -135,6 +140,9 @@ export default function Flats() {
     && setupProgress.isOpeningBalancePending
     && safeApiFlats.length > 0;
 
+  // A flat added after the opening balance can bring its own old dues.
+  const canAddOldDues = !isEditing && !setupProgress.isLoading && !setupProgress.isOpeningBalancePending;
+
   const normalizeFlatNo = (value: string) => value.trim().toUpperCase();
 
   const statusOptions = useMemo(() => {
@@ -175,6 +183,8 @@ export default function Flats() {
     tenantPhone: '',
     maintenanceAmount: '',
     statusCode: '',
+    oldDuesType: 'none',
+    oldDues: '',
   };
 
   const {
@@ -182,6 +192,7 @@ export default function Flats() {
     handleSubmit,
     formState: { errors, isSubmitting },
     reset,
+    setError,
     watch,
   } = useForm<FlatFormData>({
     resolver: zodResolver(flatSchema),
@@ -212,6 +223,7 @@ export default function Flats() {
   const openEditModal = (flat: UIFLat) => {
     setSelectedFlat(flat);
     reset({
+      ...emptyForm,
       flatNumber: flat.flatNumber,
       ownerName: flat.ownerName ?? '',
       ownerEmail: flat.ownerEmail ?? '',
@@ -245,7 +257,7 @@ export default function Flats() {
         (f) => f.publicId !== editingPublicId && normalizeFlatNo(f.flatNo) === enteredFlatNo
       );
       if (duplicateFlatNo) {
-        setFormError('This flat number already exists.');
+        setError('flatNumber', { message: 'This flat number is already added.' });
         return;
       }
 
@@ -258,15 +270,16 @@ export default function Flats() {
       }
 
       if (isEditing && selectedFlat?.publicId) {
+        // An empty field is sent as empty, so it is cleared.
         const payload = {
           publicId: selectedFlat.publicId,
           flatNo: enteredFlatNo,
-          ownerName: data.ownerName || undefined,
-          contactMobile: data.ownerPhone || undefined,
-          contactEmail: data.ownerEmail || undefined,
-          tenantName: data.tenantName || undefined,
-          tenantMobile: data.tenantPhone || undefined,
-          tenantEmail: data.tenantEmail || undefined,
+          ownerName: data.ownerName,
+          contactMobile: data.ownerPhone,
+          contactEmail: data.ownerEmail,
+          tenantName: data.tenantName,
+          tenantMobile: data.tenantPhone,
+          tenantEmail: data.tenantEmail,
           maintenanceAmount: Number(data.maintenanceAmount),
           statusCode: selectedStatusCode,
         };
@@ -287,6 +300,7 @@ export default function Flats() {
           tenantEmail: data.tenantEmail || undefined,
           maintenanceAmount: Number(data.maintenanceAmount),
           statusCode: selectedStatusCode,
+          oldDues: data.oldDuesType === 'none' ? undefined : Number(data.oldDues) * (data.oldDuesType === 'advance' ? -1 : 1),
         };
         const created = await createFlat.mutateAsync(payload as any);
 
@@ -319,16 +333,7 @@ export default function Flats() {
         showToast(`${flatLabel} added`, 'success');
       }
     } catch (error: any) {
-      if (error?.response?.data) {
-        // If error is not a field error, show at top of form only (no toast)
-        const message = error.response.data.message || 'Failed to add flat. Please try again.';
-        setFormError(message);
-        // Do NOT show toast for form errors to avoid duplicate messages
-      } else {
-        // Only show toast for unexpected errors (not form validation/business errors)
-        setFormError(error?.message || 'Failed to add flat. Please try again.');
-        showToast(error?.message || 'Failed to add flat. Please try again.', 'error');
-      }
+      setFormError(apiMessage(error));
     }
   };
 
@@ -526,7 +531,7 @@ export default function Flats() {
             title={isEditing ? `Edit flat ${selectedFlat?.flatNumber ?? ''}` : 'Add flat'}
             size="md"
           >
-            <form id="flat-form" onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+            <form id="flat-form" noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-4">
               {formError && (
                 <p role="alert" className="rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-[15px] text-red-800 dark:border-red-900 dark:bg-red-950/30 dark:text-red-200">{formError}</p>
               )}
@@ -534,15 +539,21 @@ export default function Flats() {
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <Input label="Flat number" placeholder="For example: 101" error={errors.flatNumber?.message} {...register('flatNumber')} />
                 <Input label="Monthly maintenance (₹)" type="number" step="0.01" error={errors.maintenanceAmount?.message} {...register('maintenanceAmount')} />
-                <Input label="Owner name" error={errors.ownerName?.message} {...register('ownerName')} />
-                <Input label="Owner phone" type="tel" maxLength={10} placeholder="10 digits" error={errors.ownerPhone?.message} {...register('ownerPhone')} />
+                <Input label="Owner name (optional)" error={errors.ownerName?.message} {...register('ownerName')} />
+                <Input label="Owner phone (optional)" type="tel" placeholder="10 digits" error={errors.ownerPhone?.message} {...register('ownerPhone')} />
                 <Input label="Owner email (optional)" type="email" error={errors.ownerEmail?.message} {...register('ownerEmail')} />
                 <Select label="Occupied by" options={[{ value: '', label: 'Choose' }, ...statusOptions]} error={errors.statusCode?.message} {...register('statusCode')} />
                 {isRented && (
                   <>
                     <Input label="Tenant name" error={errors.tenantName?.message} {...register('tenantName')} />
-                    <Input label="Tenant phone" type="tel" maxLength={10} placeholder="10 digits" error={errors.tenantPhone?.message} {...register('tenantPhone')} />
+                    <Input label="Tenant phone" type="tel" placeholder="10 digits" error={errors.tenantPhone?.message} {...register('tenantPhone')} />
                     <Input label="Tenant email (optional)" type="email" error={errors.tenantEmail?.message} {...register('tenantEmail')} />
+                  </>
+                )}
+                {canAddOldDues && (
+                  <>
+                    <Select label="Money from before" options={[{ value: 'none', label: 'Nothing old' }, { value: 'dues', label: 'Has old dues' }, { value: 'advance', label: 'Has paid advance' }]} {...register('oldDuesType')} />
+                    {watch('oldDuesType') !== 'none' && <Input label={watch('oldDuesType') === 'dues' ? 'Old dues (₹)' : 'Advance (₹)'} type="number" step="0.01" error={errors.oldDues?.message} {...register('oldDues')} />}
                   </>
                 )}
               </div>

@@ -1,143 +1,59 @@
 import { z } from 'zod';
+import { formatDate } from './utils';
 
 /**
  * Reusable Zod schemas for common form validations
  */
 
-// Email validation
-export const emailSchema = z
-  .string()
-  .min(1, 'Email is required')
-  .email('Invalid email format')
-  .toLowerCase()
-  .trim();
-
 // Password validation - matches backend requirements
 export const passwordSchema = z
   .string()
-  .min(6, 'Password must be at least 6 characters')
+  .min(8, 'Password must be at least 8 characters')
   .max(128, 'Password must be at most 128 characters')
   .regex(/[A-Z]/, 'Password must contain at least one uppercase letter')
   .regex(/[a-z]/, 'Password must contain at least one lowercase letter')
   .regex(/[0-9]/, 'Password must contain at least one number');
 
-// Phone number validation (Indian format)
-export const phoneSchema = z
-  .string()
-  .regex(/^[6-9]\d{9}$/, 'Invalid phone number. Must be 10 digits starting with 6-9');
+/** Highest amount the API accepts: ₹1 crore. */
+export const MAX_AMOUNT = 10_000_000;
 
-// Name validation
-export const nameSchema = z
-  .string()
-  .min(2, 'Name must be at least 2 characters')
-  .max(50, 'Name must be less than 50 characters')
-  .regex(/^[a-zA-Z\s]+$/, 'Name can only contain letters and spaces')
-  .trim();
-
-// Amount validation (currency)
-export const amountSchema = z
-  .number({ error: 'Amount must be a number' })
-  .positive('Amount must be positive')
-  .finite('Amount must be a valid number');
-
-// Flat number validation
-export const flatNumberSchema = z
-  .string()
-  .min(1, 'Flat number is required')
-  .regex(/^[A-Z0-9-/]+$/i, 'Invalid flat number format')
-  .toUpperCase()
-  .trim();
-
-// Date validation
-export const dateSchema = z
-  .string()
-  .refine((date) => !isNaN(Date.parse(date)), 'Invalid date format');
-
-// Future date validation
-export const futureDateSchema = dateSchema.refine(
-  (date) => new Date(date) > new Date(),
-  'Date must be in the future'
-);
-
-// Past date validation
-export const pastDateSchema = dateSchema.refine(
-  (date) => new Date(date) < new Date(),
-  'Date must be in the past'
-);
-
-// URL validation
-export const urlSchema = z
-  .string()
-  .url('Invalid URL format')
-  .refine((url) => url.startsWith('http://') || url.startsWith('https://'), {
-    message: 'URL must start with http:// or https://',
-  });
-
-/**
- * Common Form Schemas
- */
-
-// Login form
-export const loginSchema = z.object({
-  usernameOrEmail: z.string().min(1, 'Email or username is required'),
-  password: z.string().min(1, 'Password is required'),
-});
-
-// Registration form
-export const registrationSchema = z.object({
-  name: nameSchema,
-  email: emailSchema,
-  password: passwordSchema,
-  confirmPassword: z.string(),
-  societyName: z.string().min(2, 'Society name is required'),
-  societyAddress: z.string().min(5, 'Society address is required'),
-}).refine((data) => data.password === data.confirmPassword, {
-  message: "Passwords don't match",
-  path: ['confirmPassword'],
-});
-
-// Flat form
-export const flatSchema = z.object({
-  flatNumber: flatNumberSchema,
-  ownerName: nameSchema,
-  ownerEmail: emailSchema,
-  ownerPhone: phoneSchema,
-  maintenanceAmount: amountSchema,
-  status: z.enum(['active', 'inactive']),
-});
-
-// Payment form
-export const paymentSchema = z.object({
-  flatId: z.string().min(1, 'Please select a flat'),
-  amount: amountSchema,
-  paymentDate: dateSchema,
-  paymentMode: z.enum(['cash', 'upi', 'cheque', 'bank_transfer', 'card']),
-  referenceNumber: z.string().optional(),
-  notes: z.string().max(500, 'Notes must be less than 500 characters').optional(),
-});
-
-// Expense form
-export const expenseSchema = z.object({
-  category: z.enum(['electricity', 'water', 'security', 'repairs', 'salary', 'others']),
-  vendor: z.string().min(2, 'Vendor name is required'),
-  amount: amountSchema,
-  expenseDate: dateSchema,
-  notes: z.string().max(500, 'Notes must be less than 500 characters').optional(),
-});
-
-/**
- * Helper function to format Zod errors for display
- */
-export function formatZodError(error: z.ZodError): Record<string, string> {
-  const formatted: Record<string, string> = {};
-  
-  error.issues.forEach((err) => {
-    const path = err.path.join('.');
-    formatted[path] = err.message;
-  });
-  
-  return formatted;
+/** The message for a wrong amount, or an empty string. Same rule as the API. */
+export function amountError(value: string | number, { zeroAllowed = false } = {}): string {
+  const amount = Number(value);
+  if (value === '' || Number.isNaN(amount) || amount < 0 || (amount === 0 && !zeroAllowed)) return 'Enter an amount more than ₹0.';
+  if (amount > MAX_AMOUNT) return 'The highest amount is ₹1,00,00,000.';
+  if (Math.abs(amount * 100 - Math.round(amount * 100)) > 1e-6) return 'Use not more than 2 decimals.';
+  return '';
 }
+
+/** An amount typed in a form. */
+export const amountField = z.string().superRefine((value, ctx) => {
+  const message = amountError(value);
+  if (message) ctx.addIssue({ code: 'custom', message });
+});
+
+/** Removes spaces, dashes and the +91 or 0 in front. */
+export const cleanMobile = (value: string) => value.replace(/[\s\-()]/g, '').replace(/^(\+91|91|0)(?=\d{10}$)/, '');
+
+/** A mobile number that may be left empty. */
+export const mobileField = z.string().transform(cleanMobile).refine((v) => !v || /^[6-9]\d{9}$/.test(v), 'Enter a valid 10-digit mobile number.');
+
+/** An email that may be left empty. */
+export const emailField = z.string().trim().refine((v) => !v || /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(v), 'Enter a valid email address.');
+
+/** The message for a date outside the society's accounts, or an empty string. */
+export function dateError(date: string, minDate: string | undefined, today: string): string {
+  if (!date) return 'Choose a date.';
+  if (date > today) return 'The date cannot be in the future.';
+  if (minDate && date < minDate) return `Your accounts start from ${formatDate(minDate)}. Choose that date or later.`;
+  return '';
+}
+
+/** The API's own message for a failed save. */
+export const apiMessage = (error: any, fallback = 'Could not save. Try again.'): string => error?.response?.data?.message || fallback;
+
+/** True when the API asks "is this the same payment again?". */
+export const isPossibleDuplicate = (error: any): boolean => error?.response?.data?.code === 'POSSIBLE_DUPLICATE';
 
 /**
  * Password strength calculator

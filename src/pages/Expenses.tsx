@@ -25,20 +25,22 @@ import { useSocietyPeriodBounds } from '../hooks/useSocietyPeriodBounds';
 import { axisLabelStyle, baseChartOptions, baseGrid, currencyK, currencyTooltip } from '../lib/chartOptions';
 import { getCurrentYearMonth } from '../lib/periodFilters';
 import { formatCurrency, formatDate, formatLocalDateInput, formatPeriodLabel, lastDayOf, shiftMonth } from '../lib/utils';
+import { amountField, dateError } from '../lib/validation';
 import { collectUserRoles, isAdminRole } from '../types/roles';
 
 const expenseSchema = z.object({
   date: z.string().min(1, 'Date is required'),
   categoryCode: z.string().min(1, 'Category is required'),
-  vendor: z.string().optional(),
-  description: z.string().optional(),
-  amount: z.string().min(1, 'Amount is required'),
+  vendor: z.string().max(200, 'Use not more than 200 characters.').optional(),
+  description: z.string().max(1000, 'Use not more than 1000 characters.').optional(),
+  amount: amountField,
 });
 
 type ExpenseFormData = z.infer<typeof expenseSchema>;
 
 export default function Expenses() {
   const { minDate, minMonth, maxMonth } = useSocietyPeriodBounds();
+  const today = formatLocalDateInput(new Date());
   const { user } = useAuth();
   const isAdmin = isAdminRole(collectUserRoles(user));
   const [showAddModal, setShowAddModal] = useState(false);
@@ -61,7 +63,7 @@ export default function Expenses() {
   const { showToast } = useToast();
   const { showErrorToast } = useApiErrorToast();
 
-  const { register, handleSubmit, formState: { errors }, reset, setValue } = useForm<ExpenseFormData>({
+  const { register, handleSubmit, formState: { errors }, reset, setValue, setError } = useForm<ExpenseFormData>({
     resolver: zodResolver(expenseSchema),
   });
 
@@ -104,6 +106,8 @@ export default function Expenses() {
       : undefined;
 
     if (localSubmitting) return;
+    const wrongDate = dateError(data.date, minDate, today);
+    if (wrongDate) return setError('date', { message: wrongDate });
     setLocalSubmitting(true);
     setFormError(null); // Reset error at start
     try {
@@ -206,13 +210,6 @@ export default function Expenses() {
           'Error saving expense';
 
         setFormError(apiMessage);
-        showErrorToast({
-          ok: false,
-          message: apiMessage,
-          code: errorData.code,
-          fieldErrors,
-          traceId: errorData.traceId,
-        });
       } else {
         const fallbackMessage = error?.message || 'Error saving expense';
         setFormError(fallbackMessage);
@@ -384,7 +381,7 @@ export default function Expenses() {
             title={selectedExpense ? 'Edit expense' : 'Add expense'}
             size="md"
           >
-            <form onSubmit={handleSubmit((d) => onSubmit(d, { closeAfterSave: true }))}>
+            <form noValidate onSubmit={handleSubmit((d) => onSubmit(d, { closeAfterSave: true }))}>
               {formError && (
                 <p role="alert" className="rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-[15px] text-red-800 dark:border-red-900 dark:bg-red-950/30 dark:text-red-200">{formError}</p>
               )}
@@ -396,7 +393,7 @@ export default function Expenses() {
                   error={errors.categoryCode?.message}
                   {...register('categoryCode')}
                 />
-                <Input label="Date" type="date" min={minDate} error={errors.date?.message} {...register('date')} />
+                <Input label="Date" type="date" min={minDate} max={today} error={errors.date?.message} {...register('date')} />
                 <Input label="Vendor (optional)" placeholder="For example: Ravi Plumbing" error={errors.vendor?.message} {...register('vendor')} />
                 <div className="sm:col-span-2">
                   <Input label="Note (optional)" placeholder="For example: pipe repair" error={errors.description?.message} {...register('description')} />

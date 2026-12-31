@@ -1,6 +1,7 @@
 import Papa from 'papaparse';
 import { z } from 'zod';
 import { CreateFlatDto } from '../api/flatsApi';
+import { emailField, mobileField } from './validation';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -50,21 +51,15 @@ function normalizeStatusCode(raw: string): string {
 }
 
 const rowSchema = z.object({
-  flatNo: z.string().min(1, 'Flat number is required'),
-  ownerName: z.string().min(1, 'Owner name is required'),
-  contactMobile: z
-    .string()
-    .min(10, 'Phone number must be at least 10 digits')
-    .regex(/^\+?\d[\d\s\-()]{8,}$/, 'Invalid phone number'),
+  flatNo: z.string().min(1, 'Flat number is required').max(50, 'Use not more than 50 characters.'),
+  ownerName: z.string().max(100, 'Use not more than 100 characters.'),
+  contactMobile: mobileField,
   // Optional in file — if blank, the society default is injected before validation
   maintenanceAmount: z
     .string()
     .optional()
     .refine(v => !v || (!isNaN(Number(v)) && Number(v) > 0), 'Must be a positive number'),
-  contactEmail: z
-    .string()
-    .optional()
-    .refine(v => !v || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v), 'Invalid email address'),
+  contactEmail: emailField.optional(),
   statusCode: z
     .string()
     .optional()
@@ -269,8 +264,8 @@ export function downloadImportTemplate(): void {
     '',
     '# INSTRUCTIONS:',
     '# Flat No (required): Unique flat identifier (e.g., 101, A-201)',
-    '# Owner Name (required): Full name of the flat owner',
-    '# Mobile (required): Contact number - minimum 10 digits',
+    '# Owner Name (optional): Full name of the flat owner',
+    '# Mobile (optional): 10-digit mobile number',
     '# Email (optional): Owner email address',
     `# Status (optional): Choose one of: ${STATUS_OPTIONS.join(', ')} - defaults to "Owner Occupied"`,
     '# Maintenance Amount is configured automatically from society settings',

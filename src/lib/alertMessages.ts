@@ -66,7 +66,7 @@ const alertMessageDefaults = {
     fillAllFields: 'Please fill in all required fields.',
     invalidEmail: 'Please enter a valid email address.',
     invalidPhoneNumber: 'Please enter a valid phone number.',
-    passwordTooShort: 'Password must be at least 6 characters long.',
+    passwordTooShort: 'Password must be at least 8 characters long.',
     passwordTooWeak: 'Please choose a stronger password.',
 
     // User management errors
@@ -121,7 +121,7 @@ const alertMessageDefaults = {
     needHelp: 'Need help? Contact our support team.',
     noResultsFound: 'No results found. Try adjusting your search.',
     emptyList: 'Nothing to show here yet.',
-    passwordRequirements: 'Password must be at least 6 characters long.',
+    passwordRequirements: 'Password must be at least 8 characters long.',
   },
 } as const;
 

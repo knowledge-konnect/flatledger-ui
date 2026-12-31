@@ -39,7 +39,7 @@
       "privacyPolicy": "గోప్యతా విధానం",
       "validation": {
         "usernameRequired": "ఈమెయిల్ లేదా యూజర్‌నేమ్ అవసరం",
-        "passwordMin": "పాస్‌వర్డ్ కనీసం 6 అక్షరాలు ఉండాలి"
+        "passwordMin": "మీ పాస్‌వర్డ్ నమోదు చేయండి"
       },
       "features": {
         "dashboard": {
@@ -79,7 +79,7 @@
       "email": "ఈమెయిల్",
       "emailPlaceholder": "your@email.com",
       "password": "పాస్‌వర్డ్",
-      "passwordPlaceholder": "కనీసం 6 అక్షరాలు",
+      "passwordPlaceholder": "కనీసం 8 అక్షరాలు",
       "societyName": "సొసైటీ పేరు",
       "societyNamePlaceholder": "ఉదా., గ్రీన్‌వుడ్స్ అపార్ట్‌మెంట్స్",
       "societyAddress": "సొసైటీ చిరునామా",
@@ -129,7 +129,7 @@
       "continue": "కొనసాగించు",
       "backToLogin": "లాగిన్‌కి వెనక్కి",
       "newPassword": "కొత్త పాస్‌వర్డ్",
-      "newPasswordPlaceholder": "కనీసం 6 అక్షరాలు",
+      "newPasswordPlaceholder": "కనీసం 8 అక్షరాలు",
       "confirmPassword": "పాస్‌వర్డ్ నిర్ధారించండి",
       "confirmPasswordPlaceholder": "పాస్‌వర్డ్ మళ్లీ నమోదు చేయండి",
       "resetPassword": "పాస్‌వర్డ్ రీసెట్ చేయండి",
@@ -158,7 +158,7 @@
         "invalidMobile": "మొబైల్ నంబర్ సరిగ్గా 10 అంకెలు ఉండాలి",
         "confirmRequired": "దయచేసి మీ పాస్‌వర్డ్‌ను నిర్ధారించండి",
         "passwordsNoMatch": "పాస్‌వర్డ్లు సరిపోలలేదు",
-        "passwordMin": "పాస్‌వర్డ్ కనీసం 6 అక్షరాలు ఉండాలి",
+        "passwordMin": "పాస్‌వర్డ్ కనీసం 8 అక్షరాలు ఉండాలి",
         "passwordMax": "పాస్‌వర్డ్ గరిష్టంగా 128 అక్షరాలు ఉండాలి",
         "passwordUpper": "పాస్‌వర్డ్‌లో కనీసం ఒక పెద్ద అక్షరం ఉండాలి",
         "passwordLower": "పాస్‌వర్డ్‌లో కనీసం ఒక చిన్న అక్షరం ఉండాలి",

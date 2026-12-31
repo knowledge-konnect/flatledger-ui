@@ -5,7 +5,7 @@
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { passwordSchema } from '../lib/validation';
+import { emailField, passwordSchema } from '../lib/validation';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, Link, useSearchParams } from 'react-router-dom';
@@ -53,9 +53,9 @@ export default function Signup() {
   const selectedPlan = planIdFromUrl ? plans.find(p => p.id === planIdFromUrl) : null;
   const signupSchema = z.object({
     name: z.string().min(2, t('auth.signup.validation.nameMin')),
-    email: z.string().email(t('auth.signup.validation.invalidEmail')),
+    email: z.string().min(1, t('auth.signup.validation.invalidEmail')).and(emailField),
     password: passwordSchema,
-    societyName: z.string().min(2, t('auth.signup.validation.societyNameRequired')),
+    societyName: z.string().trim().min(2, t('auth.signup.validation.societyNameRequired')).max(100, 'Use not more than 100 characters.'),
     societyAddress: z.string().min(5, t('auth.signup.validation.addressMin')),
   });
   const included = includedDefs.map(item => ({

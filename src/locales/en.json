@@ -39,7 +39,7 @@
       "privacyPolicy": "Privacy Policy",
       "validation": {
         "usernameRequired": "Email or username is required",
-        "passwordMin": "Password must be at least 6 characters"
+        "passwordMin": "Enter your password"
       },
       "features": {
         "dashboard": {
@@ -79,7 +79,7 @@
       "email": "Email",
       "emailPlaceholder": "your@email.com",
       "password": "Password",
-      "passwordPlaceholder": "Min. 6 characters",
+      "passwordPlaceholder": "Min. 8 characters",
       "societyName": "Society Name",
       "societyNamePlaceholder": "e.g., Greenwoods Apartments",
       "societyAddress": "Society Address",
@@ -133,7 +133,7 @@
       "continue": "Continue",
       "backToLogin": "Back to Login",
       "newPassword": "New Password",
-      "newPasswordPlaceholder": "At least 6 characters",
+      "newPasswordPlaceholder": "At least 8 characters",
       "confirmPassword": "Confirm Password",
       "confirmPasswordPlaceholder": "Repeat password",
       "resetPassword": "Reset Password",
@@ -162,7 +162,7 @@
         "invalidMobile": "Mobile number must be exactly 10 digits",
         "confirmRequired": "Please confirm your password",
         "passwordsNoMatch": "Passwords do not match",
-        "passwordMin": "Password must be at least 6 characters",
+        "passwordMin": "Password must be at least 8 characters",
         "passwordMax": "Password must be at most 128 characters",
         "passwordUpper": "Password must contain at least one uppercase letter",
         "passwordLower": "Password must contain at least one lowercase letter",

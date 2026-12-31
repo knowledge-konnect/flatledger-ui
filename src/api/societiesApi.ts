@@ -11,6 +11,8 @@ export interface Society {
   country?: string | null;
   pincode?: string | null;
   onboardingDate: string;
+  /** Only in setup, before the opening balance or the first entry. */
+  canChangeStartDate?: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -66,6 +68,14 @@ export const societiesApi = {
   async updateSociety(publicId: string, payload: UpdateSocietyDto): Promise<Society> {
     const response = await apiClient.put<ApiResponse<Society>>(`/societies/${publicId}`, payload);
     return response.data.data;
+  },
+
+  /**
+   * Set the date the accounts start from. Allowed only until the opening balance is saved.
+   * PUT /societies/{publicId}/start-date
+   */
+  async setStartDate(publicId: string, startDate: string): Promise<void> {
+    await apiClient.put(`/societies/${publicId}/start-date`, { startDate });
   },
 
   /**

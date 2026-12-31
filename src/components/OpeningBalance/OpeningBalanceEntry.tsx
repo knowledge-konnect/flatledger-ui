@@ -6,6 +6,7 @@ import { useFlats } from '../../hooks/useFlats';
 import { useOpeningBalanceStatus, useOpeningBalanceSummary, useSubmitOpeningBalance } from '../../hooks/useOpeningBalance';
 import { useSocietyPeriodBounds } from '../../hooks/useSocietyPeriodBounds';
 import { formatCurrency, formatDate, formatLocalDateInput } from '../../lib/utils';
+import { amountError, apiMessage } from '../../lib/validation';
 import DashboardLayout from '../layout/DashboardLayout';
 import Button from '../ui/Button';
 import Input from '../ui/Input';
@@ -69,7 +70,8 @@ export default function OpeningBalanceEntry() {
 
   const review = () => {
     const amounts = [draft.bank, ...Object.values(draft.dues), ...Object.values(draft.advance)];
-    if (amounts.some((v) => Number(v) < 0)) return setError('Amounts cannot be less than 0.');
+    const problem = amounts.filter(Boolean).map((v) => amountError(v, { zeroAllowed: true })).find(Boolean);
+    if (problem) return setError(problem);
     if (bank + dues + advance === 0) return setError('Enter at least one amount. If there is nothing to enter, go back and choose "No opening balance".');
     setError('');
     setConfirming(true);
@@ -89,7 +91,7 @@ export default function OpeningBalanceEntry() {
       navigate('/setup');
     } catch (e: any) {
       setConfirming(false);
-      setError(e?.response?.data?.message || 'Could not save. Try again.');
+      setError(apiMessage(e));
     }
   };
 
@@ -105,7 +107,7 @@ export default function OpeningBalanceEntry() {
         />
 
         <section className="card">
-          <h2 className="text-base font-semibold">1. Society balance today</h2>
+          <h2 className="text-base font-semibold">1. Society balance{minDate ? ` on ${formatDate(minDate)}` : ''}</h2>
           <p className="mt-1 text-[15px]">Bank balance and cash in hand together.</p>
           <div className="mt-4 max-w-xs">
             <Input label="Amount (₹)" type="number" min={0} placeholder="0" value={draft.bank} onChange={(e) => setDraft({ ...draft, bank: e.target.value })} />
@@ -163,7 +165,7 @@ export default function OpeningBalanceEntry() {
           <div className="flex justify-between"><dt>Old dues</dt><dd className="font-semibold tabular-nums">{formatCurrency(dues)}</dd></div>
           <div className="flex justify-between"><dt>Advance paid by flats</dt><dd className="font-semibold tabular-nums">{formatCurrency(advance)}</dd></div>
         </dl>
-        <p className="mt-4 text-[15px]">You can save this only once, so please check it.</p>
+        <p className="mt-4 text-[15px]">You can save this only once, so please check it. The start date cannot be changed after this.</p>
         <ModalFooter>
           <Button variant="ghost" onClick={() => setConfirming(false)}>Change</Button>
           <Button onClick={save} isLoading={submit.isPending}>Yes, save</Button>

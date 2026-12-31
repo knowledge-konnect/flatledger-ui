@@ -15,7 +15,7 @@ const passwordFormSchema = (t: (key: string) => string) => z
   .object({
     newPassword: z
       .string()
-      .min(6, t('auth.forgot.validation.passwordMin'))
+      .min(8, t('auth.forgot.validation.passwordMin'))
       .max(128, t('auth.forgot.validation.passwordMax'))
       .regex(/[A-Z]/, t('auth.forgot.validation.passwordUpper'))
       .regex(/[a-z]/, t('auth.forgot.validation.passwordLower'))

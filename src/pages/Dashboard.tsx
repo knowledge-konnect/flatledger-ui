@@ -26,7 +26,7 @@ export default function Dashboard() {
   const { user } = useAuth();
   const isAdmin = isAdminRole(collectUserRoles(user));
   const navigate = useNavigate();
-  const { minMonth, maxMonth } = useSocietyPeriodBounds();
+  const { minDate, minMonth, maxMonth } = useSocietyPeriodBounds();
   const setup = useSetupProgress();
   const setupPending = !setup.isLoading && (!setup.isComplete || setup.isOpeningBalancePending);
 
@@ -86,7 +86,7 @@ export default function Dashboard() {
               ]}
             />
 
-            {billing?.currentMonth === month && !billing.isGenerated && (
+            {billing?.currentMonth === month && !billing.isGenerated && (month !== minMonth || minDate?.endsWith('-01')) && (
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 dark:border-amber-900 dark:bg-amber-950/30">
                 <p className="text-[15px] text-amber-900 dark:text-amber-200">Bills for {formatPeriodLabel(month)} are not made yet.</p>
                 <Link to="/maintenance" className="btn btn-outline btn-sm">Go to Maintenance</Link>
