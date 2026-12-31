@@ -13,7 +13,7 @@ Disallow: /subscription
 Allow: /
 Allow: /login
 Allow: /signup
-Allow: /privacy-policy
-Allow: /terms-of-service
+Allow: /privacy
+Allow: /terms
 
 Sitemap: https://www.flatledger.in/sitemap.xml

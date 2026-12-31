@@ -24,7 +24,7 @@ export default function DashboardPreview() {
   return (
     <div className="flex select-none overflow-hidden rounded-xl border border-slate-200 bg-[#F8FAFC] text-left text-slate-900 shadow-xl" role="img" aria-label="FlatLedger dashboard with sample numbers">
       <aside className="hidden w-44 flex-shrink-0 bg-emerald-950 p-3 sm:block">
-        <p className="px-2 pb-4 pt-1 text-sm font-semibold text-white">Green Park Flats</p>
+        <div className="px-2 pb-4 pt-1 text-sm font-semibold text-white">Green Park Flats</div>
         <ul className="space-y-1">
           {menu.map(({ icon: Icon, label }, i) => (
             <li key={label} className={`flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs font-medium ${i === 0 ? 'bg-emerald-800 text-white' : 'text-emerald-100/80'}`}>
@@ -35,25 +35,25 @@ export default function DashboardPreview() {
       </aside>
       <div className="min-w-0 flex-1 space-y-4 p-4 sm:p-6">
         <div className="flex items-center justify-between">
-          <p className="text-lg font-semibold text-slate-900">Dashboard</p>
+          <div className="text-lg font-semibold text-slate-900">Dashboard</div>
           <span className="rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-medium text-white">Add payment</span>
         </div>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {totals.map(({ icon: Icon, label, value, note, isDue }) => (
             <div key={label} className="rounded-xl border border-slate-200 bg-white p-3">
-              <p className="flex items-center justify-between text-xs text-slate-600">{label}<Icon className={`h-3.5 w-3.5 ${isDue ? 'text-red-700' : 'text-emerald-700'}`} /></p>
-              <p className={`text-lg font-semibold tabular-nums ${isDue ? 'text-red-700' : 'text-slate-900'}`}>{value}</p>
-              <p className="text-xs text-slate-600">{note}</p>
+              <div className="flex items-center justify-between text-xs text-slate-600">{label}<Icon className={`h-3.5 w-3.5 ${isDue ? 'text-red-700' : 'text-emerald-700'}`} /></div>
+              <div className={`text-lg font-semibold tabular-nums ${isDue ? 'text-red-700' : 'text-slate-900'}`}>{value}</div>
+              <div className="text-xs text-slate-600">{note}</div>
             </div>
           ))}
         </div>
         <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
           <div className="flex flex-col rounded-xl border border-slate-200 bg-white p-4 lg:col-span-2">
-            <p className="text-sm font-semibold text-slate-900">Income and expenses</p>
-            <p className="mt-1 flex gap-4 text-xs text-slate-600">
+            <div className="text-sm font-semibold text-slate-900">Income and expenses</div>
+            <div className="mt-1 flex gap-4 text-xs text-slate-600">
               <span className="flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-emerald-700" />Income</span>
               <span className="flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-[#EA7A2B]" />Expenses</span>
-            </p>
+            </div>
             <div className="mt-4 flex min-h-[120px] flex-1 justify-between gap-2">
               {months.map(([name, income, expenses]) => (
                 <div key={name} className="flex flex-1 flex-col items-center gap-1.5">
@@ -76,8 +76,8 @@ export default function DashboardPreview() {
 
 function Panel({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white">
-      <p className="border-b border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-900">{title}</p>
+    <div className="hidden rounded-xl border border-slate-200 bg-white sm:block">
+      <div className="border-b border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-900">{title}</div>
       <ul className="divide-y divide-slate-100">{children}</ul>
     </div>
   );

@@ -1,439 +1,176 @@
-﻿import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { ArrowRight, Check, ChevronDown, X } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-
-import Navbar from "../components/layout/Navbar";
-import {
-  ArrowRight, Users, Receipt, CheckCircle2, ChevronDown,
-  CreditCard, History,
-  Building2, IndianRupee, FileText, BarChart3, Home,
-  ClipboardList, Wallet, RefreshCw, AlertCircle, X, Check,
-} from "lucide-react";
+import { Link, useNavigate } from 'react-router-dom';
 import DashboardPreview from '../components/landing/DashboardPreview';
-import { usePlans } from '../hooks/usePlans';
+import { BillsPicture, ReceiptPicture, ReportPicture } from '../components/landing/ProductPictures';
+import Navbar from '../components/layout/Navbar';
 import { PricingSection } from '../components/pricing/PricingSection';
+import { usePlans } from '../hooks/usePlans';
+import { cn } from '../lib/utils';
 
 // The WhatsApp button shows only when a number is set, such as 919876543210.
 const supportWhatsApp = import.meta.env.VITE_SUPPORT_WHATSAPP;
 
-const LandingPage: React.FC = () => {
+const FEATURES = [
+  {
+    title: 'Make bills for all flats in one click',
+    text: 'Set the monthly amount once. Each month, make the bills and see at a glance who has paid, who has paid part, and who has not.',
+    points: ['Different amounts for different flats', 'Old dues stay on the flat until they are paid', 'Works with cash, UPI, cheque and bank'],
+    picture: <BillsPicture />,
+  },
+  {
+    title: 'Add a payment and send the receipt on WhatsApp',
+    text: 'When an owner pays, add it in a few seconds. The dues are corrected at once and the receipt is ready to share.',
+    points: ['No more "did you get my payment?"', 'Extra money is kept as advance', 'A wrong entry can be undone'],
+    picture: <ReceiptPicture />,
+  },
+  {
+    title: 'Show everyone where the money went',
+    text: 'Every rupee that came in and went out is in one place, so the annual meeting is easy.',
+    points: ['Expenses by category, month by month', 'Cash book with the balance after each entry', 'Download to Excel for the committee or auditor'],
+    picture: <ReportPicture />,
+  },
+];
+
+const STEPS = [
+  { title: 'Add your flats', text: 'Type them in, or import them from Excel.' },
+  { title: 'Enter the balance and old dues', text: 'Start from where your register is today.' },
+  { title: 'Make the first bills', text: 'All flats are billed together. Then add payments as they come.' },
+];
+
+const BEFORE = ['Accounts on one person\'s laptop', 'Notebooks, Excel files and WhatsApp chats', 'A new committee starts from zero'];
+const AFTER = ['Accounts stay with the society', 'Everything in one place, with full history', 'A new committee just gets a login'];
+
+const LandingPage = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { trialText } = usePlans();
-  const [openFaq, setOpenFaq] = useState<number | null>(0);
-  const [announcementVisible, setAnnouncementVisible] = useState(true);
+  const { trialText, isLaunchOffer } = usePlans();
 
-
-  // const mockInView = useInView(mockRef, { once: true, margin: '-80px' });
-
-  // const planFeatures = planFeatureDefs.map((item) => ({
-  //   ...item,
-  //   title: t(`landing.features.items.${item.key}.title`),
-  //   description: t(`landing.features.items.${item.key}.description`),
-  // }));
-  // const trustItems = t('landing.trust.items', { returnObjects: true }) as Array<{ title: string; description: string }>;
-  // const mockKpis = t('landing.mock.kpis', { returnObjects: true }) as Array<{ label: string; value: string; sub: string; color: string }>;
-  // const mockRows = t('landing.mock.rows', { returnObjects: true }) as Array<{ flat: string; amount: string; status: string; color: string }>;
+  const faqs = [
+    { q: 'Do flat owners pay through FlatLedger?', a: "No. They pay your society the way they do now, by UPI, cash or bank. You add the payment here, and everyone's dues stay correct." },
+    { q: 'Do flat owners need to install anything?', a: 'No. Only the committee members you add log in. Owners get their receipts from you on WhatsApp.' },
+    { q: 'Is it free to try?', a: `Yes. You can use everything free for ${trialText}. No credit card is needed.` },
+    { q: 'Can we move from Excel?', a: 'Yes. Import your flats from Excel, then enter the society balance and any old dues.' },
+    { q: 'What happens when the committee changes?', a: 'Add the new members and remove the old ones. All the records stay as they are.' },
+    { q: 'Is our data safe?', a: 'Only the people you add can log in to your society, and you can download your records to Excel at any time.' },
+  ];
 
   return (
-    <div className="min-h-screen pb-24 md:pb-0 bg-white dark:bg-[#021B16]">
-      {/* -- ANNOUNCEMENT BAR ----------------------------------------------- */}
-      {announcementVisible && (
-        <div className="w-full bg-emerald-600 text-white text-center text-xs sm:text-sm py-2 px-4 font-medium relative">
-          {t('landing.announcement.text')} &nbsp;&middot;&nbsp;
-          <a href="#pricing" className="underline underline-offset-2 hover:text-emerald-200 transition-colors">{t('landing.announcement.link')}</a>
-          <button
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-white/70 hover:text-white transition-colors text-base leading-none"
-            onClick={() => setAnnouncementVisible(false)}
-            aria-label={t('landing.announcement.dismiss')}
-          >
-            &#x2715;
-          </button>
+    <div className="min-h-screen bg-white pb-20 text-slate-700 dark:bg-[#021B16] dark:text-slate-300 md:pb-0">
+      {isLaunchOffer && (
+        <div className="bg-amber-100 px-4 py-2 text-center text-sm font-medium text-amber-950">
+          Launch offer: first 50 societies get {trialText} free. <a href="#pricing" className="underline underline-offset-2">See prices</a>
         </div>
       )}
-
       <Navbar variant="landing" />
 
-
-      {/* -- HERO ------------------------------------------------------------ */}
-      <section className="pt-20 md:pt-28 pb-3 md:pb-5 px-4 sm:px-6 lg:px-8 relative overflow-hidden bg-gradient-to-b from-emerald-50/70 via-white to-white dark:from-[#021B16] dark:via-[#021B16] dark:to-[#021B16]">
-        {/* Dark mode - Radial glow from top center */}
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[400px] rounded-full pointer-events-none z-0 hidden dark:block" style={{ background: 'radial-gradient(ellipse, rgba(16,185,129,0.15) 0%, transparent 70%)' }} />
-        {/* Dark mode - Dot pattern */}
-        <div className="absolute inset-0 pointer-events-none z-0 hidden dark:block" style={{ backgroundImage: 'radial-gradient(rgba(16,185,129,0.10) 1px, transparent 1px)', backgroundSize: '22px 22px' }} />
-        {/* Dark mode - Right side glow */}
-        <div className="absolute top-0 right-0 w-96 h-96 rounded-full pointer-events-none z-0 hidden dark:block" style={{ background: 'radial-gradient(circle, rgba(16,185,129,0.08) 0%, transparent 70%)' }} />
-        {/* Light mode - Radial glow from top center */}
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[400px] rounded-full pointer-events-none z-0 block dark:hidden" style={{ background: 'radial-gradient(ellipse, rgba(16,185,129,0.08) 0%, transparent 70%)' }} />
-        {/* Light mode - Dot pattern */}
-        <div className="absolute inset-0 pointer-events-none z-0 block dark:hidden" style={{ backgroundImage: 'radial-gradient(rgba(16,185,129,0.12) 1px, transparent 1px)', backgroundSize: '22px 22px' }} />
-        {/* Floating background icons - both themes */}
-        <Building2 className="absolute top-[8%] left-[4%] w-14 h-14 text-emerald-600 dark:text-emerald-400 opacity-[0.06] -rotate-12 pointer-events-none select-none z-0" aria-hidden="true" />
-        <IndianRupee className="absolute top-[12%] right-[6%] w-14 h-14 text-emerald-600 dark:text-emerald-400 opacity-[0.06] rotate-12 pointer-events-none select-none z-0" aria-hidden="true" />
-        <FileText className="absolute top-[52%] left-[3%] w-12 h-12 text-emerald-600 dark:text-emerald-400 opacity-[0.06] rotate-6 pointer-events-none select-none z-0" aria-hidden="true" />
-        <BarChart3 className="absolute top-[55%] right-[4%] w-12 h-12 text-emerald-600 dark:text-emerald-400 opacity-[0.06] -rotate-6 pointer-events-none select-none z-0" aria-hidden="true" />
-        <CheckCircle2 className="absolute top-[32%] left-[7%] w-10 h-10 text-emerald-600 dark:text-emerald-400 opacity-[0.06] rotate-12 pointer-events-none select-none z-0" aria-hidden="true" />
-        <Users className="absolute top-[28%] right-[5%] w-10 h-10 text-emerald-600 dark:text-emerald-400 opacity-[0.06] -rotate-12 pointer-events-none select-none z-0" aria-hidden="true" />
-        <Receipt className="absolute bottom-[18%] left-[10%] w-10 h-10 text-emerald-600 dark:text-emerald-400 opacity-[0.06] rotate-6 pointer-events-none select-none z-0" aria-hidden="true" />
-        <Home className="absolute bottom-[22%] right-[9%] w-10 h-10 text-emerald-600 dark:text-emerald-400 opacity-[0.06] -rotate-6 pointer-events-none select-none z-0" aria-hidden="true" />
-
-        <div className="max-w-6xl mx-auto relative z-10">
-          <div className="space-y-6 text-center">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#d1fae5] dark:bg-[rgba(52,211,153,0.08)] border border-emerald-200 dark:border-emerald-700/40 text-[#065f46] dark:text-[#86efc7] text-xs font-semibold uppercase tracking-[0.06em]">
-              FOR INDIAN APARTMENT SOCIETIES
-            </div>
-            <h1 className="text-3xl sm:text-5xl md:text-6xl lg:text-7xl font-extrabold text-slate-900 dark:text-white leading-tight tracking-tight">
-              Stop Managing Society Maintenance in Excel
-            </h1>
-            <p className="text-base sm:text-xl md:text-2xl text-slate-700 dark:text-slate-200 max-w-2xl mx-auto leading-relaxed font-medium">
-              Monthly bills, payments, expenses and old dues in one place, for small apartment societies
-            </p>
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-4 pt-4">
-              <Link
-                to="/signup"
-                className="w-full sm:w-auto px-8 py-4 bg-emerald-600 text-white rounded-lg font-bold shadow-lg hover:shadow-xl hover:bg-emerald-700 hover:-translate-y-1 active:translate-y-0 active:scale-[0.99] transition-all duration-300 flex items-center justify-center gap-2 group focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-200 dark:focus-visible:ring-emerald-900"
-                aria-label="Start Free Trial"
-              >
-                <span>Start Free Trial</span>
-                <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform duration-300" />
-              </Link>
-
-              <a
-                href="#pricing"
-                className="w-full sm:w-auto px-6 py-3.5 border border-emerald-500 dark:border-emerald-500 text-emerald-600 dark:text-emerald-400 rounded-lg font-medium bg-transparent hover:bg-emerald-50 dark:hover:bg-emerald-500/10 active:scale-[0.99] transition-all duration-200 text-center focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-200 dark:focus-visible:ring-emerald-900"
-                aria-label="View Pricing"
-              >
-                View Pricing
-              </a>
-            </div>
-            {/* Trust row below CTA buttons */}
-            <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 pt-4 text-sm text-gray-600 dark:text-[#a8c5ba]">
-              <span className="flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4 text-emerald-500" /> No Credit Card Required</span>
-              <span className="flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4 text-emerald-500" /> Free for {trialText}</span>
-              <span className="flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4 text-emerald-500" /> Setup in Under 10 Minutes</span>
-              <span className="flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4 text-emerald-500" /> Cancel Anytime</span>
-            </div>
-          </div>
-
-          {/* Dashboard Preview Mock */}
-          <div className="mt-8 pt-3 relative max-w-6xl mx-auto z-10">
-            <DashboardPreview />
-            {/* Sample data badge */}
-            <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 z-10">
-              <span className="text-xs px-3 py-1 rounded-full font-medium bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-500 dark:text-slate-300 shadow-sm">
-                Sample Data
-              </span>
-            </div>
-          </div>
-          <p className="mt-3 text-center text-xs text-slate-500 dark:text-[#6e9688] italic">
-            The dashboard you get, shown with sample numbers.
+      <main>
+        {/* Hero: same dark green as the app's side menu */}
+        <section className="overflow-x-clip bg-[#022C22] px-4 pt-14 text-center sm:px-6 md:pt-20">
+          <h1 className="mx-auto max-w-4xl text-balance text-4xl font-bold leading-[1.1] tracking-tight text-white sm:text-5xl md:text-6xl">
+            Stop managing society maintenance in Excel
+          </h1>
+          <p className="mx-auto mt-5 max-w-2xl text-balance text-lg text-emerald-100 md:text-xl">
+            Bills, payments, expenses and old dues in one simple place. Made for small apartment societies in India.
           </p>
-
-        </div>
-      </section>
-
-      {/* -- SOCIETY RECORDS STAY WITH THE SOCIETY ------------------------- */}
-      <section className="py-8 md:py-12 px-4 sm:px-6 lg:px-8 bg-[#edfaf4] dark:bg-[#05241E] border-t border-emerald-500/[0.08]">
-        <div className="max-w-4xl mx-auto">
-          <div className="text-center mb-12 space-y-3">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#d1fae5] dark:bg-[rgba(52,211,153,0.08)] border border-emerald-200 dark:border-emerald-700/40 text-[#065f46] dark:text-[#86efc7] text-xs font-semibold uppercase tracking-[0.06em]">Why FlatLedger</div>
-            <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-slate-900 dark:text-white">Society Records Stay With The Society</h2>
-            <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300">Committee members may change, but society records should not.</p>
-          </div>
-          <div className="flex flex-col md:flex-row gap-8">
-            <div className="flex-1 bg-white dark:bg-red-500/[0.07] rounded-2xl border border-red-200 dark:border-red-500/20 dark:border-gray-700/50 p-8">
-              <h3 className="font-bold text-red-600 dark:text-red-400 mb-5 text-lg">Without FlatLedger</h3>
-              <ul className="space-y-3 text-base text-slate-700 dark:text-[#fca5a5]">
-                <li className="flex items-start gap-2.5"><span className="mt-0.5 w-5 h-5 rounded-full bg-red-100 border border-red-200 dark:bg-red-950 dark:border-red-400/60 flex items-center justify-center flex-shrink-0"><X className="w-3 h-3 text-red-600 dark:text-red-200" strokeWidth={2.5} /></span>Records stored on personal laptops</li>
-                <li className="flex items-start gap-2.5"><span className="mt-0.5 w-5 h-5 rounded-full bg-red-100 border border-red-200 dark:bg-red-950 dark:border-red-400/60 flex items-center justify-center flex-shrink-0"><X className="w-3 h-3 text-red-600 dark:text-red-200" strokeWidth={2.5} /></span>Excel files get misplaced</li>
-                <li className="flex items-start gap-2.5"><span className="mt-0.5 w-5 h-5 rounded-full bg-red-100 border border-red-200 dark:bg-red-950 dark:border-red-400/60 flex items-center justify-center flex-shrink-0"><X className="w-3 h-3 text-red-600 dark:text-red-200" strokeWidth={2.5} /></span>Information scattered across notebooks and WhatsApp</li>
-                <li className="flex items-start gap-2.5"><span className="mt-0.5 w-5 h-5 rounded-full bg-red-100 border border-red-200 dark:bg-red-950 dark:border-red-400/60 flex items-center justify-center flex-shrink-0"><X className="w-3 h-3 text-red-600 dark:text-red-200" strokeWidth={2.5} /></span>New committees struggle with handovers</li>
-              </ul>
-            </div>
-            <div className="flex-1 bg-emerald-50 dark:bg-emerald-500/[0.07] rounded-2xl border border-emerald-200 dark:border-emerald-500/25 dark:border-gray-700/50 p-8">
-              <h3 className="font-bold text-emerald-700 dark:text-emerald-400 mb-5 text-lg">With FlatLedger</h3>
-              <ul className="space-y-3 text-base text-slate-700 dark:text-[#6ee7b7]">
-                <li className="flex items-start gap-2.5"><span className="mt-0.5 w-5 h-5 rounded-full bg-emerald-100 border border-emerald-200 dark:bg-emerald-950 dark:border-emerald-400/60 flex items-center justify-center flex-shrink-0"><Check className="w-3 h-3 text-emerald-700 dark:text-emerald-200" strokeWidth={2.5} /></span>Records remain accessible</li>
-                <li className="flex items-start gap-2.5"><span className="mt-0.5 w-5 h-5 rounded-full bg-emerald-100 border border-emerald-200 dark:bg-emerald-950 dark:border-emerald-400/60 flex items-center justify-center flex-shrink-0"><Check className="w-3 h-3 text-emerald-700 dark:text-emerald-200" strokeWidth={2.5} /></span>Easy committee handover</li>
-                <li className="flex items-start gap-2.5"><span className="mt-0.5 w-5 h-5 rounded-full bg-emerald-100 border border-emerald-200 dark:bg-emerald-950 dark:border-emerald-400/60 flex items-center justify-center flex-shrink-0"><Check className="w-3 h-3 text-emerald-700 dark:text-emerald-200" strokeWidth={2.5} /></span>Complete society history stays available</li>
-                <li className="flex items-start gap-2.5"><span className="mt-0.5 w-5 h-5 rounded-full bg-emerald-100 border border-emerald-200 dark:bg-emerald-950 dark:border-emerald-400/60 flex items-center justify-center flex-shrink-0"><Check className="w-3 h-3 text-emerald-700 dark:text-emerald-200" strokeWidth={2.5} /></span>One secure place for all records</li>
-              </ul>
-            </div>
-          </div>
-          <p className="text-base font-medium text-slate-600 dark:text-[#6e9688] text-center mt-10">Because society records belong to the society &mdash; not to one person's laptop</p>
-        </div>
-      </section>
-
-      {/* -- HOW IT WORKS --------------------------------------------------- */}
-      <section className="py-10 md:py-14 px-4 sm:px-6 lg:px-8 bg-white dark:bg-[#021B16] border-t border-emerald-500/[0.08]">
-        <div className="max-w-4xl mx-auto">
-          <div className="text-center mb-12 space-y-3">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#d1fae5] dark:bg-[rgba(52,211,153,0.08)] border border-emerald-200 dark:border-emerald-700/40 text-[#065f46] dark:text-[#86efc7] text-xs font-semibold uppercase tracking-[0.06em]">Quick Setup</div>
-            <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-slate-900 dark:text-white">From Excel to FlatLedger in one afternoon</h2>
-            <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300">No IT help needed. No training required.</p>
-          </div>
-          <div className="flex flex-col md:flex-row items-center gap-4 md:gap-0">
-            <div className="flex-1 flex flex-col items-center text-center">
-                <div className="w-12 h-12 bg-emerald-600 text-white rounded-full flex items-center justify-center text-xl font-black mb-4 shadow-md relative z-10 ring-4 ring-emerald-100 dark:ring-emerald-900/50">
-                  1
-                </div>
-                <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2">Add your flats</h3>
-                <p className="text-sm text-slate-600 dark:text-[#a8c5ba] leading-relaxed">Enter flat numbers and owner names. Import from Excel if you have one.</p>
-            </div>
-            <div className="hidden md:flex items-center justify-center">
-              <div className="w-16 border-t-2 border-dashed border-emerald-300 dark:border-emerald-800"></div>
-            </div>
-            <div className="flex-1 flex flex-col items-center text-center">
-                <div className="w-12 h-12 bg-emerald-600 text-white rounded-full flex items-center justify-center text-xl font-black mb-4 shadow-md relative z-10 ring-4 ring-emerald-100 dark:ring-emerald-900/50">
-                  2
-                </div>
-                <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2">Generate your first bill</h3>
-                <p className="text-sm text-slate-600 dark:text-[#a8c5ba] leading-relaxed">Select the month, set the amount, click generate. Done for all flats at once.</p>
-            </div>
-            <div className="hidden md:flex items-center justify-center">
-              <div className="w-16 border-t-2 border-dashed border-emerald-300 dark:border-emerald-800"></div>
-            </div>
-            <div className="flex-1 flex flex-col items-center text-center">
-                <div className="w-12 h-12 bg-emerald-600 text-white rounded-full flex items-center justify-center text-xl font-black mb-4 shadow-md relative z-10 ring-4 ring-emerald-100 dark:ring-emerald-900/50">
-                  3
-                </div>
-                <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2">Track every payment</h3>
-                <p className="text-sm text-slate-600 dark:text-[#a8c5ba] leading-relaxed">Mark payments as they arrive - cash, UPI, or cheque. See who has paid instantly.</p>
-            </div>
-          </div>
-          <p className="text-base font-semibold text-slate-600 dark:text-slate-300 text-center mt-8">Your society is fully set up. No accountant needed.</p>
-          <div className="text-center mt-6">
-            <Link to="/signup" className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-bold shadow-md hover:shadow-lg hover:-translate-y-0.5 active:scale-[0.99] transition-all duration-300 group">
-              Start Free Trial <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform duration-300" />
+          <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+            <Link to="/signup" className="inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-white px-7 font-semibold text-emerald-900 hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-400">
+              Start free for {trialText} <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
+            <a href="#features" className="inline-flex h-12 items-center justify-center rounded-lg border border-emerald-600 px-7 font-semibold text-white hover:bg-emerald-900 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-400">
+              See how it works
+            </a>
           </div>
-        </div>
-      </section>
+          <p className="mt-4 text-sm text-emerald-200">No credit card needed. Cancel any time.</p>
+          <div className="relative mx-auto mt-10 max-w-6xl md:mt-14">
+            <div className="absolute -inset-x-4 bottom-0 h-1/3 bg-white dark:bg-[#021B16] sm:-inset-x-6 xl:inset-x-[-50vw]" aria-hidden="true" />
+            <div className="relative"><DashboardPreview /></div>
+          </div>
+          <p className="-mx-4 bg-white pt-3 text-sm text-slate-600 dark:bg-[#021B16] dark:text-slate-400 sm:-mx-6">The real dashboard, shown with sample numbers</p>
+        </section>
 
-      {/* -- BUILT FOR APARTMENT COMMUNITIES ------------------------------- */}
-      <section className="py-10 md:py-14 px-4 sm:px-6 lg:px-8 bg-[#edfaf4] dark:bg-[#05241E] border-t border-emerald-500/[0.08]">
-        <div className="max-w-5xl mx-auto">
-          <div className="text-center mb-12 space-y-3">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#d1fae5] dark:bg-[rgba(52,211,153,0.08)] border border-emerald-200 dark:border-emerald-700/40 text-[#065f46] dark:text-[#86efc7] text-xs font-semibold uppercase tracking-[0.06em]">Who It's For</div>
-            <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-slate-900 dark:text-white">Built for Apartment Societies</h2>
-            <p className="text-base text-slate-500 dark:text-[#6e9688] max-w-2xl mx-auto">Designed for small apartment societies across India</p>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
-            <div className="flex flex-col items-center text-center p-8 bg-white dark:bg-[#0B2A24] rounded-2xl shadow-sm dark:shadow-[0_8px_30px_rgba(0,0,0,.25)] border border-slate-200 dark:border-[rgba(52,211,153,.15)] hover:shadow-md dark:hover:shadow-[0_8px_30px_rgba(0,0,0,.25)] dark:hover:bg-[#10352D] transition-all duration-200">
-              <div className="w-12 h-12 bg-emerald-500/20 rounded-xl flex items-center justify-center mb-4">
-                <ClipboardList className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
-              </div>
-              <h3 className="text-base font-bold text-slate-900 dark:text-white mb-2">Apartment Secretaries</h3>
-              <p className="text-slate-600 dark:text-[#a8c5ba] leading-relaxed text-sm">Manage maintenance billing, expenses, and records without spreadsheets.</p>
-            </div>
-            <div className="flex flex-col items-center text-center p-8 bg-white dark:bg-[#0B2A24] rounded-2xl shadow-sm dark:shadow-[0_8px_30px_rgba(0,0,0,.25)] border border-slate-200 dark:border-[rgba(52,211,153,.15)] hover:shadow-md dark:hover:shadow-[0_8px_30px_rgba(0,0,0,.25)] dark:hover:bg-[#10352D] dark:hover:border-[rgba(52,211,153,.3)] transition-all duration-200">
-              <div className="w-12 h-12 bg-emerald-500/20 rounded-xl flex items-center justify-center mb-4">
-                <Wallet className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
-              </div>
-              <h3 className="text-base font-bold text-slate-900 dark:text-white mb-2">Treasurers</h3>
-              <p className="text-slate-600 dark:text-[#a8c5ba] leading-relaxed text-sm">Track collections, expenses, and balances with confidence.</p>
-            </div>
-            <div className="flex flex-col items-center text-center p-8 bg-white dark:bg-[#0B2A24] rounded-2xl shadow-sm dark:shadow-[0_8px_30px_rgba(0,0,0,.25)] border border-slate-200 dark:border-[rgba(52,211,153,.15)] hover:shadow-md dark:hover:shadow-[0_8px_30px_rgba(0,0,0,.25)] dark:hover:bg-[#10352D] dark:hover:border-[rgba(52,211,153,.3)] transition-all duration-200">
-              <div className="w-12 h-12 bg-emerald-500/20 rounded-xl flex items-center justify-center mb-4">
-                <Users className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
-              </div>
-              <h3 className="text-base font-bold text-slate-900 dark:text-white mb-2">Committee Members</h3>
-              <p className="text-slate-600 dark:text-[#a8c5ba] leading-relaxed text-sm">Access important society information from one shared system.</p>
-            </div>
-            <div className="flex flex-col items-center text-center p-8 bg-white dark:bg-[#0B2A24] rounded-2xl shadow-sm dark:shadow-[0_8px_30px_rgba(0,0,0,.25)] border border-slate-200 dark:border-[rgba(52,211,153,.15)] hover:shadow-md dark:hover:shadow-[0_8px_30px_rgba(0,0,0,.25)] dark:hover:bg-[#10352D] dark:hover:border-[rgba(52,211,153,.3)] transition-all duration-200">
-              <div className="w-12 h-12 bg-emerald-500/20 rounded-xl flex items-center justify-center mb-4">
-                <RefreshCw className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
-              </div>
-              <h3 className="text-base font-bold text-slate-900 dark:text-white mb-2">Easy Committee Handover</h3>
-              <p className="text-slate-600 dark:text-[#a8c5ba] leading-relaxed text-sm">Records stay organized even when committee members change.</p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* -- FEATURES ------------------------------------------------------- */}
-      <section id="features" className="py-8 md:py-10 px-4 sm:px-6 lg:px-8 bg-white dark:bg-[#021B16] border-t border-emerald-500/[0.08] scroll-mt-20">
-        <div className="max-w-5xl mx-auto">
-          <div className="text-center mb-8 space-y-3">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#d1fae5] dark:bg-[rgba(52,211,153,0.08)] border border-emerald-200 dark:border-emerald-700/40 text-[#065f46] dark:text-[#86efc7] text-xs font-semibold uppercase tracking-[0.06em]">Features</div>
-            <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-slate-900 dark:text-white">Everything a Small Society Needs</h2>
-            <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 max-w-2xl mx-auto">Simple tools to manage billing, track expenses, and stay on top of dues.</p>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
-            <div className="flex flex-col items-start p-8 bg-emerald-50/50 dark:bg-[#0B2A24] rounded-2xl shadow-sm dark:shadow-[0_8px_30px_rgba(0,0,0,.25)] border border-slate-200 dark:border-[rgba(52,211,153,.15)] hover:shadow-md dark:hover:shadow-[0_8px_30px_rgba(0,0,0,.25)] dark:hover:bg-[#10352D] dark:hover:border-[rgba(52,211,153,.3)] transition-all duration-200">
-              <div className="w-12 h-12 bg-emerald-500/20 rounded-xl flex items-center justify-center mb-5">
-                <FileText className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
-              </div>
-              <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2">Maintenance Billing</h3>
-              <p className="text-slate-600 dark:text-[#a8c5ba] leading-relaxed text-sm">Create monthly maintenance bills in minutes.</p>
-            </div>
-            <div className="flex flex-col items-start p-8 bg-emerald-50/50 dark:bg-[#0B2A24] rounded-2xl shadow-sm dark:shadow-[0_8px_30px_rgba(0,0,0,.25)] border border-slate-200 dark:border-[rgba(52,211,153,.15)] hover:shadow-md dark:hover:shadow-[0_8px_30px_rgba(0,0,0,.25)] dark:hover:bg-[#10352D] dark:hover:border-[rgba(52,211,153,.3)] transition-all duration-200">
-              <div className="w-12 h-12 bg-emerald-500/20 rounded-xl flex items-center justify-center mb-5">
-                <Receipt className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
-              </div>
-              <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2">Expense Tracking</h3>
-              <p className="text-slate-600 dark:text-[#a8c5ba] leading-relaxed text-sm">Record expenses and maintain clear financial records.</p>
-            </div>
-            <div className="flex flex-col items-start p-8 bg-emerald-50/50 dark:bg-[#0B2A24] rounded-2xl shadow-sm dark:shadow-[0_8px_30px_rgba(0,0,0,.25)] border border-slate-200 dark:border-[rgba(52,211,153,.15)] hover:shadow-md dark:hover:shadow-[0_8px_30px_rgba(0,0,0,.25)] dark:hover:bg-[#10352D] dark:hover:border-[rgba(52,211,153,.3)] transition-all duration-200">
-              <div className="w-12 h-12 bg-emerald-500/20 rounded-xl flex items-center justify-center mb-5">
-                <AlertCircle className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
-              </div>
-              <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2">Pending Dues</h3>
-              <p className="text-slate-600 dark:text-[#a8c5ba] leading-relaxed text-sm">See every flat that has not paid, old dues included.</p>
-            </div>
-            <div className="flex flex-col items-start p-8 bg-emerald-50/50 dark:bg-[#0B2A24] rounded-2xl shadow-sm dark:shadow-[0_8px_30px_rgba(0,0,0,.25)] border border-slate-200 dark:border-[rgba(52,211,153,.15)] hover:shadow-md dark:hover:shadow-[0_8px_30px_rgba(0,0,0,.25)] dark:hover:bg-[#10352D] dark:hover:border-[rgba(52,211,153,.3)] transition-all duration-200">
-              <div className="w-12 h-12 bg-emerald-500/20 rounded-xl flex items-center justify-center mb-5">
-                <CreditCard className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
-              </div>
-              <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2">Payment Recording</h3>
-              <p className="text-slate-600 dark:text-[#a8c5ba] leading-relaxed text-sm">Record cash, UPI, cheque and bank transfers as they arrive. Know instantly who has paid and who hasn't.</p>
-            </div>
-            <div className="flex flex-col items-start p-8 bg-emerald-50/50 dark:bg-[#0B2A24] rounded-2xl shadow-sm dark:shadow-[0_8px_30px_rgba(0,0,0,.25)] border border-slate-200 dark:border-[rgba(52,211,153,.15)] hover:shadow-md dark:hover:shadow-[0_8px_30px_rgba(0,0,0,.25)] dark:hover:bg-[#10352D] dark:hover:border-[rgba(52,211,153,.3)] transition-all duration-200">
-              <div className="w-12 h-12 bg-emerald-500/20 rounded-xl flex items-center justify-center mb-5">
-                <BarChart3 className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
-              </div>
-              <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2">Reports</h3>
-              <p className="text-slate-600 dark:text-[#a8c5ba] leading-relaxed text-sm">Income and expenses, a cash book, and an Excel file for your annual meeting.</p>
-            </div>
-            <div className="flex flex-col items-start p-8 bg-emerald-50/50 dark:bg-[#0B2A24] rounded-2xl shadow-sm dark:shadow-[0_8px_30px_rgba(0,0,0,.25)] border border-slate-200 dark:border-[rgba(52,211,153,.15)] hover:shadow-md dark:hover:shadow-[0_8px_30px_rgba(0,0,0,.25)] dark:hover:bg-[#10352D] dark:hover:border-[rgba(52,211,153,.3)] transition-all duration-200">
-              <div className="w-12 h-12 bg-emerald-500/20 rounded-xl flex items-center justify-center mb-5">
-                <History className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
-              </div>
-              <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2">Start Where You Left Off</h3>
-              <p className="text-slate-600 dark:text-[#a8c5ba] leading-relaxed text-sm">Enter your existing fund balance and outstanding dues. Switch from Excel without losing any history.</p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* -- PRICING -------------------------------------------------------- */}
-      <section id="pricing" className="py-8 md:py-10 px-4 sm:px-6 lg:px-8 bg-[#edfaf4] dark:bg-[#05241E] border-t border-emerald-500/[0.08] scroll-mt-20">
-        <div className="max-w-6xl mx-auto">
-          <div className="text-center mb-8 space-y-2">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#d1fae5] dark:bg-[rgba(52,211,153,0.08)] border border-emerald-200 dark:border-emerald-700/40 text-[#065f46] dark:text-[#86efc7] text-xs font-semibold uppercase tracking-[0.06em]">Pricing</div>
-            <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-slate-900 dark:text-white animate-slide-in-up">
-              Simple Pricing for Apartment Societies
-            </h2>
-            <p className="text-slate-600 dark:text-[#a8c5ba]">One price for the whole society. Flat owners pay nothing.</p>
-          </div>
-          <PricingSection
-            onChoosePlan={(planId) => navigate(`/signup?plan=${planId}`)}
-          />
-
-
-        </div>
-      </section>
-
-      <section id="faq" className="py-10 md:py-14 px-4 sm:px-6 lg:px-8 bg-white dark:bg-[#021B16] border-t border-emerald-500/[0.08] scroll-mt-20">
-        <div className="max-w-4xl mx-auto">
-          <div className="text-center mb-12">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#d1fae5] dark:bg-[rgba(52,211,153,0.08)] border border-emerald-200 dark:border-emerald-700/40 text-[#065f46] dark:text-[#86efc7] text-xs font-semibold uppercase tracking-[0.06em] mb-3">FAQ</div>
-            <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold text-slate-900 dark:text-white">Frequently Asked Questions</h2>
-            <p className="text-slate-600 dark:text-[#a8c5ba] mt-3">Quick answers about your free trial, billing, and support.</p>
-          </div>
-          <div className="divide-y divide-slate-200 dark:divide-[rgba(52,211,153,0.08)] rounded-2xl border border-emerald-200 dark:border-[1px_solid_rgba(52,211,153,.1)] overflow-hidden shadow-sm bg-white dark:bg-[#0B2A24] dark:shadow-[0_8px_30px_rgba(0,0,0,.25)]">
-            {[
-              { q: "Can I use FlatLedger for a small apartment?", a: "Yes. It is made for small apartment societies." },
-              { q: "Do residents pay through FlatLedger?", a: "No. They pay your society the way they do now, by UPI, cash or bank. You add the payment here, and everyone's dues stay correct." },
-              { q: "Is there a free trial?", a: `Yes. You can use everything free for ${trialText}. No credit card is needed.` },
-              { q: "Can we migrate from Excel?", a: "Yes. Import your flats from Excel, then enter the money you have and any old dues." },
-              { q: "Is our data secure?", a: "Yes. Only the people you add can log in to your society, and you can download your records to Excel at any time." },
-              { q: "Can new committee members access old records?", a: "Yes. Society records remain available even when committee members change." },
-            ].map((item, i) => (
-              <div key={item.q} className={`transition-all duration-200 ${openFaq === i ? 'border-l-2 border-emerald-500 pl-4 bg-emerald-500/[0.03] dark:bg-emerald-400/[0.04]' : ''}`}>
-                <button
-                  className="w-full flex items-center justify-between px-6 py-5 text-left hover:bg-slate-50 dark:hover:bg-slate-800/60 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors duration-200 group focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-100 dark:focus-visible:ring-emerald-900/40"
-                  onClick={() => setOpenFaq(openFaq === i ? null : i)}
-                  aria-expanded={openFaq === i}
-                >
-                  <span className="font-semibold text-slate-900 dark:text-white text-sm sm:text-base pr-4 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors duration-200">{item.q}</span>
-                  <ChevronDown
-                    className={`w-5 h-5 flex-shrink-0 transition-transform duration-200 ${openFaq === i ? 'rotate-180 text-emerald-500 dark:text-emerald-400' : 'rotate-0 text-emerald-600 dark:text-emerald-400'}`}
-                  />
-                </button>
-                {openFaq === i && (
-                  <div className="px-6 pb-5 text-sm text-slate-600 dark:text-[#a8c5ba] leading-relaxed border-t border-slate-100 dark:border-emerald-900/20 pt-3">
-                    {item.a}
-                  </div>
-                )}
+        <section id="features" className="scroll-mt-16 px-4 py-14 sm:px-6 md:py-20">
+          <div className="mx-auto max-w-6xl space-y-16 md:space-y-24">
+            {FEATURES.map((f, i) => (
+              <div key={f.title} className="grid items-center gap-8 md:grid-cols-2 md:gap-16">
+                <div className={cn('min-w-0', i % 2 === 1 && 'md:order-2')}>
+                  <h2 className="text-balance text-2xl font-bold tracking-tight text-slate-900 dark:text-white md:text-4xl">{f.title}</h2>
+                  <p className="mt-4 text-lg">{f.text}</p>
+                  <ul className="mt-6 space-y-3">
+                    {f.points.map((p) => <li key={p} className="flex gap-3"><Check className="mt-0.5 h-5 w-5 flex-shrink-0 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />{p}</li>)}
+                  </ul>
+                </div>
+                <div className="min-w-0 rounded-2xl bg-emerald-50 p-4 dark:bg-emerald-950/40 sm:p-8">{f.picture}</div>
               </div>
             ))}
           </div>
-          <div className="mt-5 text-center bg-emerald-50/60 dark:bg-[#0f211c] border border-emerald-200 dark:border-emerald-900/40 rounded-xl p-4">
-            <p className="text-sm text-slate-600 dark:text-[#6e9688]">
-              Still have questions?{' '}
-              <a href="mailto:support@flatledger.in" className="font-semibold text-emerald-600 dark:text-emerald-400 hover:underline">
-                Talk to support
-              </a>
-            </p>
-          </div>
-        </div>
-      </section>
+        </section>
 
-      {/* -- FINAL CTA ------------------------------------------------------ */}
-      <section className="py-10 md:py-14 px-4 sm:px-6 lg:px-8 relative overflow-hidden bg-slate-50 dark:bg-[#021B16]">
-        <div className="max-w-4xl mx-auto relative z-10">
-          <div className="p-6 md:p-10 bg-gradient-to-br from-emerald-600 to-emerald-900 rounded-2xl shadow-2xl text-center space-y-3">
-            <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-extrabold text-white">Stop spending Sunday evenings on maintenance billing.</h2>
-            <p className="text-lg text-white/90 max-w-xl mx-auto">Start your free trial today - no credit card needed.</p>
-            <Link
-              to="/signup"
-              className="px-8 py-4 bg-white text-emerald-600 rounded-lg font-bold shadow-lg hover:shadow-xl hover:bg-slate-50 hover:-translate-y-1 active:translate-y-0 active:scale-[0.99] transition-all duration-300 inline-flex w-fit items-center justify-center gap-2 mx-auto group focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/40 border border-white/40"
-              aria-label="Start Free Trial"
-            >
-              Start Free Trial
-              <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform duration-300" />
-            </Link>
-            <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-1 pt-3 text-sm text-white/90">
-              <span>Free for {trialText}</span>
-              <span>&middot;</span>
-              <span>Import your flats from Excel</span>
-              <span>&middot;</span>
-              <span>Works on mobile</span>
-            </div>
-          </div>
-        </div>
-      </section>
+        <Section title="Start in one afternoon" text="No training and no accountant needed." tinted>
+          <ol className="grid gap-6 md:grid-cols-3 md:gap-10">
+            {STEPS.map((s, i) => (
+              <li key={s.title} className="flex gap-4 border-t-2 border-emerald-700 pt-5 dark:border-emerald-500">
+                <span className="text-3xl font-bold leading-none tabular-nums text-emerald-700 dark:text-emerald-400">{i + 1}</span>
+                <div>
+                  <h3 className="text-lg font-semibold text-slate-900 dark:text-white">{s.title}</h3>
+                  <p className="mt-1">{s.text}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </Section>
 
-      {/* -- FOOTER --------------------------------------------------------- */}
+        <Section title="The accounts belong to the society, not to one laptop" text="Secretaries and treasurers change. The records should not.">
+          <div className="mx-auto grid max-w-4xl overflow-hidden rounded-2xl border border-slate-200 dark:border-emerald-900 md:grid-cols-2">
+            <Comparison title="Today" items={BEFORE} />
+            <Comparison title="With FlatLedger" items={AFTER} good />
+          </div>
+        </Section>
 
-      <footer className="border-t border-slate-200 dark:border-emerald-900/30 bg-white dark:bg-[#01110D]">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-          <div className="flex flex-col items-center gap-4 mb-6">
-            <div className="flex flex-wrap justify-center gap-4 text-sm font-medium text-slate-700 dark:text-slate-300">
-              <span className="flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4 text-emerald-500" /> Secure Cloud Storage</span>
-              <span className="flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4 text-emerald-500" /> Export to Excel/CSV</span>
-              <span className="flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4 text-emerald-500" /> Email Support</span>
-            </div>
-            <div className="text-xs text-slate-500 dark:text-[#6e9688] mt-2">Made for Apartment Societies across India</div>
+        <Section id="pricing" title="Simple prices for small societies" text="One price for the whole society. Flat owners pay nothing." tinted>
+          <PricingSection onChoosePlan={(planId) => navigate(`/signup?plan=${planId}`)} />
+        </Section>
+
+        <Section id="faq" title="Common questions">
+          <div className="mx-auto max-w-3xl divide-y divide-slate-200 border-y border-slate-200 dark:divide-emerald-900 dark:border-emerald-900">
+            {faqs.map((f) => (
+              <details key={f.q} className="group">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-lg font-medium text-slate-900 hover:text-emerald-800 dark:text-white dark:hover:text-emerald-300 [&::-webkit-details-marker]:hidden">
+                  {f.q}<ChevronDown className="h-5 w-5 flex-shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" />
+                </summary>
+                <p className="pb-5 pr-8">{f.a}</p>
+              </details>
+            ))}
           </div>
-          <div className="pt-4 border-t border-slate-200 dark:border-slate-800 w-full flex flex-col sm:flex-row items-center justify-between gap-2 text-sm text-slate-600 dark:text-[#a8c5ba]">
-            <p>&copy; 2026 FlatLedger. All rights reserved.</p>
-            <div className="flex items-center gap-4">
-              <Link to="/contact" className="hover:text-slate-900 dark:hover:text-white transition-colors">Contact</Link>
-              <Link to="/privacy" className="hover:text-slate-900 dark:hover:text-white transition-colors">Privacy Policy</Link>
-              <Link to="/terms" className="hover:text-slate-900 dark:hover:text-white transition-colors">Terms</Link>
-            </div>
-          </div>
+          <p className="mt-8 text-center">Have another question? <Link to="/contact" className="font-medium text-primary hover:underline">Contact us</Link></p>
+        </Section>
+
+        <section className="bg-[#022C22] px-4 py-14 text-center sm:px-6 md:py-20">
+          <h2 className="mx-auto max-w-2xl text-balance text-3xl font-bold tracking-tight text-white md:text-4xl">Get your Sunday evenings back</h2>
+          <p className="mt-3 text-lg text-emerald-100">Let this month's maintenance be the last one in Excel.</p>
+          <Link to="/signup" className="mt-7 inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-white px-7 font-semibold text-emerald-900 hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-400">
+            Start free for {trialText} <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        </section>
+      </main>
+
+      <footer className="bg-[#011F18] px-4 py-8 text-sm text-emerald-100 sm:px-6">
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 md:flex-row">
+          <p className="text-center text-emerald-100">© {new Date().getFullYear()} FlatLedger. Made in India for apartment societies.</p>
+          <nav className="flex flex-wrap justify-center gap-x-6 gap-y-2" aria-label="Footer">
+            <Link to="/contact" className="hover:underline">Contact</Link>
+            <Link to="/privacy" className="hover:underline">Privacy Policy</Link>
+            <Link to="/terms" className="hover:underline">Terms</Link>
+            <a href="mailto:support@flatledger.in" className="hover:underline">support@flatledger.in</a>
+          </nav>
         </div>
       </footer>
 
-
-      {/* -- MOBILE STICKY CTA --------------------------------------------- */}
-      <div className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-slate-200 dark:border-emerald-900/30 bg-white/95 dark:bg-[#021B16]/95 backdrop-blur supports-[backdrop-filter]:bg-white/85">
-        <div className="px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-          <p className="text-xs text-slate-500 dark:text-[#6e9688] text-center mb-1.5">{t('landing.mobileCta.hint')}</p>
-          <Link
-            to="/signup"
-            className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 bg-emerald-600 text-white rounded-lg font-bold shadow-lg hover:bg-emerald-700 active:scale-[0.99] transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-200 dark:focus-visible:ring-emerald-900"
-            aria-label={t('landing.mobileCta.button')}
-          >
-            {t('landing.mobileCta.button')}
-            <ArrowRight className="w-4 h-4" />
-          </Link>
-        </div>
+      {/* Always in reach on a phone */}
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] dark:border-emerald-900 dark:bg-[#021B16] md:hidden">
+        <Link to="/signup" className="btn btn-primary h-12 w-full text-base">Start free for {trialText}</Link>
       </div>
-
 
       {/* -- WHATSAPP SUPPORT BUTTON ----------------------------------------- */}
       {supportWhatsApp && (
@@ -450,17 +187,34 @@ const LandingPage: React.FC = () => {
         </svg>
       </a>
       )}
-
-      {/* Chatbot hidden for now */}
-      {/*
-      <div className="hidden md:block">
-        <Suspense fallback={null}>
-          <ChatBot variant="landing" />
-        </Suspense>
-      </div>
-      */}
     </div>
   );
 };
+
+function Section({ id, title, text, tinted, children }: { id?: string; title: string; text?: string; tinted?: boolean; children: ReactNode }) {
+  return (
+    <section id={id} className={cn('scroll-mt-16 px-4 py-14 sm:px-6 md:py-20', tinted && 'bg-emerald-50 dark:bg-[#05241E]')}>
+      <div className="mx-auto max-w-6xl">
+        <div className="mx-auto mb-10 max-w-3xl text-center">
+          <h2 className="text-balance text-2xl font-bold tracking-tight text-slate-900 dark:text-white md:text-4xl">{title}</h2>
+          {text && <p className="mt-3 text-lg">{text}</p>}
+        </div>
+        {children}
+      </div>
+    </section>
+  );
+}
+
+function Comparison({ title, items, good }: { title: string; items: string[]; good?: boolean }) {
+  const Icon = good ? Check : X;
+  return (
+    <div className={cn('p-6 sm:p-8', good ? 'bg-emerald-800 text-white' : 'bg-slate-50 dark:bg-[#0B2A24]')}>
+      <h3 className={cn('text-lg font-semibold', good ? 'text-white' : 'text-slate-900 dark:text-white')}>{title}</h3>
+      <ul className="mt-4 space-y-3">
+        {items.map((item) => <li key={item} className="flex gap-3"><Icon className={cn('mt-0.5 h-5 w-5 flex-shrink-0', good ? 'text-emerald-200' : 'text-red-700 dark:text-red-400')} aria-hidden="true" />{item}</li>)}
+      </ul>
+    </div>
+  );
+}
 
 export default LandingPage;
