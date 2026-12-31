@@ -71,8 +71,8 @@
     "signup": {
       "title": "Create your account",
       "plan": "plan",
-      "free30Days": "Free for 30 days",
-      "noCard": "Free for 30 days, no credit card needed",
+      "free30Days": "Free trial",
+      "noCard": "Free trial, no credit card needed",
       "back": "Back",
       "fullName": "Full Name",
       "fullNamePlaceholder": "John Doe",
@@ -175,7 +175,7 @@
   },
   "landing": {
     "announcement": {
-      "text": "Start your 30-day free trial today",
+      "text": "Start your free trial today",
       "link": "See plans ->",
       "dismiss": "Dismiss announcement"
     },
@@ -185,14 +185,14 @@
       "titleLine3": "Excel",
       "subtitle": "Whether you're using Excel sheets, notebooks, registers, or WhatsApp messages, FlatLedger helps apartment societies manage maintenance, expenses, and records in one secure place.",
       "badge": "Designed for apartment societies with 10–50 flats",
-      "primaryCta": "Start Free 30-Day Trial",
+      "primaryCta": "Start Free Trial",
       "secondaryCta": "View Pricing",
       "teluguBadge": "Designed for apartment societies with 10–50 flats",
       "socialProof": "Now in Early Access — Be among the first",
-      "microcopy": "No credit card required. 30-day free trial.",
+      "microcopy": "No credit card required. Free trial.",
       "highlights": {
         "trial": "No Credit Card Required",
-        "card": "30-Day Free Trial",
+        "card": "Free Trial",
         "cancel": "Setup in Under 10 Minutes",
         "anytime": "Cancel Anytime"
       }
@@ -278,7 +278,7 @@
         { "q": "Can I use FlatLedger for a small apartment?", "a": "Yes. FlatLedger works well for apartments with 10–50 flats. It is designed specifically for small, self-managed apartment societies." },
         { "q": "Can I manage multiple buildings?", "a": "Currently one society per account. Each society gets its own dashboard, billing, and reports." },
         { "q": "Are maintenance payments online?", "a": "Maintenance payments are recorded manually — cash, UPI, or bank transfer. You record what residents pay directly to the society account. Simple and fully under your committee's control." },
-        { "q": "Is there a free trial?", "a": "Yes, every society gets a 30-day free trial with full access to all features — billing, payments, expenses, and reports. No credit card required." },
+        { "q": "Is there a free trial?", "a": "Yes, every society gets a free trial of at least 30 days, with full access to all features — billing, payments, expenses, and reports. No credit card required." },
         { "q": "How are plans calculated?", "a": "Plans are based on the number of flats in your society. Choose the tier that fits your apartment size." },
         { "q": "Can we migrate from Excel?", "a": "Yes. You can enter your flat list and opening balances directly, or copy them from your existing Excel sheet. Most societies are set up and billing within 30 minutes." },
         { "q": "Is our society's data secure?", "a": "Yes. FlatLedger uses encrypted data storage, role-based access control, and regular backups. Only your committee members can access your society's data. We do not share data with any third party." },
@@ -289,7 +289,7 @@
     "finalCta": {
       "title": "Ready to Simplify Society Management?",
       "subtitle": "Spend less time managing records and more time improving your community.",
-      "cta": "Start Free 30-Day Trial",
+      "cta": "Start Free Trial",
       "supporting": "No Credit Card Required.\nSetup in Minutes."
     },
     "footer": {
@@ -318,7 +318,7 @@
     },
     "mobileCta": {
       "hint": "Start in under 2 minutes",
-      "button": "Start 30-Day Free Trial"
+      "button": "Start Free Trial"
     },
     "whatsappLabel": "Chat with us on WhatsApp"
   },

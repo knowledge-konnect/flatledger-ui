@@ -24,8 +24,8 @@ const BENEFITS = [
 
 /** Prices come from the server, so a price change needs no change here. */
 export function PricingSection({ onChoosePlan, isBusy = false, currentPlanId = null }: PricingSectionProps) {
-  const { plans, plansLoading, plansError } = usePlans();
-  const [billingCycle, setBillingCycle] = useState<'yearly' | 'monthly'>('monthly');
+  const { plans, plansLoading, plansError, trialText, isLaunchOffer } = usePlans();
+  const [billingCycle, setBillingCycle] = useState<'yearly' | 'monthly'>('yearly');
   const groups = usePlanGroups(plans);
 
   if (plansLoading) {
@@ -36,7 +36,7 @@ export function PricingSection({ onChoosePlan, isBusy = false, currentPlanId = n
     return (
       <div className="mx-auto max-w-xl rounded-2xl border border-slate-200 bg-white p-8 text-center dark:border-emerald-900 dark:bg-[#0B2A24]">
         <p className="text-slate-700 dark:text-slate-200">Prices could not be loaded. Refresh the page to see them, or start your free trial now.</p>
-        <Link to="/signup" className="btn btn-primary mt-5">Start 30-day free trial</Link>
+        <Link to="/signup" className="btn btn-primary mt-5">Start free trial</Link>
       </div>
     );
   }
@@ -48,6 +48,7 @@ export function PricingSection({ onChoosePlan, isBusy = false, currentPlanId = n
       billingCycle={billingCycle}
       isCurrent={currentPlanId != null && [group.monthlyPlan?.id, group.yearlyPlan?.id].includes(currentPlanId)}
       isBusy={isBusy}
+      trialText={trialText}
       onChoose={onChoosePlan}
     />
   ));
@@ -55,6 +56,12 @@ export function PricingSection({ onChoosePlan, isBusy = false, currentPlanId = n
 
   return (
     <div className="space-y-8">
+      {isLaunchOffer && (
+        <p className="mx-auto w-fit rounded-lg bg-amber-100 px-4 py-2 text-center text-[15px] font-medium text-amber-950 dark:bg-amber-950 dark:text-amber-100">
+          Launch offer: the first 50 societies get {trialText} free
+        </p>
+      )}
+
       {groups.some((g) => g.monthlyPlan && g.yearlyPlan) && (
         <BillingToggle billingCycle={billingCycle} setBillingCycle={setBillingCycle} yearlyLabel={yearlySavingsLabel(groups)} />
       )}
@@ -73,6 +80,10 @@ export function PricingSection({ onChoosePlan, isBusy = false, currentPlanId = n
           </ul>
         </div>
       </div>
+
+      <p className="text-center text-[15px] text-slate-600 dark:text-slate-300">
+        More than 50 flats? <Link to="/contact" className="font-medium text-primary hover:underline">Contact us</Link>
+      </p>
     </div>
   );
 }
@@ -82,10 +93,11 @@ interface PlanCardProps {
   billingCycle: 'monthly' | 'yearly';
   isCurrent: boolean;
   isBusy: boolean;
+  trialText: string;
   onChoose: (planId: string) => void;
 }
 
-function PlanCard({ group, billingCycle, isCurrent, isBusy, onChoose }: PlanCardProps) {
+function PlanCard({ group, billingCycle, isCurrent, isBusy, trialText, onChoose }: PlanCardProps) {
   const plan = pickPlanForCycle(group, billingCycle);
   if (!plan) return null;
 
@@ -103,7 +115,7 @@ function PlanCard({ group, billingCycle, isCurrent, isBusy, onChoose }: PlanCard
         <span className="text-slate-600 dark:text-slate-300">a {isYearly ? 'year' : 'month'}</span>
       </p>
       <p className="mt-2 text-[15px] text-slate-600 dark:text-slate-300">
-        For the whole society{perFlat > 0 && `. About ${formatCurrency(perFlat)} a flat each month with ${maxFlats} flats`}.
+        {perFlat > 0 ? `About ${formatCurrency(perFlat)} a flat each month, for ${maxFlats} flats` : 'For the whole society'}
       </p>
       {isYearly && savings > 0 && <p className="mt-1 text-[15px] font-medium text-emerald-800 dark:text-emerald-400">You save {formatCurrency(savings)} a year</p>}
 
@@ -112,7 +124,7 @@ function PlanCard({ group, billingCycle, isCurrent, isBusy, onChoose }: PlanCard
           <p className="rounded-lg bg-emerald-50 px-4 py-3 text-center font-medium text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200">This is your plan</p>
         ) : (
           <button type="button" className="btn btn-primary w-full" disabled={isBusy} onClick={() => onChoose(plan.id)}>
-            {isBusy ? 'Please wait...' : 'Start 30-day free trial'}
+            {isBusy ? 'Please wait...' : `Start free for ${trialText}`}
             {!isBusy && <ArrowRight className="h-4 w-4" aria-hidden="true" />}
           </button>
         )}

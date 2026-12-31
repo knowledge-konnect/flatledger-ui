@@ -10,6 +10,7 @@ import {
   ClipboardList, Wallet, RefreshCw, AlertCircle, X, Check,
 } from "lucide-react";
 import DashboardPreview from '../components/landing/DashboardPreview';
+import { usePlans } from '../hooks/usePlans';
 import { PricingSection } from '../components/pricing/PricingSection';
 
 // The WhatsApp button shows only when a number is set, such as 919876543210.
@@ -18,6 +19,7 @@ const supportWhatsApp = import.meta.env.VITE_SUPPORT_WHATSAPP;
 const LandingPage: React.FC = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const { trialText } = usePlans();
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [announcementVisible, setAnnouncementVisible] = useState(true);
 
@@ -90,9 +92,9 @@ const LandingPage: React.FC = () => {
               <Link
                 to="/signup"
                 className="w-full sm:w-auto px-8 py-4 bg-emerald-600 text-white rounded-lg font-bold shadow-lg hover:shadow-xl hover:bg-emerald-700 hover:-translate-y-1 active:translate-y-0 active:scale-[0.99] transition-all duration-300 flex items-center justify-center gap-2 group focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-200 dark:focus-visible:ring-emerald-900"
-                aria-label="Start 30-Day Free Trial"
+                aria-label="Start Free Trial"
               >
-                <span>Start 30-Day Free Trial</span>
+                <span>Start Free Trial</span>
                 <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform duration-300" />
               </Link>
 
@@ -107,7 +109,7 @@ const LandingPage: React.FC = () => {
             {/* Trust row below CTA buttons */}
             <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 pt-4 text-sm text-gray-600 dark:text-[#a8c5ba]">
               <span className="flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4 text-emerald-500" /> No Credit Card Required</span>
-              <span className="flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4 text-emerald-500" /> 30-Day Free Trial</span>
+              <span className="flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4 text-emerald-500" /> Free for {trialText}</span>
               <span className="flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4 text-emerald-500" /> Setup in Under 10 Minutes</span>
               <span className="flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4 text-emerald-500" /> Cancel Anytime</span>
             </div>
@@ -202,7 +204,7 @@ const LandingPage: React.FC = () => {
           <p className="text-base font-semibold text-slate-600 dark:text-slate-300 text-center mt-8">Your society is fully set up. No accountant needed.</p>
           <div className="text-center mt-6">
             <Link to="/signup" className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-bold shadow-md hover:shadow-lg hover:-translate-y-0.5 active:scale-[0.99] transition-all duration-300 group">
-              Start 30-Day Free Trial <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform duration-300" />
+              Start Free Trial <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform duration-300" />
             </Link>
           </div>
         </div>
@@ -333,7 +335,7 @@ const LandingPage: React.FC = () => {
             {[
               { q: "Can I use FlatLedger for a small apartment?", a: "Yes. It is made for small apartment societies." },
               { q: "Do residents pay through FlatLedger?", a: "No. They pay your society the way they do now, by UPI, cash or bank. You add the payment here, and everyone's dues stay correct." },
-              { q: "Is there a free trial?", a: "Yes. You get a full 30-day free trial with no credit card required." },
+              { q: "Is there a free trial?", a: `Yes. You can use everything free for ${trialText}. No credit card is needed.` },
               { q: "Can we migrate from Excel?", a: "Yes. Import your flats from Excel, then enter the money you have and any old dues." },
               { q: "Is our data secure?", a: "Yes. Only the people you add can log in to your society, and you can download your records to Excel at any time." },
               { q: "Can new committee members access old records?", a: "Yes. Society records remain available even when committee members change." },
@@ -377,13 +379,13 @@ const LandingPage: React.FC = () => {
             <Link
               to="/signup"
               className="px-8 py-4 bg-white text-emerald-600 rounded-lg font-bold shadow-lg hover:shadow-xl hover:bg-slate-50 hover:-translate-y-1 active:translate-y-0 active:scale-[0.99] transition-all duration-300 inline-flex w-fit items-center justify-center gap-2 mx-auto group focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/40 border border-white/40"
-              aria-label="Start 30-Day Free Trial"
+              aria-label="Start Free Trial"
             >
-              Start 30-Day Free Trial
+              Start Free Trial
               <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform duration-300" />
             </Link>
             <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-1 pt-3 text-sm text-white/90">
-              <span>30-day free trial</span>
+              <span>Free for {trialText}</span>
               <span>&middot;</span>
               <span>Import your flats from Excel</span>
               <span>&middot;</span>

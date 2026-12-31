@@ -128,7 +128,7 @@ export default function Signup() {
         <div className="relative z-10">
           <div className="inline-flex items-center gap-2 px-3 py-1 bg-white/15 rounded-full mb-5">
             <span className="w-1.5 h-1.5 bg-emerald-300 rounded-full animate-pulse" />
-            <span className="text-emerald-100 text-xs font-medium">30-day free trial · No credit card</span>
+            <span className="text-emerald-100 text-xs font-medium">Free trial, no credit card needed</span>
           </div>
           <h2 className="text-3xl font-bold text-white leading-tight mb-3">
             Replace Excel with one simple app.

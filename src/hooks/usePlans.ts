@@ -60,29 +60,31 @@ function normalizePlans(rawPlans: any[]): Plan[] {
     .filter((plan): plan is Plan => plan !== null);
 }
 
-async function fetchPlans(): Promise<Plan[]> {
+async function fetchPlans(): Promise<{ plans: Plan[]; trialDays: number }> {
   const response = await apiClient.get('/plans');
   const body = response.data;
 
   // Expected shape: { succeeded: true, data: { plans: [...] } }
   if (body?.data?.plans && Array.isArray(body.data.plans)) {
-    return normalizePlans(body.data.plans);
+    return { plans: normalizePlans(body.data.plans), trialDays: Number(body.data.trialDays) || 30 };
   }
   // Fallback: { succeeded: true, data: [...] }
   if (Array.isArray(body?.data)) {
-    return normalizePlans(body.data);
+    return { plans: normalizePlans(body.data), trialDays: 30 };
   }
   // Fallback: root-level array
   if (Array.isArray(body)) {
-    return normalizePlans(body);
+    return { plans: normalizePlans(body), trialDays: 30 };
   }
 
   logger.error('[usePlans] Unexpected /plans response shape:', body);
   throw new Error('Invalid plans data format');
 }
 
+const NO_PLANS: Plan[] = [];
+
 export function usePlans() {
-  const { data: plans = [], isLoading: plansLoading, error } = useQuery({
+  const { data, isLoading: plansLoading, error } = useQuery({
     queryKey: ['plans'],
     queryFn: fetchPlans,
     staleTime: 5 * 60_000,
@@ -90,5 +92,9 @@ export function usePlans() {
 
   const plansError = error ? (error as Error).message || 'Failed to load plans' : null;
 
-  return { plans, plansLoading, plansError };
+  // The server decides the trial. The first societies get 3 months instead of 30 days.
+  const isLaunchOffer = (data?.trialDays ?? 30) > 30;
+  const trialText = isLaunchOffer ? `${Math.round(data!.trialDays / 30)} months` : '30 days';
+
+  return { plans: data?.plans ?? NO_PLANS, plansLoading, plansError, trialText, isLaunchOffer };
 }

@@ -102,7 +102,7 @@ export default function SubscriptionManagement() {
   const visibleGroups = usePlanGroups(plans);
   const savingsLabel = yearlySavingsLabel(visibleGroups);
 
-  const [billingCycle, setBillingCycle] = useState<'monthly' | 'yearly'>('monthly');
+  const [billingCycle, setBillingCycle] = useState<'monthly' | 'yearly'>('yearly');
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [paymentError, setPaymentError] = useState<string | null>(null);
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
@@ -240,7 +240,6 @@ export default function SubscriptionManagement() {
                     className={cn('rounded-xl border p-5 text-left', isSelected ? 'border-primary bg-emerald-50 ring-1 ring-primary dark:bg-emerald-950/30' : 'border-slate-300 hover:border-slate-400 dark:border-slate-700')}
                   >
                     <span className="block text-base font-semibold text-slate-900 dark:text-white">{title}</span>
-                    {plan.maxFlats ? <span className="block text-[15px] text-slate-600 dark:text-slate-400">Up to {plan.maxFlats} flats</span> : null}
                     <span className="mt-3 block text-3xl font-semibold tabular-nums text-slate-900 dark:text-white">
                       {formatCurrency(Number(plan.price ?? plan.monthlyAmount ?? 0))}
                       <span className="ml-1 text-[15px] font-normal text-slate-600 dark:text-slate-400">/ {planBillingLabel(plan)}</span>
