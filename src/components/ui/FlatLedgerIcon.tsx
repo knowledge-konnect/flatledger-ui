@@ -1,5 +1,3 @@
-import { useTheme } from '../../contexts/ThemeContext';
-
 export const FLAT_LEDGER_ICON_SIZES = {
   navbarDesktop: 40,
   navbarMobile: 36,
@@ -18,13 +16,9 @@ export function FlatLedgerIcon({
   size = 40,
   className = '',
 }: Props) {
-  const { theme } = useTheme();
-  const iconSrc = theme === 'dark' ? '/icons/icon-dark.svg' : '/icons/icon-light.svg';
-  const fallbackPng = theme === 'dark' ? '/icons/icon-dark-32x32.png' : '/icons/icon-light-32x32.png';
-
   return (
     <img
-      src={iconSrc}
+      src="/icons/icon.svg"
       width={size}
       height={size}
       className={className}
@@ -32,12 +26,6 @@ export function FlatLedgerIcon({
       alt=""
       loading="eager"
       decoding="sync"
-      onError={(e) => {
-        const target = e.currentTarget;
-        if (target.src.endsWith('.svg')) {
-          target.src = fallbackPng;
-        }
-      }}
     />
   );
 }
