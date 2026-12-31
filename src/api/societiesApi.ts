@@ -13,6 +13,8 @@ export interface Society {
   onboardingDate: string;
   /** Only in setup, before the opening balance or the first entry. */
   canChangeStartDate?: boolean;
+  /** The day everything is deleted, when an admin asked for it. */
+  deletionDate?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -76,6 +78,16 @@ export const societiesApi = {
    */
   async setStartDate(publicId: string, startDate: string): Promise<void> {
     await apiClient.put(`/societies/${publicId}/start-date`, { startDate });
+  },
+
+  /** Everything is deleted 30 days later, unless an admin stops it. POST /societies/{publicId}/deletion */
+  async requestDeletion(publicId: string, password: string): Promise<void> {
+    await apiClient.post(`/societies/${publicId}/deletion`, { password });
+  },
+
+  /** DELETE /societies/{publicId}/deletion */
+  async cancelDeletion(publicId: string): Promise<void> {
+    await apiClient.delete(`/societies/${publicId}/deletion`);
   },
 
   /**

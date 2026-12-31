@@ -14,6 +14,7 @@ Allow: /
 Allow: /login
 Allow: /signup
 Allow: /privacy
+Allow: /delete-account
 Allow: /terms
 
 Sitemap: https://www.flatledger.in/sitemap.xml

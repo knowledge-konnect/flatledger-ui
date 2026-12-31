@@ -55,6 +55,24 @@ export const useSetStartDate = (publicId: string) => {
   });
 };
 
+/** Ask for the society to be deleted after 30 days. */
+export const useRequestDeletion = (publicId: string) => {
+  const queryClient = useQueryClient();
+  return useMutation<void, Error, string>({
+    mutationFn: (password) => societiesApi.requestDeletion(publicId, password),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['society'] }),
+  });
+};
+
+/** Keep the society after all. */
+export const useCancelDeletion = (publicId: string) => {
+  const queryClient = useQueryClient();
+  return useMutation<void, Error, void>({
+    mutationFn: () => societiesApi.cancelDeletion(publicId),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['society'] }),
+  });
+};
+
 /**
  * Fetch maintenance billing config for a society.
  * GET /societies/{societyPublicId}/maintenance-config

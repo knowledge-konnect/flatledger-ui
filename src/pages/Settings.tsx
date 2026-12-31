@@ -21,6 +21,7 @@ import PageHeader from '../components/ui/PageHeader'
 import React, { useEffect, useState } from "react"
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import DashboardLayout from "../components/layout/DashboardLayout"
+import DeleteAccount from "../components/settings/DeleteAccount"
 import Button from "../components/ui/Button"
 import { PlanButton } from '../components/ui/PlanButton'
 import Card, { CardContent } from "../components/ui/Card"
@@ -447,6 +448,8 @@ export default function SettingsPageRedesigned() {
                 </CardContent>
               </Card>
             )}
+
+            {activeSection === 'society' && isAdmin && society.data && <DeleteAccount society={society.data} />}
 
             {/* ── MAINTENANCE CONFIG ── */}
             {activeSection === 'maintenance-config' && (
