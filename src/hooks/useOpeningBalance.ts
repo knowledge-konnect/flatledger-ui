@@ -26,14 +26,6 @@ export function useOpeningBalanceStatus() {
       }
     },
     staleTime: 5 * 60 * 1000, // Cache for 5 minutes
-    retry: (failureCount, error: any) => {
-      // Don't retry on 404 (endpoint not implemented)
-      if (error?.response?.status === 404) {
-        return false;
-      }
-      // Retry other errors up to 3 times
-      return failureCount < 3;
-    },
   });
 }
 
@@ -46,12 +38,6 @@ export function useOpeningBalanceSummary(enabled = true) {
     queryFn: () => openingBalanceApi.getAppliedSummary(),
     enabled,
     staleTime: 5 * 60 * 1000,
-    retry: (failureCount, error: any) => {
-      if (error?.response?.status === 404) {
-        return false;
-      }
-      return failureCount < 2;
-    },
   });
 }
 

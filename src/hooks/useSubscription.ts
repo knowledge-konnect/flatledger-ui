@@ -44,7 +44,7 @@ const initialState: SubscriptionState = {
   trialEnd: null,
   currentPeriodEnd: null,
   durationMonths: 1,
-  loading: false,
+  loading: true,
   error: null,
 };
 

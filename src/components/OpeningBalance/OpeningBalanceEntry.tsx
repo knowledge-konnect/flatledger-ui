@@ -9,6 +9,8 @@ import { formatCurrency, formatDate, formatLocalDateInput } from '../../lib/util
 import { amountError, apiMessage } from '../../lib/validation';
 import DashboardLayout from '../layout/DashboardLayout';
 import Button from '../ui/Button';
+import LoadFailed from '../ui/LoadFailed';
+import { PlanButton } from '../ui/PlanButton';
 import Input from '../ui/Input';
 import LoadingSpinner from '../ui/LoadingSpinner';
 import Modal, { ModalFooter } from '../ui/Modal';
@@ -40,8 +42,8 @@ export default function OpeningBalanceEntry() {
   const { user } = useAuth();
   const { showToast } = useToast();
   const { minDate } = useSocietyPeriodBounds();
-  const { data: status, isLoading: statusLoading } = useOpeningBalanceStatus();
-  const { data: flats = [], isLoading: flatsLoading } = useFlats();
+  const { data: status, isLoading: statusLoading, refetch: refetchStatus } = useOpeningBalanceStatus();
+  const { data: flats, isLoading: flatsLoading, refetch: refetchFlats } = useFlats();
   const submit = useSubmitOpeningBalance();
 
   // Kept in this browser until saved, so a closed tab does not lose the typing.
@@ -82,7 +84,7 @@ export default function OpeningBalanceEntry() {
       await submit.mutateAsync({
         transactionDate: minDate ?? formatLocalDateInput(new Date()),
         society_opening_amount: bank,
-        items: flats
+        items: (flats ?? [])
           .map((f) => ({ flatPublicId: f.publicId, amount: (Number(draft.dues[f.publicId]) || 0) - (Number(draft.advance[f.publicId]) || 0) }))
           .filter((item) => item.amount !== 0),
       });
@@ -96,6 +98,7 @@ export default function OpeningBalanceEntry() {
   };
 
   if (statusLoading || flatsLoading) return <DashboardLayout title="Opening balance"><LoadingSpinner centered /></DashboardLayout>;
+  if (!status || !flats) return <DashboardLayout title="Opening balance"><LoadFailed what="the opening balance" onRetry={() => { refetchStatus(); refetchFlats(); }} /></DashboardLayout>;
   if (status?.isApplied && !submit.isSuccess) return <Saved on={status.appliedAt} by={status.appliedBy} />;
 
   return (
@@ -155,7 +158,7 @@ export default function OpeningBalanceEntry() {
         {error && <p role="alert" className="text-[15px] font-medium text-red-700 dark:text-red-400">{error}</p>}
         <div className="flex justify-end gap-2">
           <Button variant="ghost" onClick={() => navigate('/setup')}>Back</Button>
-          <Button onClick={review}>Check and save</Button>
+          <PlanButton onClick={review}>Check and save</PlanButton>
         </div>
       </div>
 

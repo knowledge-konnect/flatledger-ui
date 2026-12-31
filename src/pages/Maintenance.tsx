@@ -1,9 +1,11 @@
-import { Building2, Clock, Download, IndianRupee, Plus } from 'lucide-react';
+import { Building2, CheckCheck, Clock, Download, IndianRupee, Plus } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import type { MaintenancePaymentDto, MonthFlat } from '../api/maintenanceApi';
 import DashboardLayout from '../components/layout/DashboardLayout';
+import { PlanButton, PlanLink } from '../components/ui/PlanButton';
 import PaymentPanel, { type SavedPayment } from '../components/maintenance/PaymentPanel';
+import ManyPaymentsPanel from '../components/maintenance/ManyPaymentsPanel';
 import ReceiptPanel, { shareReceipt } from '../components/maintenance/ReceiptPanel';
 import Badge from '../components/ui/Badge';
 import Button from '../components/ui/Button';
@@ -18,6 +20,7 @@ import Totals from '../components/ui/Totals';
 import { useAuth } from '../contexts/AuthProvider';
 import { useDeleteMaintenancePayment, useMaintenanceMonth, useMaintenancePayments } from '../hooks/useBilling';
 import { useBillingStatus, useGenerateBilling } from '../hooks/useBillingStatus';
+import { useOpenFromLink } from '../hooks/useOpenFromLink';
 import { useOwnSociety } from '../hooks/useSocieties';
 import { useSocietyPeriodBounds } from '../hooks/useSocietyPeriodBounds';
 import { exportCsv } from '../lib/exportCsv';
@@ -46,6 +49,7 @@ export default function Maintenance() {
   const [params] = useSearchParams();
   const [search, setSearch] = useState(params.get('flat') ?? '');
   const [payFor, setPayFor] = useState<string | null>(null); // flat id, '' = choose in the panel
+  const [payMany, setPayMany] = useState(false);
   const [receiptOf, setReceiptOf] = useState<{ receiptId: string; flatPublicId?: string } | null>(null);
   const [saved, setSaved] = useState<SavedPayment | null>(null);
 
@@ -59,6 +63,8 @@ export default function Maintenance() {
     // Unpaid first, then in flat order.
     return list.sort((a, b) => Number(a.status === 'paid') - Number(b.status === 'paid') || a.flatNo.localeCompare(b.flatNo, undefined, { numeric: true }));
   }, [month]);
+
+  useOpenFromLink(isAdmin && flats.length > 0, () => setPayFor(flats.find((f) => f.flatNo === params.get('flat'))?.flatPublicId ?? ''));
 
   const paidCount = flats.filter((f) => f.status === 'paid').length;
   const pendingDues = flats.reduce((sum, f) => sum + Math.max(0, f.toPay), 0);
@@ -121,7 +127,8 @@ export default function Maintenance() {
           actions={(
             <>
               <Button variant="outline" onClick={download} disabled={flats.length === 0}><Download className="h-4 w-4" />Download</Button>
-              {isAdmin && <Button onClick={() => setPayFor('')} disabled={flats.length === 0}><Plus className="h-4 w-4" />Add payment</Button>}
+              {isAdmin && <PlanButton variant="outline" onClick={() => setPayMany(true)} disabled={pendingDues === 0}><CheckCheck className="h-4 w-4" />Mark several paid</PlanButton>}
+              {isAdmin && <PlanButton onClick={() => setPayFor('')} disabled={flats.length === 0}><Plus className="h-4 w-4" />Add payment</PlanButton>}
             </>
           )}
         />
@@ -159,8 +166,8 @@ export default function Maintenance() {
                     : startsMidMonth ? `Your accounts start from ${formatDate(minDate!)}, so the first bills are for ${formatPeriodLabel(shiftMonth(period, 1))}.`
                       : `Bills for ${formatPeriodLabel(period)} are not made yet.`}
                 </p>
-                {isAdmin && setupPending && <Link to="/setup" className="btn btn-outline btn-sm">Continue setup</Link>}
-                {isAdmin && !setupPending && !startsMidMonth && <Button variant="outline" size="sm" isLoading={makeBills.isPending} onClick={makeMonthBills}>Make bills</Button>}
+                {isAdmin && setupPending && <PlanLink to="/setup" className="btn btn-outline btn-sm">Continue setup</PlanLink>}
+                {isAdmin && !setupPending && !startsMidMonth && <PlanButton variant="outline" size="sm" isLoading={makeBills.isPending} onClick={makeMonthBills}>Make bills</PlanButton>}
               </div>
             )}
 
@@ -188,9 +195,9 @@ export default function Maintenance() {
                       <tr>
                         <th className="text-left">Date</th>
                         <th className="text-left">Flat</th>
-                        <th className="text-left">Paid by</th>
-                        <th className="text-left">Reference</th>
-                        <th className="text-left">Added by</th>
+                        <th className="hidden sm:table-cell text-left">Paid by</th>
+                        <th className="hidden sm:table-cell text-left">Reference</th>
+                        <th className="hidden sm:table-cell text-left">Added by</th>
                         <th className="text-right">Amount</th>
                         <th><span className="sr-only">Action</span></th>
                       </tr>
@@ -200,9 +207,9 @@ export default function Maintenance() {
                         <tr key={p.receiptId ?? p.publicId}>
                           <td className="whitespace-nowrap">{formatDate(p.paymentDate)}</td>
                           <td className="font-semibold">{p.flatNumber}</td>
-                          <td>{p.paymentModeName || '—'}</td>
-                          <td>{p.referenceNumber || '—'}</td>
-                          <td>{p.recordedByName || '—'}</td>
+                          <td className="hidden sm:table-cell">{p.paymentModeName || '—'}</td>
+                          <td className="hidden sm:table-cell">{p.referenceNumber || '—'}</td>
+                          <td className="hidden sm:table-cell">{p.recordedByName || '—'}</td>
                           <td className="text-right font-semibold tabular-nums">{formatCurrency(p.amount)}</td>
                           <td className="text-right">{p.receiptId && <Button variant="ghost" size="sm" onClick={() => setReceiptOf({ receiptId: p.receiptId!, flatPublicId: p.flatPublicId })}>Receipt</Button>}</td>
                         </tr>
@@ -216,9 +223,9 @@ export default function Maintenance() {
                       <tr>
                         <th className="text-left">Flat</th>
                         <th className="text-left">Name</th>
-                        <th className="text-left">Status</th>
-                        <th className="text-right">Bill</th>
-                        <th className="text-right">Paid</th>
+                        <th className="hidden sm:table-cell text-left">Status</th>
+                        <th className="hidden sm:table-cell text-right">Bill</th>
+                        <th className="hidden sm:table-cell text-right">Paid</th>
                         <th className="text-right">Pending dues</th>
                         <th><span className="sr-only">Action</span></th>
                       </tr>
@@ -227,22 +234,25 @@ export default function Maintenance() {
                       {shown.map((f) => (
                         <tr key={f.flatPublicId} className={saved?.flatNo === f.flatNo ? 'row-new' : undefined}>
                           <td><Link to={`/flats/${f.flatPublicId}/ledger`} className="font-semibold text-primary hover:underline" title="All bills and payments">{f.flatNo}</Link></td>
-                          <td><PersonCell name={f.tenantName || f.ownerName} note={f.tenantName ? 'Tenant' : 'Owner'} /></td>
                           <td>
+                            <PersonCell name={f.tenantName || f.ownerName} note={f.tenantName ? 'Tenant' : 'Owner'} />
+                            <span className="mt-1 block sm:hidden"><Badge variant={STATUS[f.status].variant}>{STATUS[f.status].label}</Badge></span>
+                          </td>
+                          <td className="hidden sm:table-cell">
                             <Badge variant={STATUS[f.status].variant}>{STATUS[f.status].label}</Badge>
                             {f.lastPaidOn && f.status !== 'due' && <span className="mt-1 block text-sm text-slate-600 dark:text-slate-400">Last paid {formatDate(f.lastPaidOn)}</span>}
                           </td>
-                          <td className="text-right tabular-nums">{formatCurrency(f.billed)}</td>
-                          <td className="text-right tabular-nums">{formatCurrency(f.paid)}</td>
+                          <td className="hidden sm:table-cell text-right tabular-nums">{formatCurrency(f.billed)}</td>
+                          <td className="hidden sm:table-cell text-right tabular-nums">{formatCurrency(f.paid)}</td>
                           <td className="text-right tabular-nums">
                             <span className={cn('font-semibold', f.toPay > 0 && 'text-red-700 dark:text-red-400')}>{f.toPay > 0 ? formatCurrency(f.toPay) : '—'}</span>
                             {f.toPay > 0 && f.oldDues > 0 && <span className="block text-sm text-slate-600 dark:text-slate-400">{formatCurrency(f.oldDues)} old dues</span>}
                             {f.toPay < 0 && <span className="block text-sm text-emerald-800 dark:text-emerald-400">{formatCurrency(-f.toPay)} advance</span>}
                           </td>
                           <td className="text-right">
-                            <span className="inline-flex justify-end gap-1">
+                            <span className="inline-flex flex-col-reverse items-end gap-1 sm:flex-row sm:justify-end">
                               {f.lastReceiptId && <Button variant="ghost" size="sm" onClick={() => setReceiptOf({ receiptId: f.lastReceiptId!, flatPublicId: f.flatPublicId })}>Receipt</Button>}
-                              {f.toPay > 0 && isAdmin && <Button variant="outline" size="sm" onClick={() => setPayFor(f.flatPublicId)}>Add payment</Button>}
+                              {f.toPay > 0 && isAdmin && <PlanButton variant="outline" size="sm" onClick={() => setPayFor(f.flatPublicId)}>Add payment</PlanButton>}
                             </span>
                           </td>
                         </tr>
@@ -267,12 +277,13 @@ export default function Maintenance() {
           onSaved={(payment) => { setPayFor(null); setSaved(payment); }}
         />
       )}
+      {payMany && <ManyPaymentsPanel flats={[...flats].sort((a, b) => a.flatNo.localeCompare(b.flatNo, undefined, { numeric: true }))} minDate={minDate} onClose={() => setPayMany(false)} />}
       {receiptOf && (
         <ReceiptPanel receiptId={receiptOf.receiptId} flatPublicId={receiptOf.flatPublicId} onUndo={isAdmin ? undo : undefined} onClose={() => setReceiptOf(null)} />
       )}
 
       {saved && (
-        <div role="status" className="fixed bottom-6 left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 rounded-xl bg-emerald-950 py-2.5 pl-5 pr-2.5 text-[15px] text-white shadow-xl lg:left-[calc(50%+8rem)]">
+        <div role="status" className="fixed bottom-6 left-1/2 z-40 flex w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 flex-wrap items-center gap-2 rounded-xl bg-emerald-950 py-2.5 pl-5 pr-2.5 text-[15px] text-white shadow-xl lg:left-[calc(50%+8rem)]">
           <span className="mr-3 font-medium">{formatCurrency(saved.amount)} saved for Flat {saved.flatNo}</span>
           {saved.receiptId && (
             <>

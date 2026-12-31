@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isConnectionError } from './connection';
 import { formatDate } from './utils';
 
 /**
@@ -50,7 +51,7 @@ export function dateError(date: string, minDate: string | undefined, today: stri
 }
 
 /** The API's own message for a failed save. */
-export const apiMessage = (error: any, fallback = 'Could not save. Try again.'): string => error?.response?.data?.message || fallback;
+export const apiMessage = (error: any, fallback = 'Could not save. Try again.'): string => error?.response?.data?.message || (isConnectionError(error) ? error.message : fallback);
 
 /** True when the API asks "is this the same payment again?". */
 export const isPossibleDuplicate = (error: any): boolean => error?.response?.data?.code === 'POSSIBLE_DUPLICATE';

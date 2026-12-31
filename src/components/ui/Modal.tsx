@@ -1,6 +1,8 @@
 import { X } from 'lucide-react';
 import { Children, isValidElement, ReactNode, useEffect } from 'react';
+import { useCloseGuard } from '../../hooks/useCloseGuard';
 import { cn } from '../../lib/utils';
+import LeaveQuestion from './LeaveQuestion';
 
 export interface ModalProps {
   isOpen: boolean;
@@ -9,6 +11,8 @@ export interface ModalProps {
   children: ReactNode;
   size?: 'sm' | 'md' | 'lg' | 'xl';
   showCloseButton?: boolean;
+  /** Something typed is not saved yet. Left out, the modal works it out from typing. */
+  dirty?: boolean;
 }
 
 export default function Modal({
@@ -18,7 +22,10 @@ export default function Modal({
   children,
   size = 'md',
   showCloseButton = true,
+  dirty,
 }: ModalProps) {
+  const { tryClose, asking, markTyped, stay } = useCloseGuard(isOpen, onClose, dirty);
+
   useEffect(() => {
     if (isOpen) {
       document.body.style.overflow = 'hidden';
@@ -56,7 +63,7 @@ export default function Modal({
       {/* Overlay with blur, below content */}
       <div
         className="absolute inset-0 bg-black/60 backdrop-blur-sm z-40"
-        onClick={onClose}
+        onClick={tryClose}
         aria-hidden="true"
       />
       {/* Modal content, always above overlay, no blur */}
@@ -77,17 +84,20 @@ export default function Modal({
             )}
             {showCloseButton && (
               <button
-                onClick={onClose}
-                className="-mr-2 rounded-lg p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+                onClick={tryClose}
+                aria-label="Close"
+                className="-mr-2 rounded-lg p-2.5 text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
                 data-testid="modal-close-btn"
               >
-                <X className="w-4 h-4" />
+                <X className="h-5 w-5" />
               </button>
             )}
           </div>
         )}
 
-        <div className="flex-1 overflow-y-auto px-4 py-4 sm:px-5">
+        {asking && <LeaveQuestion onStay={stay} onLeave={onClose} />}
+
+        <div className="flex-1 overflow-y-auto px-4 py-4 sm:px-5" onChange={markTyped}>
           {bodyContent}
         </div>
 
@@ -99,7 +109,7 @@ export default function Modal({
 
 export function ModalFooter({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <div className={cn('flex-shrink-0 border-t border-slate-200 bg-slate-50 px-4 py-3 dark:border-slate-800 dark:bg-slate-950/40 sm:px-5', 'flex items-center justify-end gap-2.5', className)}>
+    <div className={cn('flex-shrink-0 border-t border-slate-200 bg-slate-50 px-4 py-3 dark:border-slate-800 dark:bg-slate-950/40 sm:px-5', 'flex flex-wrap items-center justify-end gap-2.5', className)}>
       {children}
     </div>
   );

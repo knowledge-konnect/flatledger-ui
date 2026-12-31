@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router-dom';
 import DashboardLayout from '../components/layout/DashboardLayout';
 import Badge from '../components/ui/Badge';
 import Button from '../components/ui/Button';
+import LoadFailed from '../components/ui/LoadFailed';
 import LoadingSpinner from '../components/ui/LoadingSpinner';
 import Modal, { ModalFooter } from '../components/ui/Modal';
 import PageHeader from '../components/ui/PageHeader';
@@ -57,7 +58,7 @@ function BillingToggle({
             className={cn(
               'px-4 py-2 rounded-full text-sm font-semibold transition-all capitalize',
               billingCycle === cycle
-                ? 'bg-emerald-600 text-white shadow-sm'
+                ? 'bg-emerald-700 text-white shadow-sm'
                 : 'text-slate-600 dark:text-slate-300 hover:text-emerald-700'
             )}
           >
@@ -155,14 +156,15 @@ export default function SubscriptionManagement() {
 
   // ─── Status config ──────────────────────────────────────────────────────────
   const isExpired = status === 'expired';
-  const canChoosePlan = isAdmin && status !== 'active';
+  const canChoosePlan = isAdmin && status !== null && status !== 'active';
   const heading = status === 'active' ? `${planName ?? 'Your'} plan`
     : status === 'trial' ? trialDaysRemaining !== null ? `${trialDaysRemaining} ${trialDaysRemaining === 1 ? 'day' : 'days'} left` : 'Free trial'
-      : isExpired ? 'Your plan has ended' : status === 'cancelled' ? 'Your plan is cancelled' : 'No plan yet';
+      : isExpired ? `Your ${currentSub.onlyTrial ? 'free trial' : 'plan'} has ended` : status === 'cancelled' ? 'Your plan is cancelled' : 'No plan yet';
   const detail = status === 'active'
     ? [subscribedAmount ? `${formatCurrency(subscribedAmount)} a ${billingInterval}` : '', currentPeriodEnd ? `Paid until ${formatDate(currentPeriodEnd)}` : ''].filter(Boolean).join('. ')
     : status === 'trial' && trialEnd ? `Free until ${formatDate(trialEnd)}. Choose a plan before that to keep going.`
-      : 'Your data is safe. Choose a plan to add and change entries again.';
+      : status === 'cancelled' && currentPeriodEnd ? `You can use everything until ${formatDate(currentPeriodEnd)}.`
+      : 'You can still see and download your accounts. Choose a plan to add and change entries again.';
 
   const pickSelectedPlan = (group: PlanGroup) => {
     const plan = pickPlanForCycle(group, billingCycle);
@@ -193,14 +195,17 @@ export default function SubscriptionManagement() {
       <div className="mx-auto max-w-4xl space-y-6">
         <PageHeader title="Subscription" description="Your plan and payments to FlatLedger" />
 
-        {(error || paymentError) && (
+        {status === null && loading && <LoadingSpinner centered />}
+        {status === null && !loading && <LoadFailed what="your plan" onRetry={handleRefreshStatus} />}
+
+        {status !== null && (error || paymentError) && (
           <div role="alert" className="flex items-center justify-between gap-4 rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-[15px] text-red-800 dark:border-red-900 dark:bg-red-950/30 dark:text-red-200">
             {paymentError || error}
             <Button variant="ghost" size="sm" onClick={() => { clearError(); setPaymentError(null); }}>Close</Button>
           </div>
         )}
 
-        <section className="card flex flex-wrap items-center justify-between gap-4">
+        {status !== null && <section className="card flex flex-wrap items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-3">
               <h2 className="text-xl font-semibold">{heading}</h2>
@@ -209,11 +214,11 @@ export default function SubscriptionManagement() {
             <p className="mt-1 text-[15px]">{detail}</p>
           </div>
           <div className="flex gap-2">
-            {isAdmin && status === null && <Button onClick={handleCreateTrial} disabled={loading}>Start free trial</Button>}
+            {isAdmin && status === 'none' && <Button onClick={handleCreateTrial} disabled={loading}>Start free trial</Button>}
             {isAdmin && status === 'active' && <Button variant="ghost" onClick={() => setShowCancelConfirm(true)}>Cancel plan</Button>}
             <Button variant="ghost" onClick={handleRefreshStatus} disabled={loading || isRefreshing}>{isRefreshing ? 'Checking...' : 'Check again'}</Button>
           </div>
-        </section>
+        </section>}
 
         {canChoosePlan && (
           <section className="card">

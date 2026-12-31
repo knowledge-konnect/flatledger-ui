@@ -6,6 +6,7 @@ import type { FlatLedgerBillDto } from '../api/flatsApi';
 import { maintenanceApi } from '../api/maintenanceApi';
 import CorrectBillModal from '../components/CorrectBillModal';
 import DashboardLayout from '../components/layout/DashboardLayout';
+import { PlanButton, PlanLink } from '../components/ui/PlanButton';
 import ReceiptPanel from '../components/maintenance/ReceiptPanel';
 import Badge from '../components/ui/Badge';
 import Button from '../components/ui/Button';
@@ -65,7 +66,7 @@ export default function MaintenanceLedger() {
             className="mb-0 mt-1"
             title={ledger?.flatNo ? `Flat ${ledger.flatNo}` : 'Flat'}
             description={ledger?.ownerName}
-            actions={isAdmin && ledger?.flatNo && <Link to={`/maintenance?flat=${encodeURIComponent(ledger.flatNo)}`} className="btn btn-primary">Add payment</Link>}
+            actions={isAdmin && ledger?.flatNo && <PlanLink to={`/maintenance?add=1&flat=${encodeURIComponent(ledger.flatNo)}`} className="btn btn-primary">Add payment</PlanLink>}
           />
         </div>
 
@@ -118,7 +119,7 @@ export default function MaintenanceLedger() {
                         <td className="text-right tabular-nums">{formatCurrency(bill.paidAmount)}</td>
                         <td className={`text-right font-semibold tabular-nums ${bill.balanceAmount > 0 ? 'text-red-700 dark:text-red-400' : ''}`}>{bill.balanceAmount > 0 ? formatCurrency(bill.balanceAmount) : '—'}</td>
                         <td><BillStatus bill={bill} /></td>
-                        {isAdmin && <td className="text-right">{bill.billPublicId && <Button variant="ghost" size="sm" onClick={() => setCorrecting(bill)}>Correct</Button>}</td>}
+                        {isAdmin && <td className="text-right">{bill.billPublicId && <PlanButton variant="ghost" size="sm" onClick={() => setCorrecting(bill)}>Correct</PlanButton>}</td>}
                       </tr>
                     ))}
                     {bills.length === 0 && <tr><td colSpan={6} className="py-10 text-center">No bills yet.</td></tr>}

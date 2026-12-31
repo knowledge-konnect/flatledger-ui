@@ -123,9 +123,9 @@ export default function FundLedgerPage() {
                   <tr>
                     <th className="text-left">Date</th>
                     <th className="text-left">Details</th>
-                    <th className="text-left">Note</th>
-                    <th className="text-right">Income</th>
-                    <th className="text-right">Expense</th>
+                    <th className="hidden sm:table-cell text-left">Note</th>
+                    <th className="text-right"><span className="sm:hidden">Amount</span><span className="hidden sm:inline">Income</span></th>
+                    <th className="hidden text-right sm:table-cell">Expense</th>
                     <th className="text-right">Balance</th>
                   </tr>
                 </thead>
@@ -133,10 +133,13 @@ export default function FundLedgerPage() {
                   {paginatedEntries.map((e, i) => (
                     <tr key={startIndex + i}>
                       <td className="whitespace-nowrap">{fmtDate(e.date)}</td>
-                      <td>{e.entry_type === 'opening_fund' ? 'Opening balance' : e.reference || '—'}</td>
-                      <td className="max-w-xs truncate">{e.notes || '—'}</td>
-                      <td className="text-right tabular-nums text-emerald-800 dark:text-emerald-400">{e.credit ? formatCurrency(e.credit) : ''}</td>
-                      <td className="text-right tabular-nums">{e.debit ? formatCurrency(e.debit) : ''}</td>
+                      <td>{e.entry_type === 'opening_fund' ? 'Opening balance' : e.reference?.replace(' - Unknown', '') || '—'}</td>
+                      <td className="hidden sm:table-cell max-w-xs truncate">{e.notes || '—'}</td>
+                      <td className="text-right tabular-nums text-emerald-800 dark:text-emerald-400">
+                        {e.credit ? formatCurrency(e.credit) : ''}
+                        {e.debit ? <span className="text-slate-900 dark:text-white sm:hidden">−{formatCurrency(e.debit)}</span> : null}
+                      </td>
+                      <td className="hidden text-right tabular-nums sm:table-cell">{e.debit ? formatCurrency(e.debit) : ''}</td>
                       <td className="text-right font-semibold tabular-nums">{formatCurrency(e.running_balance)}</td>
                     </tr>
                   ))}

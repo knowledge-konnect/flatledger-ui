@@ -20,7 +20,7 @@ export default function FilterTabs<T extends string>({ label, tabs, value, onCha
             type="button"
             aria-pressed={active}
             onClick={() => onChange(tab.key)}
-            className={cn('inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-[15px] font-medium', active ? 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800')}
+            className={cn('inline-flex items-center gap-2 rounded-lg px-3 py-2 sm:py-1.5 text-[15px] font-medium', active ? 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800')}
           >
             {tab.label}
             {tab.count !== undefined && <span className={cn('rounded-md px-1.5 text-xs tabular-nums', active ? 'bg-white text-emerald-900 dark:bg-emerald-900 dark:text-emerald-100' : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300')}>{tab.count}</span>}

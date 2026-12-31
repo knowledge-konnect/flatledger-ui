@@ -1,9 +1,12 @@
-﻿import { useQueryClient } from '@tanstack/react-query';
-import { AlertCircle, Check, Clock, Copy, KeyRound, Plus, ShieldCheck, Trash, Users as UsersIcon } from 'lucide-react';
+﻿import { useOpenFromLink } from '../hooks/useOpenFromLink';
+import { useQueryClient } from '@tanstack/react-query';
+import { Check, Clock, Copy, KeyRound, Plus, ShieldCheck, Trash, Users as UsersIcon } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { FlatDto } from '../api/flatsApi';
 import { User, usersApi } from '../api/usersApi';
 import DashboardLayout from '../components/layout/DashboardLayout';
+import LoadFailed from '../components/ui/LoadFailed';
+import { PlanButton } from '../components/ui/PlanButton';
 import Badge from '../components/ui/Badge';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
@@ -39,6 +42,7 @@ import { useAuth } from '../contexts/AuthProvider';
 
 export default function Users() {
   const [showModal, setShowModal] = useState(false);
+  useOpenFromLink(true, () => setShowModal(true));
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [showCredentialsModal, setShowCredentialsModal] = useState(false);
   const [createdCredentials, setCreatedCredentials] = useState<{ loginId: string; password: string; name: string } | null>(null);
@@ -66,7 +70,7 @@ export default function Users() {
   const [selectedFlatPublicId, setSelectedFlatPublicId] = useState<string>('');
 
   // API hooks
-  const { data: usersData, isLoading, isError } = useUsers();
+  const { data: usersData, isLoading, isError, refetch } = useUsers();
   const createUserMutation = useCreateUser();
   const { showToast } = useToast();
   const { showErrorToast } = useApiErrorToast();
@@ -389,24 +393,15 @@ export default function Users() {
     );
   }
 
-  if (isError) {
-    return (
-      <DashboardLayout title="Members">
-        <div className="flex items-center justify-center py-20">
-          <div className="flex items-center gap-3 p-4 rounded-xl bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-400">
-            <AlertCircle className="w-5 h-5 flex-shrink-0" />
-            <span className="text-sm font-medium">Could not load members. Refresh the page to try again.</span>
-          </div>
-        </div>
-      </DashboardLayout>
-    );
+  if (isError && !usersData) {
+    return <DashboardLayout title="Members"><LoadFailed what="the members" onRetry={refetch} /></DashboardLayout>;
   }
 
   return (
     <DashboardLayout title="Members">
       <div>
         <div className="space-y-6">
-          <PageHeader title="Members" description="People who can log in to this society's accounts" actions={isAdmin && <Button onClick={() => setShowModal(true)}><Plus className="h-4 w-4" />Add member</Button>} />
+          <PageHeader title="Members" description="People who can log in to this society's accounts" actions={isAdmin && <PlanButton onClick={() => setShowModal(true)}><Plus className="h-4 w-4" />Add member</PlanButton>} />
 
           <Totals items={[
             { label: 'Total members', value: String(users.length), icon: UsersIcon, note: 'Can open these accounts' },
@@ -424,25 +419,25 @@ export default function Users() {
                 <thead>
                   <tr>
                     <th className="text-left">Name</th>
-                    <th className="text-left">Phone</th>
-                    <th className="text-left">Role</th>
+                    <th className="hidden sm:table-cell text-left">Phone</th>
+                    <th className="hidden sm:table-cell text-left">Role</th>
                     <th className="text-left">Status</th>
-                    <th className="text-left">Last login</th>
+                    <th className="hidden sm:table-cell text-left">Last login</th>
                     <th><span className="sr-only">Actions</span></th>
                   </tr>
                 </thead>
                 <tbody>
                   {filteredUsers.map((member) => (
                     <tr key={member.publicId}>
-                      <td><PersonCell name={member.name} note={member.email} /></td>
-                      <td className="whitespace-nowrap">{member.mobile || '—'}</td>
-                      <td><Badge variant={/admin/i.test(member.roleDisplayName ?? '') ? 'success' : /treasurer/i.test(member.roleDisplayName ?? '') ? 'info' : 'neutral'}>{member.roleDisplayName}</Badge></td>
+                      <td className="max-w-[9.5rem] sm:max-w-none"><PersonCell name={member.name} note={member.email} /><span className="mt-1 block text-sm sm:hidden">{member.roleDisplayName}</span></td>
+                      <td className="hidden sm:table-cell whitespace-nowrap">{member.mobile || '—'}</td>
+                      <td className="hidden sm:table-cell"><Badge variant={/admin/i.test(member.roleDisplayName ?? '') ? 'success' : /treasurer/i.test(member.roleDisplayName ?? '') ? 'info' : 'neutral'}>{member.roleDisplayName}</Badge></td>
                       <td>{!member.isActive ? <Badge variant="error">Not active</Badge> : member.lastLogin ? <Badge variant="success">Active</Badge> : <Badge variant="warning">Not logged in yet</Badge>}</td>
-                      <td className="whitespace-nowrap">{member.lastLogin ? formatDate(member.lastLogin) : '—'}</td>
+                      <td className="hidden sm:table-cell whitespace-nowrap">{member.lastLogin ? formatDate(member.lastLogin) : '—'}</td>
                       <td className="whitespace-nowrap text-right">
                         {isAdmin && (
                           <>
-                            <Button
+                            <PlanButton
                               variant="ghost"
                               size="sm"
                               aria-label={`Edit ${member.name}`}
@@ -457,10 +452,10 @@ export default function Users() {
                               }}
                             >
                               Edit
-                            </Button>
-                            <Button variant="ghost" size="sm" aria-label={`Delete ${member.name}`} onClick={() => { setDeleteTarget(member); setShowDeleteModal(true); }}>
+                            </PlanButton>
+                            <PlanButton variant="ghost" size="sm" aria-label={`Delete ${member.name}`} onClick={() => { setDeleteTarget(member); setShowDeleteModal(true); }}>
                               <Trash className="h-4 w-4" />
-                            </Button>
+                            </PlanButton>
                           </>
                         )}
                       </td>

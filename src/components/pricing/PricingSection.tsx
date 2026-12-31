@@ -163,7 +163,7 @@ function BillingToggle({
           onClick={() => setBillingCycle('monthly')}
           className={`px-5 py-2 rounded-full text-sm font-semibold transition-all duration-200 ${
             billingCycle === 'monthly'
-              ? 'bg-emerald-600 text-white shadow-sm'
+              ? 'bg-emerald-700 text-white shadow-sm'
               : 'text-slate-700 dark:text-emerald-100 hover:text-emerald-700 dark:hover:text-emerald-300'
           }`}
         >
@@ -174,7 +174,7 @@ function BillingToggle({
           onClick={() => setBillingCycle('yearly')}
           className={`px-5 py-2 rounded-full text-sm font-semibold transition-all duration-200 ${
             billingCycle === 'yearly'
-              ? 'bg-emerald-600 text-white shadow-sm'
+              ? 'bg-emerald-700 text-white shadow-sm'
               : 'text-slate-700 dark:text-emerald-100 hover:text-emerald-700 dark:hover:text-emerald-300'
           }`}
         >

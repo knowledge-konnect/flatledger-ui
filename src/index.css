@@ -185,7 +185,7 @@
   }
 
   .btn-sm {
-    @apply h-8 min-h-[32px] px-3 text-sm rounded-lg;
+    @apply h-10 px-2.5 text-sm rounded-lg sm:h-8 sm:px-3 sm:min-h-[32px];
   }
 
   .btn-lg {
@@ -409,11 +409,12 @@
   }
 
   .table {
-    @apply w-full text-[15px] text-slate-900 dark:text-slate-50 border-collapse;
+    /* relative: keeps the hidden labels inside, or they make the whole page wider than a phone. */
+    @apply relative w-full text-[15px] text-slate-900 dark:text-slate-50 border-collapse;
   }
 
   .table th {
-    @apply px-4 py-3 whitespace-nowrap;
+    @apply px-2 py-3 sm:whitespace-nowrap sm:px-4;
     @apply text-sm font-semibold;
   }
 
@@ -429,7 +430,7 @@
   }
 
   .table td {
-    @apply px-4 py-3 border-b border-slate-200 dark:border-slate-800;
+    @apply px-2 py-3 border-b border-slate-200 dark:border-slate-800 sm:px-4;
   }
 
   .table tbody tr:last-child td {

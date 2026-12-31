@@ -218,6 +218,7 @@ export default function Login() {
                     </button>
                   }
                   error={errors.password?.message}
+                  autoComplete="current-password"
                   data-testid="input-password"
                   {...register('password')}
                 />

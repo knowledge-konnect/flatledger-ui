@@ -126,10 +126,10 @@ export function ReportDates({ start, end, min, max, onChange }: { start: string;
           </button>
         );
       })}
-      <span className="ml-auto flex items-center gap-2">
-        <input type="date" aria-label="From" className="input h-10 w-44" value={start} min={min} max={end} onChange={(e) => e.target.value && onChange(e.target.value, end)} />
+      <span className="flex w-full items-center gap-2 sm:ml-auto sm:w-auto">
+        <input type="date" aria-label="From" className="input h-10 w-0 min-w-0 flex-1 sm:w-44 sm:flex-none" value={start} min={min} max={end} onChange={(e) => e.target.value && onChange(e.target.value, end)} />
         <span>to</span>
-        <input type="date" aria-label="To" className="input h-10 w-44" value={end} min={start} max={max} onChange={(e) => e.target.value && onChange(start, e.target.value)} />
+        <input type="date" aria-label="To" className="input h-10 w-0 min-w-0 flex-1 sm:w-44 sm:flex-none" value={end} min={start} max={max} onChange={(e) => e.target.value && onChange(start, e.target.value)} />
       </span>
     </div>
   );

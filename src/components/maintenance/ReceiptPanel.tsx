@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { maintenanceApi, type PaymentReceipt } from '../../api/maintenanceApi';
 import { formatCurrency, formatDate, formatPeriodLabel } from '../../lib/utils';
 import Button from '../ui/Button';
+import { PlanButton } from '../ui/PlanButton';
 import LoadingSpinner from '../ui/LoadingSpinner';
 import SidePanel from '../ui/SidePanel';
 
@@ -95,7 +96,7 @@ export default function ReceiptPanel({ receiptId, flatPublicId, onUndo, onClose 
           <Button className="w-full" size="lg" disabled={busy} onClick={() => run(() => shareReceipt(receiptId))}>Share on WhatsApp</Button>
           <div className="flex items-center justify-between">
             {flatPublicId ? <Link to={`/flats/${flatPublicId}/ledger`} className="text-sm font-medium text-primary hover:underline">All bills and payments</Link> : <span />}
-            {onUndo && !confirming && <Button variant="ghost" size="sm" onClick={() => setConfirming(true)}>Undo payment</Button>}
+            {onUndo && !confirming && <PlanButton variant="ghost" size="sm" onClick={() => setConfirming(true)}>Undo payment</PlanButton>}
           </div>
           {onUndo && confirming && (
             <div className="rounded-lg border border-slate-300 p-4 dark:border-slate-700">

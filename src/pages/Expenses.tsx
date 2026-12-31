@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { ExpenseResponse } from '../api/expensesApi';
 import CategoryDonut from '../components/charts/CategoryDonut';
 import DashboardLayout from '../components/layout/DashboardLayout';
+import { PlanButton } from '../components/ui/PlanButton';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 import LoadingSpinner from '../components/ui/LoadingSpinner';
@@ -21,6 +22,7 @@ import Totals from '../components/ui/Totals';
 import { useAuth } from '../contexts/AuthProvider';
 import { useApiErrorToast } from '../hooks/useApiErrorHandler';
 import { useCreateExpense, useDeleteExpense, useExpenseCategories, useExpensesByDateRange, useUpdateExpense } from '../hooks/useExpenses';
+import { useOpenFromLink } from '../hooks/useOpenFromLink';
 import { useSocietyPeriodBounds } from '../hooks/useSocietyPeriodBounds';
 import { axisLabelStyle, baseChartOptions, baseGrid, currencyK, currencyTooltip } from '../lib/chartOptions';
 import { getCurrentYearMonth } from '../lib/periodFilters';
@@ -63,7 +65,7 @@ export default function Expenses() {
   const { showToast } = useToast();
   const { showErrorToast } = useApiErrorToast();
 
-  const { register, handleSubmit, formState: { errors }, reset, setValue, setError } = useForm<ExpenseFormData>({
+  const { register, handleSubmit, formState: { errors, isDirty }, reset, setError } = useForm<ExpenseFormData>({
     resolver: zodResolver(expenseSchema),
   });
 
@@ -233,13 +235,11 @@ export default function Expenses() {
     setShowAddModal(true);
   };
 
+  useOpenFromLink(isAdmin, () => openAddExpenseModal());
+
   const handleEditExpense = (expense: ExpenseResponse) => {
     setSelectedExpense(expense);
-    setValue('date', expense.dateIncurred);
-    setValue('categoryCode', expense.categoryCode);
-    setValue('vendor', expense.vendor ?? '');
-    setValue('description', expense.description ?? '');
-    setValue('amount', String(expense.amount));
+    reset({ date: expense.dateIncurred, categoryCode: expense.categoryCode, vendor: expense.vendor ?? '', description: expense.description ?? '', amount: String(expense.amount) });
     setShowAddModal(true);
   };
 
@@ -279,7 +279,7 @@ export default function Expenses() {
           title="Expenses"
           description="Everything the society has spent"
           beside={<MonthSwitcher month={month} min={minMonth} max={maxMonth} onChange={setMonth} />}
-          actions={isAdmin && <Button onClick={() => openAddExpenseModal()}><Plus className="h-4 w-4" />Add expense</Button>}
+          actions={isAdmin && <PlanButton onClick={() => openAddExpenseModal()}><Plus className="h-4 w-4" />Add expense</PlanButton>}
         />
 
         {isLoading && <LoadingSpinner centered />}
@@ -338,8 +338,8 @@ export default function Expenses() {
                     <tr>
                       <th className="text-left">Date</th>
                       <th className="text-left">Category</th>
-                      <th className="text-left">Vendor</th>
-                      <th className="text-left">Note</th>
+                      <th className="hidden sm:table-cell text-left">Vendor</th>
+                      <th className="hidden sm:table-cell text-left">Note</th>
                       <th className="text-right">Amount</th>
                       <th><span className="sr-only">Actions</span></th>
                     </tr>
@@ -348,17 +348,17 @@ export default function Expenses() {
                     {shown.map((expense) => (
                       <tr key={expense.publicId}>
                         <td className="whitespace-nowrap">{formatDate(expense.dateIncurred)}</td>
-                        <td>{getCategoryLabel(expense.categoryCode)}</td>
-                        <td>{expense.vendor || '—'}</td>
-                        <td className="max-w-xs truncate" title={expense.description ?? undefined}>{expense.description || '—'}</td>
+                        <td>{getCategoryLabel(expense.categoryCode)}{expense.vendor && <span className="block text-sm text-slate-600 dark:text-slate-400 sm:hidden">{expense.vendor}</span>}</td>
+                        <td className="hidden sm:table-cell">{expense.vendor || '—'}</td>
+                        <td className="hidden sm:table-cell max-w-xs truncate" title={expense.description ?? undefined}>{expense.description || '—'}</td>
                         <td className="text-right font-semibold tabular-nums">{formatCurrency(expense.amount)}</td>
                         <td className="whitespace-nowrap text-right">
                           {isAdmin && (
                             <>
-                              <Button variant="ghost" size="sm" onClick={() => handleEditExpense(expense)}>Edit</Button>
-                              <Button variant="ghost" size="sm" aria-label="Delete expense" onClick={() => { setDeleteTarget(expense); setShowDeleteModal(true); }}>
+                              <PlanButton variant="ghost" size="sm" onClick={() => handleEditExpense(expense)}>Edit</PlanButton>
+                              <PlanButton variant="ghost" size="sm" aria-label="Delete expense" onClick={() => { setDeleteTarget(expense); setShowDeleteModal(true); }}>
                                 <Trash2 className="h-4 w-4" />
-                              </Button>
+                              </PlanButton>
                             </>
                           )}
                         </td>
@@ -380,6 +380,7 @@ export default function Expenses() {
             onClose={handleCloseModal}
             title={selectedExpense ? 'Edit expense' : 'Add expense'}
             size="md"
+            dirty={isDirty}
           >
             <form noValidate onSubmit={handleSubmit((d) => onSubmit(d, { closeAfterSave: true }))}>
               {formError && (
