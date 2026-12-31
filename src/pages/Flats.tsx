@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Building2, ChevronDown, ChevronUp, DoorOpen, Download, Home, IndianRupee, Plus, Trash, Upload } from 'lucide-react';
+import { Building2, ChevronDown, ChevronUp, DoorOpen, Download, Home, Plus, Trash, Upload } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router-dom';
@@ -19,7 +19,6 @@ import Pagination from '../components/ui/Pagination';
 import Select from '../components/ui/Select';
 import SearchBox from '../components/ui/SearchBox';
 import Totals from '../components/ui/Totals';
-import { useMaintenanceMonth } from '../hooks/useBilling';
 import { useDebounce } from '../hooks/useDebounce';
 import { useFlatStatuses } from '../hooks/useFlats';
 import { useSetupProgress } from '../hooks/useSetupProgress';
@@ -27,8 +26,6 @@ import { useKeyboardShortcut } from '../hooks/useKeyboardShortcut';
 import { useMaintenanceConfig } from '../hooks/useSocieties';
 import { exportCsv as exportCsvLib } from '../lib/exportCsv';
 import { logger } from '../lib/logger';
-import { getCurrentYearMonth } from '../lib/periodFilters';
-import { formatCurrency } from '../lib/utils';
 
 const flatSchema = z.object({
   flatNumber: z.string().min(1, 'Flat number is required'),
@@ -84,10 +81,10 @@ export default function Flats() {
   const [statusFilter, setStatusFilter] = useState('all');
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(10);
-  const [sortBy, setSortBy] = useState<'flatNumber' | 'ownerName' | 'maintenanceAmount'>('flatNumber');
+  const [sortBy, setSortBy] = useState<'flatNumber' | 'ownerName'>('flatNumber');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
 
-  const toggleSort = (field: 'flatNumber' | 'ownerName' | 'maintenanceAmount') => {
+  const toggleSort = (field: 'flatNumber' | 'ownerName') => {
     if (sortBy === field) {
       setSortDir(d => d === 'asc' ? 'desc' : 'asc');
     } else {
@@ -96,8 +93,8 @@ export default function Flats() {
     }
   };
 
-  const SortHead = ({ label, field, right }: { label: string; field: typeof sortBy; right?: boolean }) => (
-    <th className={right ? 'text-right' : 'text-left'} aria-sort={sortBy === field ? (sortDir === 'asc' ? 'ascending' : 'descending') : undefined}>
+  const SortHead = ({ label, field }: { label: string; field: typeof sortBy }) => (
+    <th className="text-left" aria-sort={sortBy === field ? (sortDir === 'asc' ? 'ascending' : 'descending') : undefined}>
       <button type="button" className="inline-flex items-center gap-1" onClick={() => toggleSort(field)}>
         {label}
         {sortBy === field && (sortDir === 'asc' ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />)}
@@ -382,8 +379,6 @@ export default function Flats() {
         cmp = a.flatNumber.localeCompare(b.flatNumber, undefined, { numeric: true });
       } else if (sortBy === 'ownerName') {
         cmp = (a.ownerName || '').localeCompare(b.ownerName || '');
-      } else if (sortBy === 'maintenanceAmount') {
-        cmp = a.maintenanceAmount - b.maintenanceAmount;
       }
       return sortDir === 'asc' ? cmp : -cmp;
     }),
@@ -394,8 +389,6 @@ export default function Flats() {
   const vacant = flats.filter((f) => isVacant(f.status)).length;
   const withTenant = flats.filter((f) => !isVacant(f.status) && (isTenant(f.status) || f.tenantName)).length;
   const statusTabs = [...new Set(flats.map((f) => f.status).filter(Boolean))].map((s) => ({ key: s, label: s, count: flats.filter((f) => f.status === s).length }));
-  const { data: thisMonth } = useMaintenanceMonth(getCurrentYearMonth());
-  const pendingOf = new Map((thisMonth?.flats ?? []).map((f) => [f.flatPublicId, f.toPay]));
 
   const total = processed.length;
   const start = page * pageSize;
@@ -408,7 +401,7 @@ export default function Flats() {
       showToast('No flats to download', 'info');
       return;
     }
-    const headers = ['Flat', 'Owner', 'Owner phone', 'Owner email', 'Tenant', 'Tenant phone', 'Occupied by', 'Monthly maintenance', 'Pending dues'];
+    const headers = ['Flat', 'Owner', 'Owner phone', 'Owner email', 'Tenant', 'Tenant phone', 'Occupied by', 'Monthly maintenance'];
     const rowsData = rows.map(r => ({
       'Flat': r.flatNumber,
       'Owner': r.ownerName,
@@ -418,7 +411,6 @@ export default function Flats() {
       'Tenant phone': r.tenantPhone,
       'Occupied by': r.status,
       'Monthly maintenance': r.maintenanceAmount,
-      'Pending dues': Math.max(0, pendingOf.get(r.publicId) ?? 0),
     }));
 
     exportCsvLib(rowsData, headers, 'flats.csv');
@@ -431,7 +423,7 @@ export default function Flats() {
         <div className="space-y-6">
           <PageHeader
             title="Flats"
-            description="Owners, tenants and monthly maintenance of every flat"
+            description="Owner and tenant details of every flat"
             actions={
               <>
                 <Button variant="outline" onClick={exportCsv} disabled={flats.length === 0}><Download className="h-4 w-4" />Download</Button>
@@ -455,7 +447,6 @@ export default function Flats() {
               { label: 'Total flats', value: String(flats.length), icon: Building2, note: 'In your society' },
               { label: 'Occupied', value: String(flats.length - vacant), icon: Home, note: `${flats.length - vacant - withTenant} by owners, ${withTenant} by tenants` },
               { label: 'Vacant', value: String(vacant), icon: DoorOpen, note: vacant === 0 ? 'No empty flats' : 'Empty now' },
-              { label: 'Monthly maintenance', value: formatCurrency(flats.reduce((sum, f) => sum + f.maintenanceAmount, 0)), icon: IndianRupee, note: 'From all flats together' },
             ]} />
           )}
 
@@ -486,8 +477,6 @@ export default function Flats() {
                         <SortHead label="Owner" field="ownerName" />
                         <th className="text-left">Tenant</th>
                         <th className="text-left">Occupied by</th>
-                        <SortHead label="Monthly maintenance" field="maintenanceAmount" right />
-                        <th className="text-right">Pending dues</th>
                         <th><span className="sr-only">Actions</span></th>
                       </tr>
                     </thead>
@@ -498,8 +487,6 @@ export default function Flats() {
                           <td><PersonCell name={flat.ownerName} note={flat.ownerPhone} /></td>
                           <td><PersonCell name={flat.tenantName} note={flat.tenantPhone} /></td>
                           <td>{flat.status ? <Badge variant={isVacant(flat.status) ? 'neutral' : isTenant(flat.status) ? 'info' : 'success'}>{flat.status}</Badge> : '—'}</td>
-                          <td className="text-right tabular-nums">{formatCurrency(flat.maintenanceAmount)}</td>
-                          <td className="text-right font-semibold tabular-nums text-red-700 dark:text-red-400">{(pendingOf.get(flat.publicId) ?? 0) > 0 ? formatCurrency(pendingOf.get(flat.publicId)!) : <span className="font-normal text-slate-600 dark:text-slate-400">—</span>}</td>
                           <td className="whitespace-nowrap text-right">
                             <Link to={`/flats/${flat.publicId}/ledger`} className="btn btn-ghost btn-sm text-primary">View</Link>
                             {isAdmin && (
