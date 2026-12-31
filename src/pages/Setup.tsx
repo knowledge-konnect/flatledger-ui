@@ -107,7 +107,7 @@ export default function Setup() {
     ),
     flats: (
       <>
-        <p className="text-[15px]">Add them one by one, or bring them from an Excel sheet. If a flat pays a different amount, you can change it there.</p>
+        <p className="text-[15px]">Add many together, such as 101 to 104, or bring them from an Excel sheet. If a flat pays a different amount, you can change it there.</p>
         <PlanLink to="/flats" className="btn btn-primary mt-4">Add flats</PlanLink>
       </>
     ),

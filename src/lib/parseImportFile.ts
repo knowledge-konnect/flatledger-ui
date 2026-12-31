@@ -1,6 +1,7 @@
 import Papa from 'papaparse';
 import { z } from 'zod';
-import { CreateFlatDto } from '../api/flatsApi';
+import type { CreateFlatDto, FlatStatusDto } from '../api/flatsApi';
+import { readExcel } from './readExcel';
 import { emailField, mobileField } from './validation';
 
 // ---------------------------------------------------------------------------
@@ -24,30 +25,13 @@ export interface ParsedFlatRow {
 // Zod schema for a single import row
 // ---------------------------------------------------------------------------
 
-const VALID_STATUS_CODES = ['owner_occupied', 'vacant', 'rented', 'under_maintenance'] as const;
-
-// Maps human-readable / display-name variants (lowercased) → API code
-const STATUS_ALIASES: Record<string, string> = {
-  'owner occupied':      'owner_occupied',
-  'owner_occupied':      'owner_occupied',
-  'owneroccupied':       'owner_occupied',
-  'owner':               'owner_occupied',
-  'occupied':            'owner_occupied',
-  'vacant':              'vacant',
-  'empty':               'vacant',
-  'unoccupied':          'vacant',
-  'rented':              'rented',
-  'tenant':              'rented',
-  'on rent':             'rented',
-  'on_rent':             'rented',
-  'under maintenance':   'under_maintenance',
-  'under_maintenance':   'under_maintenance',
-  'maintenance':         'under_maintenance',
-  'in maintenance':      'under_maintenance',
-};
-
-function normalizeStatusCode(raw: string): string {
-  return STATUS_ALIASES[raw.trim().toLowerCase()] ?? raw.trim();
+/** The society's own status code for words such as "Owner", "Rented" or "Empty". An unknown word is returned as it is. */
+function statusCodeOf(raw: string, statuses: FlatStatusDto[]): string {
+  const word = raw.trim().toLowerCase().replace(/_/g, ' ');
+  const names = (s: FlatStatusDto) => `${s.code.replace(/_/g, ' ')}|${s.displayName}`.toLowerCase();
+  const same = statuses.find((s) => names(s).split('|').includes(word));
+  const kind = [/tenant|rent/, /vacant|empty|unoccupied/, /owner|occupied/].find((k) => k.test(word));
+  return (same ?? (kind && statuses.find((s) => kind.test(names(s)))))?.code ?? raw.trim();
 }
 
 const rowSchema = z.object({
@@ -60,13 +44,7 @@ const rowSchema = z.object({
     .optional()
     .refine(v => !v || (!isNaN(Number(v)) && Number(v) > 0), 'Must be a positive number'),
   contactEmail: emailField.optional(),
-  statusCode: z
-    .string()
-    .optional()
-    .refine(
-      v => !v || VALID_STATUS_CODES.includes(v as typeof VALID_STATUS_CODES[number]),
-        `Must be one of: owner_occupied, vacant, rented, under_maintenance`
-    ),
+  statusCode: z.string().optional(),
 });
 
 // ---------------------------------------------------------------------------
@@ -81,6 +59,7 @@ const HEADER_ALIASES: Record<string, string> = {
   'flat number': 'flatNo',
   'flat_no': 'flatNo',
   'flat_number': 'flatNo',
+  'flat': 'flatNo',
   'unit': 'flatNo',
   'unit no': 'flatNo',
   'unit number': 'flatNo',
@@ -96,6 +75,7 @@ const HEADER_ALIASES: Record<string, string> = {
   'contactmobile': 'contactMobile',
   'contact mobile': 'contactMobile',
   'contact_mobile': 'contactMobile',
+  'owner phone': 'contactMobile',
   'mobile': 'contactMobile',
   'phone': 'contactMobile',
   'phone number': 'contactMobile',
@@ -107,6 +87,7 @@ const HEADER_ALIASES: Record<string, string> = {
   'maintenance amount': 'maintenanceAmount',
   'maintenance_amount': 'maintenanceAmount',
   'maintenance': 'maintenanceAmount',
+  'monthly maintenance': 'maintenanceAmount',
   'amount': 'maintenanceAmount',
   'monthly amount': 'maintenanceAmount',
 
@@ -114,6 +95,7 @@ const HEADER_ALIASES: Record<string, string> = {
   'contactemail': 'contactEmail',
   'contact email': 'contactEmail',
   'contact_email': 'contactEmail',
+  'owner email': 'contactEmail',
   'email': 'contactEmail',
   'email address': 'contactEmail',
 
@@ -122,6 +104,7 @@ const HEADER_ALIASES: Record<string, string> = {
   'status code': 'statusCode',
   'status_code': 'statusCode',
   'status': 'statusCode',
+  'occupied by': 'statusCode',
 };
 
 function normalizeHeader(raw: string): string {
@@ -147,7 +130,11 @@ function normalizeRow(rawRow: Record<string, unknown>): Record<string, string> {
 // Parse a single row and return errors / valid data
 // ---------------------------------------------------------------------------
 
-function validateRow(normalized: Record<string, string>, rowIndex: number): ParsedFlatRow {
+function validateRow(normalized: Record<string, string>, rowIndex: number, statuses: FlatStatusDto[]): ParsedFlatRow {
+  const statusCode = normalized['statusCode'] ? statusCodeOf(normalized['statusCode'], statuses) : undefined;
+  if (statusCode && !statuses.some((s) => s.code === statusCode)) {
+    return { rowIndex, raw: normalized, isValid: false, errors: { statusCode: `Use ${statuses.map((s) => s.displayName).join(', ')}.` } };
+  }
   const rawAmount = normalized['maintenanceAmount']?.trim();
 
   // Only validate the amount if the user actually provided one.
@@ -162,7 +149,7 @@ function validateRow(normalized: Record<string, string>, rowIndex: number): Pars
     contactMobile: normalized['contactMobile'] ?? '',
     maintenanceAmount: rawAmount || undefined,
     contactEmail: normalized['contactEmail'] || undefined,
-    statusCode: normalized['statusCode'] ? normalizeStatusCode(normalized['statusCode']) : undefined,
+    statusCode,
   });
 
   if (amountError) {
@@ -214,21 +201,23 @@ function validateRow(normalized: Record<string, string>, rowIndex: number): Pars
  * When Maintenance Amount is blank, the field is omitted from the payload
  * and the backend applies its own society maintenance config.
  */
-export async function parseImportFile(file: File): Promise<ParsedFlatRow[]> {
+export async function parseImportFile(file: File, statuses: FlatStatusDto[]): Promise<ParsedFlatRow[]> {
   const ext = file.name.split('.').pop()?.toLowerCase();
 
   let rawRows: Record<string, string>[];
 
   if (ext === 'csv') {
     rawRows = await parseCsv(file);
+  } else if (ext === 'xlsx') {
+    rawRows = await parseExcel(file);
   } else {
-    throw new Error('Please upload a .csv file. Download our template to see the correct format.');
+    throw new Error(ext === 'xls' ? 'This is an old Excel file. In Excel choose Save As, then Excel Workbook (.xlsx).' : 'Choose an Excel (.xlsx) or .csv file.');
   }
 
-  // Remove empty rows
-  const nonEmpty = rawRows.filter(r => Object.values(r).some(v => v.trim() !== ''));
+  // Leave out empty rows, and the notes that start with # in the older template.
+  const nonEmpty = rawRows.filter(r => Object.values(r).some(v => String(v ?? '').trim() !== '') && !Object.values(r)[0]?.trim().startsWith('#'));
 
-  return nonEmpty.map((row, idx) => validateRow(normalizeRow(row), idx));
+  return nonEmpty.map((row, idx) => validateRow(normalizeRow(row), idx, statuses));
 }
 
 function parseCsv(file: File): Promise<Record<string, string>[]> {
@@ -243,44 +232,15 @@ function parseCsv(file: File): Promise<Record<string, string>[]> {
   });
 }
 
-
-
-
-/**
- * Download a CSV template for flat imports
- * No external dependencies — pure CSV generation to avoid CSP eval() issues
- */
-export function downloadImportTemplate(): void {
-  const STATUS_OPTIONS = ['Owner Occupied', 'Vacant', 'Rented', 'Under Maintenance'];
-  
-  // CSV template content
-  const lines = [
-    // Header
-    ['Flat No', 'Owner Name', 'Mobile', 'Email', 'Status'].join(','),
-    // Sample rows
-    '101,Ramesh Kumar,9876543210,ramesh@example.com,Owner Occupied',
-    '102,Sunita Mehta,9123456789,,Vacant',
-    '103,Arjun Patel,9988776655,,Rented',
-    '',
-    '# INSTRUCTIONS:',
-    '# Flat No (required): Unique flat identifier (e.g., 101, A-201)',
-    '# Owner Name (optional): Full name of the flat owner',
-    '# Mobile (optional): 10-digit mobile number',
-    '# Email (optional): Owner email address',
-    `# Status (optional): Choose one of: ${STATUS_OPTIONS.join(', ')} - defaults to "Owner Occupied"`,
-    '# Maintenance Amount is configured automatically from society settings',
-    '# Delete sample rows before importing your data',
-  ];
-  
-  const csvContent = lines.join('\n');
-  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-  const link = document.createElement('a');
-  const url = URL.createObjectURL(blob);
-  link.setAttribute('href', url);
-  link.setAttribute('download', 'flats_import_template.csv');
-  link.style.visibility = 'hidden';
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(url);
+async function parseExcel(file: File): Promise<Record<string, string>[]> {
+  let sheet: string[][];
+  try {
+    sheet = await readExcel(file);
+  } catch {
+    throw new Error('This Excel file could not be read. Open it in Excel, save it again as .xlsx and try again.');
+  }
+  // The headings can be below a title, so start from the row that has a flat number heading.
+  const top = sheet.findIndex((row) => row.some((cell) => normalizeHeader(cell) === 'flatNo'));
+  if (top < 0) throw new Error('No "Flat No" heading found on the first sheet. Download the template to see the headings.');
+  return sheet.slice(top + 1).map((row) => Object.fromEntries(sheet[top].map((heading, i) => [heading, row[i] ?? ''])));
 }

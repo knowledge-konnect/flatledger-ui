@@ -1,5 +1,5 @@
 ﻿import {
-  Building2, User, Mail, Lock, MapPin, CheckCircle2,
+  Building2, User, Mail, Lock, MapPin, CheckCircle2, Eye, EyeOff,
   Users, IndianRupee, BarChart3, Receipt, Zap, PieChart,
 } from 'lucide-react';
 import { useForm } from 'react-hook-form';
@@ -46,6 +46,7 @@ export default function Signup() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [isLoading, setIsLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const { plans } = usePlans();
 
   // Resolve the plan name from the ?plan= query param if present
@@ -156,8 +157,8 @@ export default function Signup() {
       </div>
 
       {/* ── Right panel ── */}
-      <div className="w-full lg:w-[58%] h-full flex flex-col items-center justify-center px-12">
-        <div className="w-full max-w-[560px] animate-fade-in">
+      <div className="flex h-full w-full flex-col items-center overflow-y-auto px-4 py-6 sm:px-12 lg:w-[58%]">
+        <div className="my-auto w-full max-w-[560px] animate-fade-in">
           {/* Header */}
           <div className="flex items-center justify-between mb-6">
             <div>
@@ -184,12 +185,13 @@ export default function Signup() {
           <div className="card" data-testid="signup-form">
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-3">
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid gap-3 sm:grid-cols-2">
                 <Input
                   label={t('auth.signup.fullName')}
                   placeholder={t('auth.signup.fullNamePlaceholder')}
                   icon={<User className="w-4 h-4" />}
                   error={errors.name?.message}
+                  autoComplete="name"
                   data-testid="input-name"
                   {...register('name')}
                 />
@@ -199,6 +201,7 @@ export default function Signup() {
                   placeholder={t('auth.signup.emailPlaceholder')}
                   icon={<Mail className="w-4 h-4" />}
                   error={errors.email?.message}
+                  autoComplete="email"
                   data-testid="input-email"
                   {...register('email')}
                 />
@@ -206,7 +209,14 @@ export default function Signup() {
 
               <Input
                 label={t('auth.signup.password')}
-                type="password"
+                type={showPassword ? 'text' : 'password'}
+                rightIcon={
+                  <button type="button" className="-m-3 p-3 text-slate-500 hover:text-slate-700 dark:text-slate-400" onClick={() => setShowPassword((v) => !v)} aria-label={showPassword ? 'Hide password' : 'Show password'}>
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                }
+                helperText="At least 8 characters, with a capital letter, a small letter and a number."
+                autoComplete="new-password"
                 placeholder={t('auth.signup.passwordPlaceholder')}
                 icon={<Lock className="w-4 h-4" />}
                 error={errors.password?.message}
@@ -232,9 +242,9 @@ export default function Signup() {
                   <MapPin className="absolute left-3 top-3 w-4 h-4 text-slate-400 pointer-events-none" />
                   <textarea
                     placeholder={t('auth.signup.societyAddressPlaceholder')}
-                    rows={4}
+                    rows={2}
                     className={cn(
-                      'input pl-10 py-2.5 resize-none overflow-hidden min-h-[100px]',
+                      'input pl-10 py-2.5 resize-none overflow-hidden min-h-[72px]',
                       errors.societyAddress && 'input-error'
                     )}
                     data-testid="input-society-address"

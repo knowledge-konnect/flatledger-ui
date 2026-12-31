@@ -95,8 +95,8 @@ export default function DefaultersPage() {
                     <tr>
                       <th className="text-left">Flat</th>
                       <th className="text-left">Name</th>
-                      <th className="text-left">Unpaid since</th>
-                      <th className="text-left">Unpaid bills</th>
+                      <th className="hidden sm:table-cell text-left">Unpaid since</th>
+                      <th className="hidden sm:table-cell text-left">Unpaid bills</th>
                       <th className="text-right">Pending dues</th>
                       <th><span className="sr-only">Action</span></th>
                     </tr>
@@ -105,11 +105,11 @@ export default function DefaultersPage() {
                     {shown.map((d) => (
                       <tr key={d.flat_no}>
                         <td className="font-semibold">{d.flat_no}</td>
-                        <td><PersonCell name={d.owner_name} note={d.contact_mobile} /></td>
-                        <td>{d.oldest_due_period ? fmtPeriod(d.oldest_due_period) : 'Old dues'}</td>
-                        <td>{d.pending_months > 0 ? <Badge variant={d.pending_months >= 3 ? 'error' : 'warning'}>{d.pending_months} {d.pending_months === 1 ? 'month' : 'months'}</Badge> : '—'}</td>
+                        <td><PersonCell name={d.owner_name === 'Unknown' ? '' : d.owner_name} note={d.contact_mobile} /></td>
+                        <td className="hidden sm:table-cell">{d.oldest_due_period ? fmtPeriod(d.oldest_due_period) : 'Old dues'}</td>
+                        <td className="hidden sm:table-cell">{d.pending_months > 0 ? <Badge variant={d.pending_months >= 3 ? 'error' : 'warning'}>{d.pending_months} {d.pending_months === 1 ? 'month' : 'months'}</Badge> : '—'}</td>
                         <td className="text-right font-semibold tabular-nums text-red-700 dark:text-red-400">{formatCurrency(d.total_outstanding)}</td>
-                        <td className="text-right">{isAdmin && <PlanLink to={`/maintenance?flat=${encodeURIComponent(d.flat_no ?? '')}`} className="btn btn-outline btn-sm">Add payment</PlanLink>}</td>
+                        <td className="text-right">{isAdmin && <PlanLink to={`/maintenance?add=1&flat=${encodeURIComponent(d.flat_no ?? '')}`} className="btn btn-outline btn-sm">Add payment</PlanLink>}</td>
                       </tr>
                     ))}
                     {shown.length === 0 && <tr><td colSpan={6} className="py-10 text-center">No flats here.</td></tr>}

@@ -276,7 +276,7 @@ export default function SettingsPageRedesigned() {
             <nav className="space-y-4">
               {visibleSections.map(section => (
                 <div key={section.label}>
-                  <p className="px-3 mb-1 text-xs font-semibold uppercase tracking-widest text-slate-400 dark:text-slate-500">
+                  <p className="px-3 mb-1 text-xs font-semibold uppercase tracking-widest text-slate-600 dark:text-slate-300">
                     {section.label}
                   </p>
                   <div className="space-y-0.5">
@@ -306,7 +306,7 @@ export default function SettingsPageRedesigned() {
                           </span>
                           <span className="flex-1 truncate">{item.label}</span>
                           {isObNew && (
-                            <span className="text-xs font-semibold px-1.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 leading-none">
+                            <span className="text-xs font-semibold px-1.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 leading-none">
                               New
                             </span>
                           )}
@@ -350,7 +350,7 @@ export default function SettingsPageRedesigned() {
                       <div className="space-y-1">
                         <p className="text-xs font-medium text-slate-600 dark:text-slate-400">Email</p>
                         <p className="text-sm font-semibold text-base text-slate-900 dark:text-white">{profileFormData.email || '—'}</p>
-                        <p className="text-xs text-slate-400">This cannot be changed</p>
+                        <p className="text-xs text-slate-600 dark:text-slate-400">This cannot be changed</p>
                       </div>
                     </div>
                     <div className="border-t border-slate-100 dark:border-slate-800 pt-4">
@@ -525,7 +525,7 @@ export default function SettingsPageRedesigned() {
                           <div key={key} className="flex items-center justify-between py-3 border-b border-slate-100 dark:border-slate-800 last:border-0">
                             <div>
                               <p className="text-sm font-medium text-slate-800 dark:text-slate-200">{label}</p>
-                              <p className="text-xs text-slate-400">{desc}</p>
+                              <p className="text-xs text-slate-600 dark:text-slate-400">{desc}</p>
                             </div>
                             <button
                               onClick={() => handleToggleNotif(key, !isOn)}

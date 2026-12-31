@@ -3,7 +3,6 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { ErrorBoundary } from './components/shared/ErrorBoundary';
 import { FLAT_LEDGER_ICON_SIZES, FlatLedgerIcon } from './components/ui/FlatLedgerIcon';
-import MobileFAB from './components/ui/MobileFAB';
 import { AuthProvider, useAuth } from './contexts/AuthProvider';
 import { PUBLIC_PATHS } from './lib/publicPaths';
 import { RoleCode } from './types/roles';
@@ -142,7 +141,6 @@ function UserRoutes() {
           <Route path="*" element={isAuthenticated ? <Navigate to="/dashboard" replace /> : <NotFound />} />
         </Routes>
       </Suspense>
-      {isAuthenticated && <MobileFAB />}
     </>
   );
 }

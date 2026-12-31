@@ -11,7 +11,7 @@ interface Props {
 
 /** Previous / next month. Clicking the month opens the browser's month picker. */
 export default function MonthSwitcher({ month, min, max, onChange }: Props) {
-  const button = 'p-2.5 text-slate-600 hover:bg-slate-100 disabled:opacity-30 disabled:hover:bg-transparent dark:text-slate-300 dark:hover:bg-slate-800';
+  const button = 'p-3 text-slate-600 hover:bg-slate-100 disabled:opacity-30 disabled:hover:bg-transparent dark:text-slate-300 dark:hover:bg-slate-800';
   return (
     <div className="inline-flex items-center overflow-hidden rounded-lg border border-slate-300 bg-white dark:border-slate-700 dark:bg-slate-900">
       <button type="button" className={button} aria-label="Previous month" disabled={!!min && month <= min} onClick={() => onChange(shiftMonth(month, -1))}>

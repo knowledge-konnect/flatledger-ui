@@ -1,4 +1,5 @@
-﻿import { useQueryClient } from '@tanstack/react-query';
+﻿import { useOpenFromLink } from '../hooks/useOpenFromLink';
+import { useQueryClient } from '@tanstack/react-query';
 import { Check, Clock, Copy, KeyRound, Plus, ShieldCheck, Trash, Users as UsersIcon } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { FlatDto } from '../api/flatsApi';
@@ -41,6 +42,7 @@ import { useAuth } from '../contexts/AuthProvider';
 
 export default function Users() {
   const [showModal, setShowModal] = useState(false);
+  useOpenFromLink(true, () => setShowModal(true));
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [showCredentialsModal, setShowCredentialsModal] = useState(false);
   const [createdCredentials, setCreatedCredentials] = useState<{ loginId: string; password: string; name: string } | null>(null);
@@ -417,21 +419,21 @@ export default function Users() {
                 <thead>
                   <tr>
                     <th className="text-left">Name</th>
-                    <th className="text-left">Phone</th>
-                    <th className="text-left">Role</th>
+                    <th className="hidden sm:table-cell text-left">Phone</th>
+                    <th className="hidden sm:table-cell text-left">Role</th>
                     <th className="text-left">Status</th>
-                    <th className="text-left">Last login</th>
+                    <th className="hidden sm:table-cell text-left">Last login</th>
                     <th><span className="sr-only">Actions</span></th>
                   </tr>
                 </thead>
                 <tbody>
                   {filteredUsers.map((member) => (
                     <tr key={member.publicId}>
-                      <td><PersonCell name={member.name} note={member.email} /></td>
-                      <td className="whitespace-nowrap">{member.mobile || '—'}</td>
-                      <td><Badge variant={/admin/i.test(member.roleDisplayName ?? '') ? 'success' : /treasurer/i.test(member.roleDisplayName ?? '') ? 'info' : 'neutral'}>{member.roleDisplayName}</Badge></td>
+                      <td className="max-w-[9.5rem] sm:max-w-none"><PersonCell name={member.name} note={member.email} /><span className="mt-1 block text-sm sm:hidden">{member.roleDisplayName}</span></td>
+                      <td className="hidden sm:table-cell whitespace-nowrap">{member.mobile || '—'}</td>
+                      <td className="hidden sm:table-cell"><Badge variant={/admin/i.test(member.roleDisplayName ?? '') ? 'success' : /treasurer/i.test(member.roleDisplayName ?? '') ? 'info' : 'neutral'}>{member.roleDisplayName}</Badge></td>
                       <td>{!member.isActive ? <Badge variant="error">Not active</Badge> : member.lastLogin ? <Badge variant="success">Active</Badge> : <Badge variant="warning">Not logged in yet</Badge>}</td>
-                      <td className="whitespace-nowrap">{member.lastLogin ? formatDate(member.lastLogin) : '—'}</td>
+                      <td className="hidden sm:table-cell whitespace-nowrap">{member.lastLogin ? formatDate(member.lastLogin) : '—'}</td>
                       <td className="whitespace-nowrap text-right">
                         {isAdmin && (
                           <>

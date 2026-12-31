@@ -58,7 +58,7 @@ function BillingToggle({
             className={cn(
               'px-4 py-2 rounded-full text-sm font-semibold transition-all capitalize',
               billingCycle === cycle
-                ? 'bg-emerald-600 text-white shadow-sm'
+                ? 'bg-emerald-700 text-white shadow-sm'
                 : 'text-slate-600 dark:text-slate-300 hover:text-emerald-700'
             )}
           >

@@ -75,13 +75,13 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
           <div className="flex items-center gap-3">
             <button
               onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-              className="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors text-slate-500 dark:text-slate-400"
-              aria-label="Toggle sidebar"
+              className="-ml-2 flex h-11 w-11 items-center justify-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+              aria-label="Menu"
               aria-expanded={isSidebarOpen}
               aria-controls="sidebar"
               data-testid="menu-toggle"
             >
-              <Menu className="w-[18px] h-[18px]" />
+              <Menu className="h-5 w-5" />
             </button>
 
           </div>
@@ -90,14 +90,14 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
             {/* Theme toggle */}
             <button
               onClick={toggleTheme}
-              className="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors text-slate-500 dark:text-slate-400"
+              className="flex h-11 w-11 items-center justify-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
               aria-label={t('common.toggleTheme')}
               data-testid="theme-toggle"
             >
               {theme === 'light' ? (
-                <Moon className="w-4 h-4" />
+                <Moon className="h-5 w-5" />
               ) : (
-                <Sun className="w-4 h-4" />
+                <Sun className="h-5 w-5" />
               )}
             </button>
 
@@ -133,7 +133,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
             <div className="relative">
               <button
                 onClick={() => setIsProfileMenuOpen(!isProfileMenuOpen)}
-                className="flex items-center gap-2.5 px-2 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                className="flex min-h-[44px] min-w-[44px] items-center justify-center gap-2.5 px-2 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
                 aria-label="Profile menu"
                 data-testid="profile-menu-btn"
               >

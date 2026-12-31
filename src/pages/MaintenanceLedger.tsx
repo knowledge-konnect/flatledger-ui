@@ -66,7 +66,7 @@ export default function MaintenanceLedger() {
             className="mb-0 mt-1"
             title={ledger?.flatNo ? `Flat ${ledger.flatNo}` : 'Flat'}
             description={ledger?.ownerName}
-            actions={isAdmin && ledger?.flatNo && <PlanLink to={`/maintenance?flat=${encodeURIComponent(ledger.flatNo)}`} className="btn btn-primary">Add payment</PlanLink>}
+            actions={isAdmin && ledger?.flatNo && <PlanLink to={`/maintenance?add=1&flat=${encodeURIComponent(ledger.flatNo)}`} className="btn btn-primary">Add payment</PlanLink>}
           />
         </div>
 

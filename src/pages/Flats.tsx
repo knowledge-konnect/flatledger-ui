@@ -1,9 +1,10 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Building2, ChevronDown, ChevronUp, DoorOpen, Download, Home, Plus, Trash, Upload } from 'lucide-react';
+import { Building2, ChevronDown, ChevronUp, DoorOpen, Download, Home, ListPlus, Plus, Trash, Upload } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router-dom';
 import { z } from 'zod';
+import AddManyFlats from '../components/Flats/AddManyFlats';
 import ImportFlatsModal from '../components/Flats/ImportFlatsModal';
 import DashboardLayout from '../components/layout/DashboardLayout';
 import LoadFailed from '../components/ui/LoadFailed';
@@ -110,6 +111,7 @@ export default function Flats() {
   );
 
   const [showAddModal, setShowAddModal] = useState(false);
+  const [showAddMany, setShowAddMany] = useState(false);
   const [showImportModal, setShowImportModal] = useState(false);
   const [selectedFlat, setSelectedFlat] = useState<any>(null);
   const [isEditing, setIsEditing] = useState(false);
@@ -435,6 +437,7 @@ export default function Flats() {
               <>
                 <Button variant="outline" onClick={exportCsv} disabled={flats.length === 0}><Download className="h-4 w-4" />Download</Button>
                 {isAdmin && <PlanButton variant="outline" onClick={() => setShowImportModal(true)}><Upload className="h-4 w-4" />Import from Excel</PlanButton>}
+                {isAdmin && <PlanButton variant="outline" onClick={() => setShowAddMany(true)}><ListPlus className="h-4 w-4" />Add many</PlanButton>}
                 {isAdmin && <PlanButton onClick={openAddModal}><Plus className="h-4 w-4" />Add flat</PlanButton>}
               </>
             }
@@ -470,7 +473,7 @@ export default function Flats() {
               </div>
             ) : (!flats || flats.length === 0) ? (
               <div className="py-16">
-                <EmptyState title="No flats yet" description={isAdmin ? 'Add your flats one by one, or import them from Excel.' : 'Your admin has not added any flats yet.'} />
+                <EmptyState title="No flats yet" description={isAdmin ? 'Add many together, such as 101 to 104, or import them from Excel.' : 'Your admin has not added any flats yet.'} />
               </div>
             ) : processed.length === 0 ? (
               <p className="py-12 text-center text-[15px]">No flat matches your search.</p>
@@ -482,7 +485,7 @@ export default function Flats() {
                       <tr>
                         <SortHead label="Flat" field="flatNumber" />
                         <SortHead label="Owner" field="ownerName" />
-                        <th className="text-left">Tenant</th>
+                        <th className="hidden sm:table-cell text-left">Tenant</th>
                         <th className="text-left">Occupied by</th>
                         <th><span className="sr-only">Actions</span></th>
                       </tr>
@@ -492,10 +495,10 @@ export default function Flats() {
                         <tr key={flat.publicId}>
                           <td><Link to={`/flats/${flat.publicId}/ledger`} className="font-semibold text-primary hover:underline">{flat.flatNumber}</Link></td>
                           <td><PersonCell name={flat.ownerName} note={flat.ownerPhone} /></td>
-                          <td><PersonCell name={flat.tenantName} note={flat.tenantPhone} /></td>
+                          <td className="hidden sm:table-cell"><PersonCell name={flat.tenantName} note={flat.tenantPhone} /></td>
                           <td>{flat.status ? <Badge variant={isVacant(flat.status) ? 'neutral' : isTenant(flat.status) ? 'info' : 'success'}>{flat.status}</Badge> : '—'}</td>
                           <td className="whitespace-nowrap text-right">
-                            <Link to={`/flats/${flat.publicId}/ledger`} className="btn btn-ghost btn-sm text-primary">View</Link>
+                            <Link to={`/flats/${flat.publicId}/ledger`} className="btn btn-ghost btn-sm hidden text-primary sm:inline-flex">View</Link>
                             {isAdmin && (
                               <>
                                 <PlanButton variant="ghost" size="sm" aria-label={`Edit ${flat.flatNumber}`} onClick={() => openEditModal(flat)}>Edit</PlanButton>
@@ -648,6 +651,8 @@ export default function Flats() {
             </ModalFooter>
           </Modal>
         )}
+
+        {showAddMany && <AddManyFlats existing={safeApiFlats.map((f) => f.flatNo)} monthlyAmount={maintenanceConfig?.defaultMonthlyCharge} onClose={() => setShowAddMany(false)} />}
 
         {isAdmin && (
           <ImportFlatsModal

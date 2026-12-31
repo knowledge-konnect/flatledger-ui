@@ -4,8 +4,8 @@ import Modal, { ModalFooter } from '../ui/Modal';
 import Button from '../ui/Button';
 import { FileUpload } from '../ui/FileUpload';
 import Tooltip from '../ui/Tooltip';
-import { parseImportFile, downloadImportTemplate, ParsedFlatRow } from '../../lib/parseImportFile';
-import { useBulkCreateFlats } from '../../hooks/useFlats';
+import { parseImportFile, ParsedFlatRow } from '../../lib/parseImportFile';
+import { useBulkCreateFlats, useFlatStatuses } from '../../hooks/useFlats';
 import { BulkFlatFailure, FlatDto, CreateFlatDto } from '../../api/flatsApi';
 import { categorizeApiError } from '../../api/errorHandler';
 import { useToast } from '../ui/Toast';
@@ -71,6 +71,7 @@ export default function ImportFlatsModal({ isOpen, onClose, onSuccess }: ImportF
   const skipBilling = false;
 
   const bulkCreate = useBulkCreateFlats();
+  const { data: statuses } = useFlatStatuses();
   const { showToast } = useToast();
 
   const validRows = useMemo(() => parsedRows.filter(r => r.isValid), [parsedRows]);
@@ -112,7 +113,7 @@ export default function ImportFlatsModal({ isOpen, onClose, onSuccess }: ImportF
     setParseError(null);
     setIsParsing(true);
     try {
-      const rows = await parseImportFile(files[0]);
+      const rows = await parseImportFile(files[0], statuses ?? []);
       if (rows.length === 0) {
         setParseError('📄 No flats found in your file. Make sure your file has data rows below the header. Download our template to see the correct format.');
         setIsParsing(false);
@@ -132,11 +133,11 @@ export default function ImportFlatsModal({ isOpen, onClose, onSuccess }: ImportF
       setParsedRows(rows);
       setStep('preview');
     } catch (err) {
-      setParseError(err instanceof Error ? err.message : '❌ We couldn\'t read your file. Make sure it\'s a valid .csv file.');
+      setParseError(err instanceof Error ? err.message : '❌ We couldn\'t read your file. Make sure it\'s an Excel (.xlsx) or .csv file.');
     } finally {
       setIsParsing(false);
     }
-  }, []);
+  }, [statuses]);
 
   // -------------------------------------------------------------------------
   // Step 2 → Step 3: submit valid rows to backend (batched at 100)
@@ -235,7 +236,7 @@ export default function ImportFlatsModal({ isOpen, onClose, onSuccess }: ImportF
   const renderUploadStep = () => (
     <div className="space-y-3">
       <FileUpload
-        accept=".csv"
+        accept=".xlsx,.csv"
         maxSize={5}
         onFilesSelected={handleFilesSelected}
       />
@@ -407,9 +408,14 @@ export default function ImportFlatsModal({ isOpen, onClose, onSuccess }: ImportF
         </table>
       </div>
 
-      <p className="text-xs text-slate-400 dark:text-slate-500">
-        💡 Rows with errors will be skipped. Fix them in your file and import again.
+      <p className="text-sm text-slate-600 dark:text-slate-400">
+        Rows with errors will be skipped. Fix them in your file and import again.
       </p>
+      {parsedRows.some((r) => r.raw.maintenanceAmount) && (
+        <p className="text-sm text-slate-600 dark:text-slate-400">
+          Amounts in your file are not imported. Every flat gets your usual monthly maintenance; change a flat with Edit.
+        </p>
+      )}
       </>}
     </div>
   );
@@ -574,14 +580,7 @@ export default function ImportFlatsModal({ isOpen, onClose, onSuccess }: ImportF
               </button>
             </Tooltip>
           </div>
-          <button
-            type="button"
-            onClick={downloadImportTemplate}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 rounded-lg shadow-sm hover:shadow-md transition-all"
-          >
-            <Download className="w-3.5 h-3.5" />
-            Download Template
-          </button>
+          <a href="/flats-template.xlsx" download className="btn btn-primary"><Download className="h-4 w-4" />Download template</a>
           <Button variant="outline" onClick={handleClose}>Cancel</Button>
         </ModalFooter>
       );
@@ -637,11 +636,12 @@ export default function ImportFlatsModal({ isOpen, onClose, onSuccess }: ImportF
       {/* Main Import Modal */}
       <Modal
         isOpen={isOpen}
+        dirty={step === 'preview'}
         onClose={handleClose}
         title={titles[step]}
         size="xl"
       >
-        <div className="p-6">
+        <div className="sm:p-6">
           {/* Step indicator */}
           <div className="flex items-center gap-1.5 mb-5">
             {(['upload', 'preview', 'results'] as Step[]).map((s, i) => {

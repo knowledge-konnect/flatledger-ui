@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowDownLeft, ArrowUpRight, Clock, Landmark, Plus } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, Clock, Landmark, Plus, Share2 } from 'lucide-react';
 import type { MaintenanceMonth } from '../api/maintenanceApi';
 import CategoryDonut from '../components/charts/CategoryDonut';
 import IncomeExpenseChart from '../components/charts/IncomeExpenseChart';
+import NextSteps from '../components/dashboard/NextSteps';
 import DashboardLayout from '../components/layout/DashboardLayout';
 import LoadFailed from '../components/ui/LoadFailed';
+import Button from '../components/ui/Button';
 import { PlanLink } from '../components/ui/PlanButton';
 import LoadingSpinner from '../components/ui/LoadingSpinner';
 import MonthSwitcher from '../components/ui/MonthSwitcher';
@@ -18,6 +20,7 @@ import { useBillingStatus } from '../hooks/useBillingStatus';
 import { useDashboard } from '../hooks/useDashboard';
 import { useCurrentSubscription } from '../hooks/useCurrentSubscription';
 import { useSetupProgress } from '../hooks/useSetupProgress';
+import { useOwnSociety } from '../hooks/useSocieties';
 import { useSocietyPeriodBounds } from '../hooks/useSocietyPeriodBounds';
 import { getCurrentYearMonth } from '../lib/periodFilters';
 import { formatCurrency, formatDate, formatPeriodLabel, lastDayOf } from '../lib/utils';
@@ -43,6 +46,7 @@ export default function Dashboard() {
   const { data: billing } = useBillingStatus(month);
 
   const { data: maintenance } = useMaintenanceMonth(month);
+  const { data: society } = useOwnSociety();
 
   const snap = data?.snapshot;
   const pendingDues = snap?.total_member_outstanding ?? 0;
@@ -53,6 +57,19 @@ export default function Dashboard() {
   const lastMonth = months[months.length - 2];
   const flats = maintenance?.flats ?? [];
   const pendingFlats = flats.filter((f) => f.toPay > 0).length;
+  const balance = snap?.present_balance ?? snap?.bank_balance ?? 0;
+
+  // Totals only: no flat is named in the society's group.
+  const shareSummary = () => {
+    const text = [
+      `${society?.name ?? 'Society'}: ${formatPeriodLabel(month)}`,
+      `Income: ${formatCurrency(thisMonth?.income ?? 0)}`,
+      `Expenses: ${formatCurrency(snap?.total_expense ?? 0)}`,
+      `Society balance: ${formatCurrency(balance)}`,
+      pendingFlats > 0 ? `Pending dues: ${formatCurrency(pendingDues)} from ${pendingFlats} of ${flats.length} flats` : 'No pending dues. Thank you.',
+    ].join('\n');
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+  };
 
   return (
     <DashboardLayout title="Dashboard">
@@ -63,8 +80,9 @@ export default function Dashboard() {
           beside={<MonthSwitcher month={month} min={minMonth} max={maxMonth} onChange={setMonth} />}
           actions={isAdmin && (
             <>
-              <PlanLink to="/expenses" className="btn btn-outline"><Plus className="h-4 w-4" />Add expense</PlanLink>
-              <PlanLink to="/maintenance" className="btn btn-primary"><Plus className="h-4 w-4" />Add payment</PlanLink>
+              <Button variant="outline" onClick={shareSummary} disabled={!snap || !maintenance || !society}><Share2 className="h-4 w-4" />Share summary</Button>
+              <PlanLink to="/expenses?add=1" className="btn btn-outline"><Plus className="h-4 w-4" />Add expense</PlanLink>
+              <PlanLink to="/maintenance?add=1" className="btn btn-primary"><Plus className="h-4 w-4" />Add payment</PlanLink>
             </>
           )}
         />
@@ -75,9 +93,10 @@ export default function Dashboard() {
 
         {snap && !setup.isLoading && !setupPending && (
           <>
+            {isAdmin && <NextSteps hasPayment={months.some((m) => m.income > 0)} hasExpense={months.some((m) => m.expenses > 0)} />}
             <Totals
               items={[
-                { label: 'Society balance', value: formatCurrency(snap.present_balance ?? snap.bank_balance ?? 0), icon: Landmark, note: `At the end of ${formatPeriodLabel(month)}`, to: '/reports/fund-ledger' },
+                { label: 'Society balance', value: formatCurrency(balance), icon: Landmark, note: `At the end of ${formatPeriodLabel(month)}`, to: '/reports/fund-ledger' },
                 { label: 'Pending dues', value: formatCurrency(pendingDues), icon: Clock, note: pendingFlats > 0 ? `From ${pendingFlats} ${pendingFlats === 1 ? 'flat' : 'flats'}` : 'All flats have paid', tone: pendingDues > 0 ? 'due' : undefined, to: '/reports/defaulters' },
                 { label: 'Income this month', value: formatCurrency(thisMonth?.income ?? 0), icon: ArrowDownLeft, note: comparedTo(thisMonth?.income, lastMonth?.income, lastMonth?.label), to: '/reports/income-vs-expense' },
                 { label: 'Expenses this month', value: formatCurrency(snap.total_expense ?? 0), icon: ArrowUpRight, note: comparedTo(snap.total_expense, lastMonth?.expenses, lastMonth?.label), to: '/expenses' },
