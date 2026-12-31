@@ -177,7 +177,7 @@ export default function Navbar({ variant = 'landing' }: NavbarProps) {
               <Link to="/login">
                 <Button variant="secondary" size="sm">{t('nav.login')}</Button>
               </Link>
-              <Link to="/signup">
+              <Link to="/signup" className="hidden sm:block">
                 <Button size="sm">{t('nav.startFree')}</Button>
               </Link>
             </div>

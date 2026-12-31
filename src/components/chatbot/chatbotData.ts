@@ -335,7 +335,7 @@ export const FAQ_CATEGORIES: FAQCategory[] = [
       {
         question: 'How long is the free trial?',
         answer:
-          'FlatLedger offers a **30-day free trial** with full access to all features. No credit card is required to start. A trial countdown is shown in the sidebar during the trial period.',
+          'FlatLedger offers a **free trial of at least 30 days** with full access to all features. No credit card is required to start. A trial countdown is shown in the sidebar during the trial period.',
       },
       {
         question: 'What happens when my trial expires?',
@@ -367,12 +367,12 @@ export const LANDING_FAQ_CATEGORIES: FAQCategory[] = [
       {
         question: 'Is there a free trial?',
         answer:
-          'Yes! You get **30 days free** — no credit card required. Just sign up and start using the app immediately. Your trial includes all features with no restrictions.',
+          'Yes! You get **at least 30 days free** — no credit card required. Just sign up and start using the app immediately. Your trial includes all features with no restrictions.',
       },
       {
         question: 'How much does it cost after the trial?',
         answer:
-          '**₹199/month** (billed monthly) or **₹1,999/year** (billed once a year — saves you ₹389, roughly 2 months free). Both plans include all features.',
+          'It is one price for the whole society, paid monthly or yearly. All features are included. See the current price in the **Pricing** section of our website, or in **Settings → Subscription**.',
       },
       {
         question: 'Can I cancel anytime?',
@@ -387,7 +387,7 @@ export const LANDING_FAQ_CATEGORIES: FAQCategory[] = [
       {
         question: 'Is there a discount for yearly billing?',
         answer:
-          'Yes! The yearly plan at **₹1,999** saves you ₹389 compared to monthly billing (₹199 × 12 = ₹2,388). That is effectively 2 months free.',
+          'Yes. Paying yearly costs less than paying every month. The **Pricing** section shows how much you save.',
       },
     ],
   },

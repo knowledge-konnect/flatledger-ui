@@ -375,7 +375,7 @@ export default function ChatBot({ variant = 'dashboard' }: ChatBotProps) {
                     onClick={() => setIsOpen(false)}
                     className="flex items-center justify-center w-full py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-emerald-700 text-white text-xs font-semibold hover:from-emerald-700 hover:to-emerald-800 transition-all shadow-sm gap-1.5"
                   >
-                    Start Free Trial — 30 days free, no card needed →
+                    Start free trial, no card needed
                   </Link>
                 )}
                 {/* #3 — Email fallback for all variants */}

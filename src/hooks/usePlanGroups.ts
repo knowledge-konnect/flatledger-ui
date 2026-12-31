@@ -8,12 +8,10 @@ export interface PlanGroup {
   minOrder: number;
 }
 
-export const PLAN_META: Record<string, { flatLabel: string; sizeLabel: string }> = {
-  basic:      { flatLabel: 'Up to 25 Flats', sizeLabel: 'Small societies' },
-  standard:   { flatLabel: 'Up to 50 Flats', sizeLabel: 'Medium societies' },
-  '25_flats': { flatLabel: 'Up to 25 Flats', sizeLabel: 'Small societies' },
-  '50_flats': { flatLabel: 'Up to 50 Flats', sizeLabel: 'Medium societies' },
-};
+/** Flat limit of each plan, used only when the server does not send one. */
+const FLATS_BY_PLAN: Record<string, number> = { basic: 25, standard: 50 };
+
+const baseName = (plan: Plan) => plan.name.replace(/ - (Monthly|Yearly)$/i, '');
 
 export function groupPlans(plans: Plan[]): PlanGroup[] {
   const map: Record<string, { monthly?: Plan; yearly?: Plan; minOrder: number }> = {};
@@ -21,7 +19,8 @@ export function groupPlans(plans: Plan[]): PlanGroup[] {
   plans
     .filter((p) => p.isActive !== false)
     .forEach((p) => {
-      const key = p.planGroup ?? (p.maxFlats != null ? `flats_${p.maxFlats}` : p.id);
+      // The monthly and yearly price of one plan share a name, such as "Basic - Monthly".
+      const key = p.planGroup || baseName(p).toLowerCase();
       if (!map[key]) map[key] = { minOrder: Infinity };
 
       const dur = Number(p.durationMonths);
@@ -32,7 +31,7 @@ export function groupPlans(plans: Plan[]): PlanGroup[] {
     });
 
   return Object.entries(map)
-    .sort(([, a], [, b]) => a.minOrder - b.minOrder)
+    .sort(([, a], [, b]) => a.minOrder - b.minOrder || Number((a.monthly ?? a.yearly)?.price) - Number((b.monthly ?? b.yearly)?.price))
     .map(([key, g]) => ({
       key,
       monthlyPlan: g.monthly,
@@ -54,15 +53,9 @@ export function planBillingLabel(plan: Plan | null | undefined): string {
 }
 
 export function resolvePlanDisplay(plan: Plan, groupKey?: string) {
-  const rawTitle = plan.name.replace(/ - (Monthly|Yearly)$/i, '');
-  const metaKey = (groupKey ?? rawTitle).toLowerCase();
-  const meta = PLAN_META[metaKey] ?? PLAN_META[rawTitle.toLowerCase()];
-  const maxFlats = Number(plan.maxFlats ?? 0);
-
-  return {
-    title: meta?.flatLabel ?? (maxFlats > 0 ? `Up to ${maxFlats} Flats` : rawTitle),
-    sizeLabel: meta?.sizeLabel ?? plan.description ?? null,
-  };
+  const name = baseName(plan);
+  const maxFlats = Number(plan.maxFlats) || FLATS_BY_PLAN[(groupKey ?? name).toLowerCase()] || FLATS_BY_PLAN[name.toLowerCase()] || 0;
+  return { title: maxFlats > 0 ? `Up to ${maxFlats} flats` : name, maxFlats };
 }
 
 export function yearlySavingsLabel(groups: PlanGroup[]): string {

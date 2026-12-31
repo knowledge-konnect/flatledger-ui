@@ -16,7 +16,7 @@ const sections = [
   },
   {
     title: '4. Free Trial',
-    body: 'FlatLedger offers a 30-day free trial for new accounts. During the trial period, you have access to all features of the plan you select. No credit card is required to start the trial. At the end of the trial period, you may choose to subscribe to a paid plan to continue using the service. If you do not subscribe, your access will be restricted. Data entered during the trial period is retained for a reasonable period after the trial ends.',
+    body: 'FlatLedger offers a free trial of at least 30 days for new accounts. During the trial period, you have access to all features of the plan you select. No credit card is required to start the trial. At the end of the trial period, you may choose to subscribe to a paid plan to continue using the service. If you do not subscribe, your access will be restricted. Data entered during the trial period is retained for a reasonable period after the trial ends.',
   },
   {
     title: '5. Subscription Plans and Billing',

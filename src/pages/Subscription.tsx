@@ -53,13 +53,13 @@ export default function Subscription() {
       <section className="pt-12 md:pt-20 pb-6 md:pb-10 px-2 sm:px-4 lg:px-6 relative overflow-hidden bg-white dark:bg-slate-950">
         <div className="max-w-4xl mx-auto text-center space-y-6">
           <div className="inline-block px-4 py-2 bg-emerald-50 dark:bg-emerald-900/30 rounded-full border border-emerald-200 dark:border-emerald-700 animate-fade-in">
-            <p className="text-sm font-semibold text-emerald-600 dark:text-emerald-400">✨ 30-Day Free Trial • No Credit Card Required</p>
+            <p className="text-sm font-semibold text-emerald-600 dark:text-emerald-400">Free trial, no credit card needed</p>
           </div>
           <h1 className="text-5xl md:text-6xl font-extrabold text-slate-900 dark:text-white text-balance animate-slide-in-up leading-tight tracking-tight">
             Choose the Right Plan for Your Society
           </h1>
           <p className="text-xl md:text-2xl text-slate-700 dark:text-slate-200 max-w-2xl mx-auto leading-relaxed animate-slide-in-up font-medium" style={{ animationDelay: '0.1s' }}>
-            Get 30 days completely free. Manage flats, create bills, record payments, and generate reports. No credit card required.
+            Manage flats, create bills, record payments, and generate reports. No credit card required.
           </p>
         </div>
       </section>
@@ -90,7 +90,7 @@ export default function Subscription() {
               { title: 'Dashboard & reports', desc: 'Society balance, dues and recent entries at a glance.' },
               { title: 'Reports & exports', desc: 'Monthly and yearly reports downloadable instantly.' },
               { title: 'Unlimited users', desc: 'Add committee members with role-based access.' },
-              { title: '30-day free trial', desc: 'Full access, no credit card required.' },
+              { title: 'Free trial', desc: 'Full access, no credit card required.' },
             ].map((feature, i) => (
               <div key={i} className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/50 hover:border-emerald-300 dark:hover:border-emerald-600 hover:shadow-md transition-colors">
                 <h3 className="font-semibold text-slate-900 dark:text-white mb-1">{feature.title}</h3>
@@ -157,7 +157,7 @@ export default function Subscription() {
               },
               {
                 q: 'Is there a free trial?',
-                a: 'Yes, every society gets a 30-day free trial with full access to all features — billing, payments, expenses, and reports. No credit card required.',
+                a: 'Yes, every society gets a free trial of at least 30 days, with full access to all features — billing, payments, expenses, and reports. No credit card required.',
               },
               {
                 q: 'How are plans calculated?',
@@ -202,7 +202,7 @@ export default function Subscription() {
         <div className="max-w-4xl mx-auto text-center space-y-3">
           <h2 className="text-3xl md:text-4xl font-bold text-white">Ready to get started?</h2>
           <p className="text-lg text-white/90 max-w-2xl mx-auto">
-            Start your free trial today. Get 30 days completely free to manage your society. No credit card required.
+            Start your free trial today. No credit card required.
           </p>
           <button
             onClick={handleStartTrial}
