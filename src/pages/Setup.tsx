@@ -1,7 +1,9 @@
 import { Check } from 'lucide-react';
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import DashboardLayout from '../components/layout/DashboardLayout';
+import LoadFailed from '../components/ui/LoadFailed';
+import { PlanButton, PlanLink } from '../components/ui/PlanButton';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 import LoadingSpinner from '../components/ui/LoadingSpinner';
@@ -26,7 +28,7 @@ export default function Setup() {
   const { showToast } = useToast();
   const { user } = useAuth();
   const societyId = user?.societyPublicId || '';
-  const { steps, isLoading } = useSetupProgress();
+  const { steps, isLoading, isError, retry } = useSetupProgress();
   const { data: config } = useMaintenanceConfig(societyId);
   const saveConfig = useUpdateMaintenanceConfig(societyId);
   const startFromZero = useConfirmNoOpeningBalances();
@@ -100,22 +102,22 @@ export default function Setup() {
           </div>
         </fieldset>}
         <Input label="How much does each flat pay every month? (₹)" type="number" min={1} value={amount} onChange={(e) => setAmount(e.target.value)} error={error || undefined} />
-        <Button type="submit" isLoading={saveConfig.isPending || saveStartDate.isPending}>Save</Button>
+        <PlanButton type="submit" isLoading={saveConfig.isPending || saveStartDate.isPending}>Save</PlanButton>
       </form>
     ),
     flats: (
       <>
         <p className="text-[15px]">Add them one by one, or bring them from an Excel sheet. If a flat pays a different amount, you can change it there.</p>
-        <Link to="/flats" className="btn btn-primary mt-4">Add flats</Link>
+        <PlanLink to="/flats" className="btn btn-primary mt-4">Add flats</PlanLink>
       </>
     ),
     'opening-balance': (
       <>
         <p className="text-[15px]">Enter the society's balance{minDate ? ` on ${formatDate(minDate)}` : ''} and the old dues of each flat. If there are none, choose "No opening balance".</p>
         <div className="mt-4 flex flex-wrap gap-2">
-          <Link to="/settings/opening-balance" className="btn btn-primary">Enter opening balance</Link>
-          <Button variant="outline" isLoading={startFromZero.isPending} onClick={() => run(() => startFromZero.mutateAsync())}>No opening balance</Button>
-          <Link to="/flats" className="btn btn-ghost">Add more flats</Link>
+          <PlanLink to="/settings/opening-balance" className="btn btn-primary">Enter opening balance</PlanLink>
+          <PlanButton variant="outline" isLoading={startFromZero.isPending} onClick={() => run(() => startFromZero.mutateAsync())}>No opening balance</PlanButton>
+          <PlanLink to="/flats" className="btn btn-ghost">Add more flats</PlanLink>
         </div>
       </>
     ),
@@ -123,7 +125,7 @@ export default function Setup() {
 
   return (
     <DashboardLayout title="Setup">
-      {isLoading ? <LoadingSpinner centered /> : (
+      {isError ? <LoadFailed what="the setup" onRetry={retry} /> : isLoading ? <LoadingSpinner centered /> : (
         <div className="mx-auto max-w-2xl space-y-6">
           <div>
             <h1 className="page-header-title">{current === -1 ? 'You are ready' : 'Set up your society'}</h1>

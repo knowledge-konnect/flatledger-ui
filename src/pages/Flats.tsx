@@ -6,6 +6,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import { z } from 'zod';
 import ImportFlatsModal from '../components/Flats/ImportFlatsModal';
 import DashboardLayout from '../components/layout/DashboardLayout';
+import LoadFailed from '../components/ui/LoadFailed';
+import { PlanButton } from '../components/ui/PlanButton';
 import Badge from '../components/ui/Badge';
 import Button from '../components/ui/Button';
 import EmptyState from '../components/ui/EmptyState';
@@ -118,7 +120,7 @@ export default function Flats() {
   const isAdmin = isAdminRole(collectUserRoles(user));
   const navigate = useNavigate();
 
-  const { data: apiFlats, isLoading: apiFlatsLoading } = useFlats();
+  const { data: apiFlats, isLoading: apiFlatsLoading, isError: flatsFailed, refetch: refetchFlats } = useFlats();
   const setupProgress = useSetupProgress();
 
   const queryClient = useQueryClient();
@@ -432,8 +434,8 @@ export default function Flats() {
             actions={
               <>
                 <Button variant="outline" onClick={exportCsv} disabled={flats.length === 0}><Download className="h-4 w-4" />Download</Button>
-                {isAdmin && <Button variant="outline" onClick={() => setShowImportModal(true)}><Upload className="h-4 w-4" />Import from Excel</Button>}
-                {isAdmin && <Button onClick={openAddModal}><Plus className="h-4 w-4" />Add flat</Button>}
+                {isAdmin && <PlanButton variant="outline" onClick={() => setShowImportModal(true)}><Upload className="h-4 w-4" />Import from Excel</PlanButton>}
+                {isAdmin && <PlanButton onClick={openAddModal}><Plus className="h-4 w-4" />Add flat</PlanButton>}
               </>
             }
           />
@@ -455,7 +457,7 @@ export default function Flats() {
             ]} />
           )}
 
-          <div className="card overflow-hidden p-0">
+          {flatsFailed && !apiFlats ? <LoadFailed what="the flats" onRetry={refetchFlats} /> : <div className="card overflow-hidden p-0">
             {flats.length > 0 && (
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3 dark:border-slate-800">
                 <FilterTabs label="Occupied by" value={statusFilter} onChange={(s) => { setStatusFilter(s); setPage(0); }} tabs={[{ key: 'all', label: 'All flats', count: flats.length }, ...statusTabs]} />
@@ -496,10 +498,10 @@ export default function Flats() {
                             <Link to={`/flats/${flat.publicId}/ledger`} className="btn btn-ghost btn-sm text-primary">View</Link>
                             {isAdmin && (
                               <>
-                                <Button variant="ghost" size="sm" aria-label={`Edit ${flat.flatNumber}`} onClick={() => openEditModal(flat)}>Edit</Button>
-                                <Button variant="ghost" size="sm" aria-label={`Delete ${flat.flatNumber}`} onClick={() => { setDeleteTarget(flat); setShowDeleteModal(true); }}>
+                                <PlanButton variant="ghost" size="sm" aria-label={`Edit ${flat.flatNumber}`} onClick={() => openEditModal(flat)}>Edit</PlanButton>
+                                <PlanButton variant="ghost" size="sm" aria-label={`Delete ${flat.flatNumber}`} onClick={() => { setDeleteTarget(flat); setShowDeleteModal(true); }}>
                                   <Trash className="h-4 w-4" />
-                                </Button>
+                                </PlanButton>
                               </>
                             )}
                           </td>
@@ -516,7 +518,7 @@ export default function Flats() {
                 )}
               </>
             )}
-          </div>
+          </div>}
         </div>
 
         {isAdmin && (

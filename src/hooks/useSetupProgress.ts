@@ -18,6 +18,9 @@ export interface SetupProgress {
   isComplete: boolean;
   isOpeningBalancePending: boolean;
   isLoading: boolean;
+  /** Something did not load, so the steps are not known. */
+  isError: boolean;
+  retry: () => void;
   nextStep: SetupStep | null;
 }
 
@@ -34,12 +37,15 @@ export interface SetupProgress {
 export function useSetupProgress(): SetupProgress {
   const { user } = useAuth();
   const societyId = user?.societyPublicId || user?.societyId || '';
-  const { data: obStatus, isLoading: obLoading } = useOpeningBalanceStatus();
-  const { data: flats, isLoading: flatsLoading } = useFlats();
-  const { data: maintenanceConfig, isLoading: maintenanceConfigLoading } = useMaintenanceConfig(societyId);
+  const { data: obStatus, isError: obError, refetch: refetchOb } = useOpeningBalanceStatus();
+  const { data: flats, isError: flatsError, refetch: refetchFlats } = useFlats();
+  const { data: maintenanceConfig, isError: configError, refetch: refetchConfig } = useMaintenanceConfig(societyId);
+
+  // A step is "not done" only when the server has said so.
+  const isKnown = Boolean(obStatus && flats && maintenanceConfig);
 
   const progress = useMemo(() => {
-    if (obLoading || flatsLoading || maintenanceConfigLoading) {
+    if (!isKnown) {
       return {
         steps: [],
         progress: 0,
@@ -103,7 +109,11 @@ export function useSetupProgress(): SetupProgress {
       isLoading: false,
       nextStep: nextIncompleteStep,
     };
-  }, [obStatus, flats, obLoading, flatsLoading, maintenanceConfig, maintenanceConfigLoading]);
+  }, [obStatus, flats, maintenanceConfig, isKnown]);
 
-  return progress;
+  return {
+    ...progress,
+    isError: !isKnown && (obError || flatsError || configError),
+    retry: () => { refetchOb(); refetchFlats(); refetchConfig(); },
+  };
 }

@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import type { MaintenancePaymentDto, MonthFlat } from '../api/maintenanceApi';
 import DashboardLayout from '../components/layout/DashboardLayout';
+import { PlanButton, PlanLink } from '../components/ui/PlanButton';
 import PaymentPanel, { type SavedPayment } from '../components/maintenance/PaymentPanel';
 import ReceiptPanel, { shareReceipt } from '../components/maintenance/ReceiptPanel';
 import Badge from '../components/ui/Badge';
@@ -121,7 +122,7 @@ export default function Maintenance() {
           actions={(
             <>
               <Button variant="outline" onClick={download} disabled={flats.length === 0}><Download className="h-4 w-4" />Download</Button>
-              {isAdmin && <Button onClick={() => setPayFor('')} disabled={flats.length === 0}><Plus className="h-4 w-4" />Add payment</Button>}
+              {isAdmin && <PlanButton onClick={() => setPayFor('')} disabled={flats.length === 0}><Plus className="h-4 w-4" />Add payment</PlanButton>}
             </>
           )}
         />
@@ -159,8 +160,8 @@ export default function Maintenance() {
                     : startsMidMonth ? `Your accounts start from ${formatDate(minDate!)}, so the first bills are for ${formatPeriodLabel(shiftMonth(period, 1))}.`
                       : `Bills for ${formatPeriodLabel(period)} are not made yet.`}
                 </p>
-                {isAdmin && setupPending && <Link to="/setup" className="btn btn-outline btn-sm">Continue setup</Link>}
-                {isAdmin && !setupPending && !startsMidMonth && <Button variant="outline" size="sm" isLoading={makeBills.isPending} onClick={makeMonthBills}>Make bills</Button>}
+                {isAdmin && setupPending && <PlanLink to="/setup" className="btn btn-outline btn-sm">Continue setup</PlanLink>}
+                {isAdmin && !setupPending && !startsMidMonth && <PlanButton variant="outline" size="sm" isLoading={makeBills.isPending} onClick={makeMonthBills}>Make bills</PlanButton>}
               </div>
             )}
 
@@ -242,7 +243,7 @@ export default function Maintenance() {
                           <td className="text-right">
                             <span className="inline-flex justify-end gap-1">
                               {f.lastReceiptId && <Button variant="ghost" size="sm" onClick={() => setReceiptOf({ receiptId: f.lastReceiptId!, flatPublicId: f.flatPublicId })}>Receipt</Button>}
-                              {f.toPay > 0 && isAdmin && <Button variant="outline" size="sm" onClick={() => setPayFor(f.flatPublicId)}>Add payment</Button>}
+                              {f.toPay > 0 && isAdmin && <PlanButton variant="outline" size="sm" onClick={() => setPayFor(f.flatPublicId)}>Add payment</PlanButton>}
                             </span>
                           </td>
                         </tr>

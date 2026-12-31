@@ -22,6 +22,7 @@ import React, { useEffect, useState } from "react"
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import DashboardLayout from "../components/layout/DashboardLayout"
 import Button from "../components/ui/Button"
+import { PlanButton } from '../components/ui/PlanButton'
 import Card, { CardContent } from "../components/ui/Card"
 import Input from "../components/ui/Input"
 import { useToast } from "../components/ui/Toast"
@@ -437,10 +438,10 @@ export default function SettingsPageRedesigned() {
                     <div className="max-w-sm space-y-4">
                       <Input label="Society name" maxLength={100} placeholder="Enter society name" value={societyFormData.name} onChange={e => setSocietyFormData(p => ({ ...p, name: e.target.value }))} disabled={!isAdmin} />
                       <Input label="Address" maxLength={500} placeholder="Enter address" value={societyFormData.address} onChange={e => setSocietyFormData(p => ({ ...p, address: e.target.value }))} disabled={!isAdmin} />
-                      <Button variant="primary" className="flex items-center gap-2" onClick={handleSaveSociety} disabled={updateSociety.isPending || !isAdmin}>
+                      <PlanButton variant="primary" className="flex items-center gap-2" onClick={handleSaveSociety} disabled={updateSociety.isPending || !isAdmin}>
                         {updateSociety.isPending ? <Loader className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
                         {updateSociety.isPending ? 'Saving...' : 'Save'}
-                      </Button>
+                      </PlanButton>
                     </div>
                   )}
                 </CardContent>
@@ -483,7 +484,7 @@ export default function SettingsPageRedesigned() {
                           />
                         </div>
                       </div>
-                      <Button
+                      <PlanButton
                         variant="primary"
                         className="flex items-center gap-2"
                         onClick={handleSaveMaintenanceConfig}
@@ -491,7 +492,7 @@ export default function SettingsPageRedesigned() {
                       >
                         {isSaving ? <Loader className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
                         {isSaving ? 'Saving...' : 'Save'}
-                      </Button>
+                      </PlanButton>
                     </>
                   )}
                 </CardContent>

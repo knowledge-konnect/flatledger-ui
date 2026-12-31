@@ -1,11 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import { AlertTriangle, Building2, Clock, Download, TrendingUp } from 'lucide-react';
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import reportsApi, { type DefaulterEntry } from '../../api/reportsApi';
 import DashboardLayout from '../../components/layout/DashboardLayout';
 import Badge from '../../components/ui/Badge';
 import Button from '../../components/ui/Button';
+import { PlanLink } from '../../components/ui/PlanButton';
 import FilterTabs from '../../components/ui/FilterTabs';
 import LoadingSpinner from '../../components/ui/LoadingSpinner';
 import PageHeader from '../../components/ui/PageHeader';
@@ -109,7 +109,7 @@ export default function DefaultersPage() {
                         <td>{d.oldest_due_period ? fmtPeriod(d.oldest_due_period) : 'Old dues'}</td>
                         <td>{d.pending_months > 0 ? <Badge variant={d.pending_months >= 3 ? 'error' : 'warning'}>{d.pending_months} {d.pending_months === 1 ? 'month' : 'months'}</Badge> : '—'}</td>
                         <td className="text-right font-semibold tabular-nums text-red-700 dark:text-red-400">{formatCurrency(d.total_outstanding)}</td>
-                        <td className="text-right">{isAdmin && <Link to={`/maintenance?flat=${encodeURIComponent(d.flat_no ?? '')}`} className="btn btn-outline btn-sm">Add payment</Link>}</td>
+                        <td className="text-right">{isAdmin && <PlanLink to={`/maintenance?flat=${encodeURIComponent(d.flat_no ?? '')}`} className="btn btn-outline btn-sm">Add payment</PlanLink>}</td>
                       </tr>
                     ))}
                     {shown.length === 0 && <tr><td colSpan={6} className="py-10 text-center">No flats here.</td></tr>}

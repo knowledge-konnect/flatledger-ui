@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { authApi } from '../api/authApi';
 import { cancelPendingApiRequests, setInMemoryAccessToken, setLogoutInProgress, setRefreshTokenCallback } from '../api/client';
 import { handleApiError as categorizeError } from '../api/errorHandler';
+import { isConnectionError } from '../lib/connection';
 import { PUBLIC_PATHS } from '../lib/publicPaths';
 import { logger } from '../lib/logger';
 import { AuthResponse, AuthState, LoginCredentials, RegisterCredentials, User } from '../types/auth';
@@ -429,6 +430,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return authResponse.accessToken;
     } catch (error) {
       logger.error(`[AuthProvider.refreshAccessToken] Token refresh failed`, error);
+      // The server was not reached, so the login may still be good. Keep it.
+      if (isConnectionError(error)) {
+        refreshAttempts.current = 0;
+        throw error;
+      }
       await logout('session_expired');
       return null;
     }
@@ -436,7 +442,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Use useLayoutEffect for synchronous initialization to prevent flickering
   useLayoutEffect(() => {
-    const initAuth = async () => {
+    const initAuth = async (): Promise<void> => {
       // Skip if we just logged in/registered — we already have a fresh token in memory
       if (skipInitialFetch.current) {
         logger.log(`[AuthProvider.initAuth] Skipping init - just logged in/registered`);
@@ -475,6 +481,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         // it could be a temporary network issue or a missing cookie in dev environments.
         const sessionFallback = tryRestoreFromSession();
         if (!sessionFallback) {
+          // Not reached: keep waiting, instead of sending the user to log in for nothing.
+          if (isConnectionError(error)) return initAuth();
           // No valid fallback — the session is truly gone
           setAuthState(null);
         } else {

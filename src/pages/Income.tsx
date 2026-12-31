@@ -6,6 +6,7 @@ import { z } from 'zod';
 import type { MaintenancePaymentDto } from '../api/maintenanceApi';
 import CategoryDonut from '../components/charts/CategoryDonut';
 import DashboardLayout from '../components/layout/DashboardLayout';
+import { PlanButton } from '../components/ui/PlanButton';
 import Badge from '../components/ui/Badge';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
@@ -143,7 +144,7 @@ export default function Income() {
                     title="Other income"
                     description="Income that is not maintenance, such as bank interest or parking"
                     beside={<MonthSwitcher month={month} min={minMonth} max={maxMonth} onChange={setMonth} />}
-                    actions={isAdmin && <Button onClick={() => setShowAddModal(true)}><Plus className="h-4 w-4" />Add income</Button>}
+                    actions={isAdmin && <PlanButton onClick={() => setShowAddModal(true)}><Plus className="h-4 w-4" />Add income</PlanButton>}
                 />
 
                 {isLoading && <LoadingSpinner centered />}
@@ -184,7 +185,7 @@ export default function Income() {
                                             <td>{row.paymentModeName || '—'}</td>
                                             <td className="max-w-xs truncate">{[row.referenceNumber, row.notes].filter(Boolean).join(', ') || '—'}</td>
                                             <td className="text-right font-semibold tabular-nums">{formatCurrency(row.amount)}</td>
-                                            <td className="text-right">{isAdmin && <Button variant="ghost" size="sm" onClick={() => setDeleteTarget(row)}>Undo</Button>}</td>
+                                            <td className="text-right">{isAdmin && <PlanButton variant="ghost" size="sm" onClick={() => setDeleteTarget(row)}>Undo</PlanButton>}</td>
                                         </tr>
                                     ))}
                                     {incomeRows.length === 0 && <tr><td colSpan={7} className="py-10 text-center">No other income in {formatPeriodLabel(month)}.</td></tr>}

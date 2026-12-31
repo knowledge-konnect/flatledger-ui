@@ -3,6 +3,7 @@ import { Plus, X, CreditCard, TrendingDown, Building } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { cn } from '../../lib/utils';
 import { useAuth } from '../../contexts/AuthProvider';
+import { useCurrentSubscription } from '../../hooks/useCurrentSubscription';
 import { isAdminRole, collectUserRoles } from '../../types/roles';
 
 interface FABAction {
@@ -18,7 +19,9 @@ export default function MobileFAB() {
   const navigate = useNavigate();
   const isAdmin = isAdminRole(collectUserRoles(user));
 
-  if (!isAdmin) return null;
+  const { planEnded } = useCurrentSubscription();
+
+  if (!isAdmin || planEnded) return null;
 
   const actions: FABAction[] = [
     {

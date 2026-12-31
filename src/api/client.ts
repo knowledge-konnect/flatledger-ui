@@ -1,5 +1,6 @@
 import axios, { AxiosError, AxiosInstance, CanceledError, InternalAxiosRequestConfig } from 'axios';
 import { logger } from '../lib/logger';
+import { ConnectionError, isConnectionError, startWaiting, stopWaiting } from '../lib/connection';
 import { getGlobalToastFn } from '../lib/toastBridge';
 import { ApiError } from '../types/api';
 
@@ -96,6 +97,61 @@ export const apiClient: AxiosInstance = axios.create({
 // NOT the full URL. Axios config.url is the relative path only, not baseURL + path.
 const UNAUTHENTICATED_PATHS = ['/auth/refresh', '/auth/login', '/auth/register', '/auth/forgot-password', '/auth/reset-password'];
 
+// ---------------------------------------------------------------------------
+// The server sleeps when nobody uses it and restarts on every update. Loading a page or logging in
+// is tried again until it answers. Saving is not, because it could be saved twice.
+// ---------------------------------------------------------------------------
+const GIVE_UP_AFTER = 90_000;
+const TRY_AGAIN_AFTER = 3_000;
+const SLOW_AFTER = 6_000;
+
+/** What is remembered about one request while it is tried again. A class, because axios copies plain objects. */
+class Attempt {
+  startedAt = Date.now();
+  slowTimer?: ReturnType<typeof setTimeout>;
+}
+type TrackedConfig = InternalAxiosRequestConfig & { attempt?: Attempt };
+
+const isNotReached = (error: AxiosError) =>
+  error.code !== 'ERR_CANCELED' && (!error.response || [502, 503, 504].includes(error.response.status));
+
+const canTryAgain = (config: InternalAxiosRequestConfig) =>
+  config.method === 'get' || ['/auth/refresh', '/auth/login'].some((path) => config.url?.includes(path));
+
+function finish(config?: TrackedConfig) {
+  if (!config?.attempt) return;
+  clearTimeout(config.attempt.slowTimer);
+  stopWaiting(config.attempt);
+}
+
+apiClient.interceptors.request.use((config: TrackedConfig) => {
+  const attempt = (config.attempt ??= new Attempt());
+  attempt.slowTimer = setTimeout(() => startWaiting(attempt), SLOW_AFTER);
+  return config;
+});
+
+apiClient.interceptors.response.use(
+  (response) => {
+    finish(response.config);
+    return response;
+  },
+  async (error: AxiosError) => {
+    const config = error.config as TrackedConfig | undefined;
+    if (!config?.attempt || !isNotReached(error)) {
+      finish(config);
+      return Promise.reject(error);
+    }
+    clearTimeout(config.attempt.slowTimer);
+    if (canTryAgain(config) && Date.now() - config.attempt.startedAt < GIVE_UP_AFTER) {
+      startWaiting(config.attempt);
+      await new Promise((resolve) => setTimeout(resolve, TRY_AGAIN_AFTER));
+      return apiClient(config);
+    }
+    finish(config);
+    return Promise.reject(new ConnectionError());
+  }
+);
+
 // Request interceptor - attach Authorization header with accessToken
 apiClient.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
@@ -138,14 +194,11 @@ apiClient.interceptors.response.use(
     return response;
   },
   async (error: AxiosError<ApiError>) => {
+    if (isConnectionError(error)) return Promise.reject(error);
+
     const originalRequest = error.config;
     const controller = (originalRequest as any)?.__logoutController as AbortController | undefined;
     if (controller) requestControllers.delete(controller);
-
-    // Normalize Axios timeout errors so UI popups show a clear message
-    if (error.code === 'ECONNABORTED' || (error.message ?? '').toLowerCase().includes('timeout')) {
-      return Promise.reject(new Error('Request timed out. Please try again.'));
-    }
 
     if (!originalRequest) {
       return Promise.reject(error);
@@ -232,7 +285,8 @@ apiClient.interceptors.response.use(
           onRefreshed(null);
 
           logger.error('[API Client] Exception during token refresh', refreshError);
-          if (sessionStorage.getItem('__flatledger_manual_logout') !== '1') {
+          // Not reached is not the same as logged out.
+          if (!isConnectionError(refreshError) && sessionStorage.getItem('__flatledger_manual_logout') !== '1') {
             redirectToLogin('session_expired');
           }
 
@@ -243,7 +297,7 @@ apiClient.interceptors.response.use(
       // If a refresh is already in progress, wait for it
       return new Promise((resolve, reject) => {
         addRefreshSubscriber((token: string | null) => {
-          if (!token) return reject(new Error('Session expired'));
+          if (!token) return reject(error);
           originalRequest.headers.Authorization = `Bearer ${token}`;
           resolve(apiClient(originalRequest));
         });
@@ -255,9 +309,10 @@ apiClient.interceptors.response.use(
       getGlobalToastFn()?.('Too many attempts. Please wait a minute and try again.', 'error');
     }
 
-    // Forbidden — show a consistent toast for all 403 responses
-    if (error.response?.status === 403) {
-      getGlobalToastFn()?.(`You don't have permission to perform this action.`, 'error');
+    // Not allowed. When the plan has ended, the page already says so.
+    const forbidden = error.response?.data as { code?: string; message?: string } | undefined;
+    if (error.response?.status === 403 && forbidden?.code !== 'PLAN_ENDED') {
+      getGlobalToastFn()?.(forbidden?.message || "You don't have permission to do this.", 'error');
     }
 
     // Not a 401/429/403 error (or already handled above), reject normally

@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { ExpenseResponse } from '../api/expensesApi';
 import CategoryDonut from '../components/charts/CategoryDonut';
 import DashboardLayout from '../components/layout/DashboardLayout';
+import { PlanButton } from '../components/ui/PlanButton';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 import LoadingSpinner from '../components/ui/LoadingSpinner';
@@ -279,7 +280,7 @@ export default function Expenses() {
           title="Expenses"
           description="Everything the society has spent"
           beside={<MonthSwitcher month={month} min={minMonth} max={maxMonth} onChange={setMonth} />}
-          actions={isAdmin && <Button onClick={() => openAddExpenseModal()}><Plus className="h-4 w-4" />Add expense</Button>}
+          actions={isAdmin && <PlanButton onClick={() => openAddExpenseModal()}><Plus className="h-4 w-4" />Add expense</PlanButton>}
         />
 
         {isLoading && <LoadingSpinner centered />}
@@ -355,10 +356,10 @@ export default function Expenses() {
                         <td className="whitespace-nowrap text-right">
                           {isAdmin && (
                             <>
-                              <Button variant="ghost" size="sm" onClick={() => handleEditExpense(expense)}>Edit</Button>
-                              <Button variant="ghost" size="sm" aria-label="Delete expense" onClick={() => { setDeleteTarget(expense); setShowDeleteModal(true); }}>
+                              <PlanButton variant="ghost" size="sm" onClick={() => handleEditExpense(expense)}>Edit</PlanButton>
+                              <PlanButton variant="ghost" size="sm" aria-label="Delete expense" onClick={() => { setDeleteTarget(expense); setShowDeleteModal(true); }}>
                                 <Trash2 className="h-4 w-4" />
-                              </Button>
+                              </PlanButton>
                             </>
                           )}
                         </td>

@@ -5,7 +5,8 @@ import type { MaintenanceMonth } from '../api/maintenanceApi';
 import CategoryDonut from '../components/charts/CategoryDonut';
 import IncomeExpenseChart from '../components/charts/IncomeExpenseChart';
 import DashboardLayout from '../components/layout/DashboardLayout';
-import Button from '../components/ui/Button';
+import LoadFailed from '../components/ui/LoadFailed';
+import { PlanLink } from '../components/ui/PlanButton';
 import LoadingSpinner from '../components/ui/LoadingSpinner';
 import MonthSwitcher from '../components/ui/MonthSwitcher';
 import PageHeader from '../components/ui/PageHeader';
@@ -15,6 +16,7 @@ import { useAuth } from '../contexts/AuthProvider';
 import { useMaintenanceMonth } from '../hooks/useBilling';
 import { useBillingStatus } from '../hooks/useBillingStatus';
 import { useDashboard } from '../hooks/useDashboard';
+import { useCurrentSubscription } from '../hooks/useCurrentSubscription';
 import { useSetupProgress } from '../hooks/useSetupProgress';
 import { useSocietyPeriodBounds } from '../hooks/useSocietyPeriodBounds';
 import { getCurrentYearMonth } from '../lib/periodFilters';
@@ -28,7 +30,8 @@ export default function Dashboard() {
   const navigate = useNavigate();
   const { minDate, minMonth, maxMonth } = useSocietyPeriodBounds();
   const setup = useSetupProgress();
-  const setupPending = !setup.isLoading && (!setup.isComplete || setup.isOpeningBalancePending);
+  const { planEnded } = useCurrentSubscription();
+  const setupPending = !setup.isLoading && !planEnded && (!setup.isComplete || setup.isOpeningBalancePending);
 
   // A new society goes straight to setup.
   useEffect(() => {
@@ -60,20 +63,15 @@ export default function Dashboard() {
           beside={<MonthSwitcher month={month} min={minMonth} max={maxMonth} onChange={setMonth} />}
           actions={isAdmin && (
             <>
-              <Link to="/expenses" className="btn btn-outline"><Plus className="h-4 w-4" />Add expense</Link>
-              <Link to="/maintenance" className="btn btn-primary"><Plus className="h-4 w-4" />Add payment</Link>
+              <PlanLink to="/expenses" className="btn btn-outline"><Plus className="h-4 w-4" />Add expense</PlanLink>
+              <PlanLink to="/maintenance" className="btn btn-primary"><Plus className="h-4 w-4" />Add payment</PlanLink>
             </>
           )}
         />
 
-        {(isLoading || setup.isLoading || setupPending) && <LoadingSpinner centered />}
+        {!setup.isError && !isError && (isLoading || setup.isLoading || setupPending) && <LoadingSpinner centered />}
 
-        {isError && !data && (
-          <div role="alert" className="card flex items-center justify-between">
-            <p>Could not load the dashboard.</p>
-            <Button variant="outline" onClick={() => refetch()}>Try again</Button>
-          </div>
-        )}
+        {((isError && !data) || setup.isError) && <LoadFailed what="the dashboard" onRetry={() => { refetch(); setup.retry(); }} />}
 
         {snap && !setup.isLoading && !setupPending && (
           <>
