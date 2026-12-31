@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Building2, ArrowLeft, Eye, EyeOff, AlertTriangle } from 'lucide-react';
+import { ArrowLeft, Eye, EyeOff, AlertTriangle } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -9,6 +9,7 @@ import { useResetPassword } from '../hooks/useAuth';
 import { useToast } from '../components/ui/Toast';
 import { calculatePasswordStrength } from '../lib/validation';
 import Input from '../components/ui/Input';
+import { FLAT_LEDGER_ICON_SIZES, FlatLedgerIcon } from '../components/ui/FlatLedgerIcon';
 import Button from '../components/ui/Button';
 
 const passwordFormSchema = (t: (key: string) => string) => z
@@ -94,9 +95,7 @@ export default function ResetPassword() {
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center px-4">
       <div className="w-full max-w-md animate-fade-in">
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-12 h-12 bg-emerald-600 rounded-xl mb-4 shadow-sm">
-            <Building2 className="w-6 h-6 text-white" />
-          </div>
+          <FlatLedgerIcon size={FLAT_LEDGER_ICON_SIZES.status} className="mx-auto mb-4 rounded-xl" />
           <h1 className="text-2xl font-semibold text-[#0F172A] dark:text-[#F8FAFC] mb-1">
             {done ? t('auth.forgot.header.updatedTitle') : t('auth.forgot.header.setTitle')}
           </h1>

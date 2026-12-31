@@ -7,7 +7,7 @@
  *  - API requests: Network-only (never cache sensitive financial data).
  */
 
-const CACHE_VERSION = 'v8';
+const CACHE_VERSION = 'v9';
 const STATIC_CACHE = `flatledger-static-${CACHE_VERSION}`;
 const DYNAMIC_CACHE = `flatledger-dynamic-${CACHE_VERSION}`;
 
