@@ -1,6 +1,7 @@
 import { ArrowDownLeft, ArrowUpRight, BookOpen, Download, Landmark } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import reportsApi, { FundLedgerData } from '../../api/reportsApi';
+import { Link } from 'react-router-dom';
+import reportsApi, { FundLedgerData, type FundLedgerEntry } from '../../api/reportsApi';
 import DashboardLayout from '../../components/layout/DashboardLayout';
 import Button from '../../components/ui/Button';
 import FilterTabs from '../../components/ui/FilterTabs';
@@ -9,6 +10,7 @@ import Pagination from '../../components/ui/Pagination';
 import SearchBox from '../../components/ui/SearchBox';
 import Totals from '../../components/ui/Totals';
 import { exportCsv } from '../../lib/exportCsv';
+import { incomeTypeLabels } from '../../lib/incomeTypes';
 import { useSocietyPeriodBounds } from '../../hooks/useSocietyPeriodBounds';
 import {
   fmtDate, formatCurrency,
@@ -20,6 +22,16 @@ import {
   startOfMonth,
   today,
 } from './_shared';
+
+/** "303 - K Srinivas Rao" for a payment, "Water Charges, GVMC" for an expense. */
+function detailsOf({ entry_type, debit, category, reference }: FundLedgerEntry) {
+  if (entry_type === 'opening_fund') return 'Opening balance';
+  const from = reference?.replace(' - Unknown', '');
+  // Without a vendor the server sends the category code there, such as internet_wifi
+  const isCode = !!from && /^[a-z_]+$/.test(from) && (from.includes('_') || from === 'others' || !!category?.toLowerCase().includes(from));
+  if (debit) return [category, !isCode && from].filter(Boolean).join(', ') || from || 'Expense';
+  return [from, category && incomeTypeLabels[category]].filter(Boolean).join(', ');
+}
 
 export default function FundLedgerPage() {
   const [startDate, setStartDate] = useState(startOfMonth());
@@ -71,10 +83,10 @@ export default function FundLedgerPage() {
   const query = search.trim().toLowerCase();
   const entriesDesc = [...entriesAsc].reverse()
     .filter((e) => (show === 'all' || (show === 'income' ? e.credit > 0 : e.debit > 0))
-      && (!query || `${e.reference ?? ''} ${e.notes ?? ''}`.toLowerCase().includes(query)));
+      && (!query || `${detailsOf(e)} ${e.notes ?? ''}`.toLowerCase().includes(query)));
 
   const download = () => exportCsv(
-    entriesDesc.map((e) => ({ Date: e.date, Details: e.entry_type === 'opening_fund' ? 'Opening balance' : e.reference, Note: e.notes, Income: e.credit || '', Expense: e.debit || '', Balance: e.running_balance })),
+    entriesDesc.map((e) => ({ Date: e.date, Details: detailsOf(e), Note: e.notes, Income: e.credit || '', Expense: e.debit || '', Balance: e.running_balance })),
     ['Date', 'Details', 'Note', 'Income', 'Expense', 'Balance'],
     `cash-book-${startDate}-to-${endDate}.csv`,
   );
@@ -88,7 +100,7 @@ export default function FundLedgerPage() {
         <PageHeader
           title="Cash book"
           description="Every rupee in and out, with the balance after each"
-          actions={<Button variant="outline" onClick={download} disabled={entriesDesc.length === 0}><Download className="h-4 w-4" />Download</Button>}
+          actions={<><Link to="/reports/deleted-entries" className="btn btn-ghost">Deleted entries</Link><Button variant="outline" onClick={download} disabled={entriesDesc.length === 0}><Download className="h-4 w-4" />Download</Button></>}
         />
 
         <ReportDates start={startDate} end={endDate} min={minDate} max={maxDate} onChange={changeDates} />
@@ -133,7 +145,7 @@ export default function FundLedgerPage() {
                   {paginatedEntries.map((e, i) => (
                     <tr key={startIndex + i}>
                       <td className="whitespace-nowrap">{fmtDate(e.date)}</td>
-                      <td>{e.entry_type === 'opening_fund' ? 'Opening balance' : e.reference?.replace(' - Unknown', '') || '—'}</td>
+                      <td>{detailsOf(e)}</td>
                       <td className="hidden sm:table-cell max-w-xs truncate">{e.notes || '—'}</td>
                       <td className="text-right tabular-nums text-emerald-800 dark:text-emerald-400">
                         {e.credit ? formatCurrency(e.credit) : ''}

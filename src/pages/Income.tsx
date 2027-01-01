@@ -22,22 +22,11 @@ import { useAuth } from '../contexts/AuthProvider';
 import { useCreateMaintenancePayment, useDeleteMaintenancePayment, useIncomePayments, usePaymentModes } from '../hooks/useBilling';
 import { useFlats } from '../hooks/useFlats';
 import { useSocietyPeriodBounds } from '../hooks/useSocietyPeriodBounds';
+import { incomeTypeLabels, incomeTypeOptions } from '../lib/incomeTypes';
 import { getCurrentYearMonth } from '../lib/periodFilters';
-import { formatCurrency, formatDate, formatLocalDateInput, formatPeriodLabel } from '../lib/utils';
+import { formatCurrency, formatDate, formatLocalDateInput, formatPeriodLabel, pastMonthWarning } from '../lib/utils';
 import { amountField, apiMessage, dateError, isPossibleDuplicate } from '../lib/validation';
 import { collectUserRoles, isAdminRole } from '../types/roles';
-
-const incomeTypeOptions = [
-    { value: 'lift_usage_charges', label: 'Lift usage charges' },
-    { value: 'parking_income', label: 'Parking income' },
-    { value: 'bank_interest', label: 'Bank interest' },
-    { value: 'other_income', label: 'Other income' },
-];
-
-const incomeTypeLabels: Record<string, string> = incomeTypeOptions.reduce((acc, option) => {
-    acc[option.value] = option.label;
-    return acc;
-}, {} as Record<string, string>);
 
 const incomeSchema = z.object({
     flatPublicId: z.string().optional(),
@@ -202,7 +191,7 @@ export default function Income() {
 
             {deleteTarget && (
                 <Modal isOpen onClose={() => setDeleteTarget(null)} title="Undo income" size="sm">
-                    <p className="text-[15px]">Remove this {formatCurrency(deleteTarget.amount)} income from the accounts?</p>
+                    <p className="text-[15px]">Remove this {formatCurrency(deleteTarget.amount)} income from the accounts?{pastMonthWarning(deleteTarget.paymentDate)}</p>
                     <ModalFooter>
                         <Button variant="ghost" onClick={() => setDeleteTarget(null)}>Keep it</Button>
                         <Button variant="outline" isLoading={deletePayment.isPending} onClick={undoIncome}>Yes, undo</Button>
