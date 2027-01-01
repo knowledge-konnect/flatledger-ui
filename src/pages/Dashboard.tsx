@@ -4,6 +4,7 @@ import { ArrowDownLeft, ArrowUpRight, Clock, Landmark, Plus, Share2 } from 'luci
 import type { MaintenanceMonth } from '../api/maintenanceApi';
 import CategoryDonut from '../components/charts/CategoryDonut';
 import IncomeExpenseChart from '../components/charts/IncomeExpenseChart';
+import PaidFlats from '../components/dashboard/PaidFlats';
 import NextSteps from '../components/dashboard/NextSteps';
 import DashboardLayout from '../components/layout/DashboardLayout';
 import LoadFailed from '../components/ui/LoadFailed';
@@ -85,7 +86,7 @@ export default function Dashboard() {
             <>
               <Button variant="outline" onClick={shareSummary} disabled={!snap || !maintenance || !society}><Share2 className="h-4 w-4" />Share summary</Button>
               <PlanLink to="/expenses?add=1" className="btn btn-outline"><Plus className="h-4 w-4" />Add expense</PlanLink>
-              <PlanLink to="/maintenance?add=1" className="btn btn-primary"><Plus className="h-4 w-4" />Add payment</PlanLink>
+              <PlanLink to={`/maintenance?add=1&month=${month}`} className="btn btn-primary"><Plus className="h-4 w-4" />Add payment</PlanLink>
             </>
           )}
         />
@@ -99,7 +100,7 @@ export default function Dashboard() {
             {isAdmin && <NextSteps hasPayment={months.some((m) => m.income > 0)} hasExpense={months.some((m) => m.expenses > 0)} />}
             <Totals
               items={[
-                { label: 'Society balance', value: formatCurrency(balance), icon: Landmark, note: `At the end of ${formatPeriodLabel(month)}`, to: '/reports/fund-ledger' },
+                { label: 'Society balance', value: formatCurrency(balance), icon: Landmark, note: isNow ? 'As of today' : `At the end of ${formatPeriodLabel(month)}`, to: '/reports/fund-ledger' },
                 { label: 'Pending dues', value: maintenance ? formatCurrency(pendingDues) : '…', icon: Clock, note: !maintenance ? undefined : pendingFlats > 0 ? `From ${pendingFlats} ${pendingFlats === 1 ? 'flat' : 'flats'}` : 'All flats have paid', tone: pendingDues > 0 ? 'due' : undefined, to: '/reports/defaulters' },
                 { label: 'Income this month', value: formatCurrency(thisMonth?.income ?? 0), icon: ArrowDownLeft, note: comparedTo(isNow, thisMonth?.income, lastMonth?.income, lastMonth?.label), to: '/reports/income-vs-expense' },
                 { label: 'Expenses this month', value: formatCurrency(snap.total_expense ?? 0), icon: ArrowUpRight, note: comparedTo(isNow, snap.total_expense, lastMonth?.expenses, lastMonth?.label), to: '/expenses' },
@@ -124,8 +125,8 @@ export default function Dashboard() {
               <Section title="Income and expenses" note="Last 6 months" className="xl:col-span-2" link={{ to: '/reports/income-vs-expense', label: 'View report' }}>
                 <IncomeExpenseChart months={months} />
               </Section>
-              <Section title="Maintenance collection" note={`${formatPeriodLabel(month)} bills`} link={{ to: '/maintenance', label: 'View flats' }}>
-                {maintenance && <Collection month={maintenance} />}
+              <Section title="Maintenance collection" note={`${formatPeriodLabel(month)} bills`} link={{ to: `/maintenance?month=${month}`, label: 'View flats' }}>
+                {maintenance && <Collection month={maintenance} canAdd={isAdmin} />}
               </Section>
             </div>
 
@@ -167,14 +168,8 @@ function comparedTo(isNow: boolean, now = 0, before = 0, label = '') {
   return change === 0 ? `Same as ${label}` : `${Math.abs(change)}% ${change > 0 ? 'more' : 'less'} than ${label}`;
 }
 
-function Collection({ month }: { month: MaintenanceMonth }) {
-  const count = (status: string) => month.flats.filter((f) => f.status === status).length;
+function Collection({ month, canAdd }: { month: MaintenanceMonth; canAdd: boolean }) {
   const percent = month.billed > 0 ? Math.min(100, Math.round((month.received / month.billed) * 100)) : 0;
-  const rows = [
-    { label: 'Paid', value: count('paid'), color: 'bg-emerald-600' },
-    { label: 'Partly paid', value: count('partPaid'), color: 'bg-amber-500' },
-    { label: 'Unpaid', value: count('due'), color: 'bg-red-600' },
-  ];
 
   return (
     <div className="flex flex-1 flex-col justify-between gap-5">
@@ -185,15 +180,7 @@ function Collection({ month }: { month: MaintenanceMonth }) {
           <div className="h-full rounded-full bg-primary" style={{ width: `${percent}%` }} />
         </div>
       </div>
-      <ul className="divide-y divide-slate-200 dark:divide-slate-800">
-        {rows.map((r) => (
-          <li key={r.label} className="flex items-center gap-2.5 py-2.5 text-[15px]">
-            <span className={`h-2.5 w-2.5 rounded-full ${r.color}`} />
-            {r.label}
-            <span className="ml-auto font-semibold tabular-nums text-slate-900 dark:text-white">{r.value} {r.value === 1 ? 'flat' : 'flats'}</span>
-          </li>
-        ))}
-      </ul>
+      <PaidFlats month={month} canAdd={canAdd} />
     </div>
   );
 }

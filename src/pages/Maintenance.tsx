@@ -44,9 +44,9 @@ export default function Maintenance() {
   const { minDate, minMonth, maxMonth } = useSocietyPeriodBounds();
   const setupPending = Boolean(useOwnSociety().data?.canChangeStartDate);
 
-  const [period, setPeriod] = useState(getCurrentYearMonth);
   const [tab, setTab] = useState<Tab>('all');
   const [params] = useSearchParams();
+  const [period, setPeriod] = useState(params.get('month') ?? getCurrentYearMonth()); // the month the link came from
   const [search, setSearch] = useState(params.get('flat') ?? '');
   const [payFor, setPayFor] = useState<string | null>(null); // flat id, '' = choose in the panel
   const [payMany, setPayMany] = useState(false);
