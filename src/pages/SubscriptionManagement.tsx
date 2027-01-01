@@ -1,8 +1,8 @@
 ﻿"use client"
 
 import { Check } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import DashboardLayout from '../components/layout/DashboardLayout';
 import Badge from '../components/ui/Badge';
 import Button from '../components/ui/Button';
@@ -21,7 +21,6 @@ import {
   resolvePlanDisplay,
   usePlanGroups,
   yearlySavingsLabel,
-  type PlanGroup,
 } from '../hooks/usePlanGroups';
 import { usePlans } from '../hooks/usePlans';
 import { useRazorpayPayment } from '../hooks/useRazorpayPayment';
@@ -78,6 +77,7 @@ export default function SubscriptionManagement() {
   const isAdmin = isAdminRole(collectUserRoles(user));
   const {
     status,
+    accessAllowed,
     trialDaysRemaining,
     planName,
     monthlyAmount,
@@ -103,23 +103,27 @@ export default function SubscriptionManagement() {
   const visibleGroups = usePlanGroups(plans);
   const savingsLabel = yearlySavingsLabel(visibleGroups);
 
-  const [billingCycle, setBillingCycle] = useState<'monthly' | 'yearly'>('monthly');
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [paymentError, setPaymentError] = useState<string | null>(null);
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
-  const [selectedPlanId, setSelectedPlanId] = useState<string | null>(null);
+  const [showPlans, setShowPlans] = useState(false);
 
-  const { isLoading: isPaymentLoading, isProcessing, initiatePayment } = useRazorpayPayment(
-    () => {
-      setPaymentError(null);
-      // Refresh both legacy and society-scoped subscription state after payment
-      Promise.all([refreshStatus(), currentSub.refresh()]).then(() => {
-        showToast('Payment successful! Your subscription is now active.', 'success');
-        navigate('/dashboard');
-      });
-    },
-    (err?: string) => setPaymentError(err || null),
-  );
+  // The plan they picked on the prices page is picked here too. With a single plan there is nothing to choose.
+  const wantedId = useSearchParams()[0].get('plan');
+  const wantedPlan = plans.find((plan) => plan.id === wantedId);
+  const [chosenCycle, setBillingCycle] = useState<'monthly' | 'yearly' | null>(null);
+  const [chosenKey, setChosenKey] = useState<string | null>(null);
+  const billingCycle = chosenCycle ?? (wantedPlan?.durationMonths === 12 ? 'yearly' : 'monthly');
+  const selectedGroup = visibleGroups.find((group) => chosenKey ? group.key === chosenKey : wantedPlan && [group.monthlyPlan, group.yearlyPlan].includes(wantedPlan))
+    ?? (visibleGroups.length === 1 ? visibleGroups[0] : undefined);
+  const selectedPlan = selectedGroup && pickPlanForCycle(selectedGroup, billingCycle);
+
+  const { isPaying, isWaiting, problem: paymentError, clearProblem, payForPlan } = useRazorpayPayment(() => {
+    // Refresh both legacy and society-scoped subscription state after payment
+    Promise.all([refreshStatus(), currentSub.refresh()]).then(() => {
+      showToast('Payment done. Your plan is active.', 'success');
+      navigate('/dashboard');
+    });
+  });
 
   const handleRefreshStatus = async () => {
     setIsRefreshing(true);
@@ -141,9 +145,11 @@ export default function SubscriptionManagement() {
 
   const handleCancelSubscription = async () => {
     try {
-      await cancelSubscription('User requested cancellation');
+      const isCancelled = await cancelSubscription('User requested cancellation');
       setShowCancelConfirm(false);
-      showToast('Subscription cancelled. You can resubscribe anytime.', 'success');
+      if (!isCancelled) return; // the page shows why
+      void currentSub.refresh();
+      showToast('Your plan is cancelled. You can start again any time.', 'success');
     } catch (err: any) {
       const d = err?.response?.data;
       if (d) {
@@ -156,40 +162,17 @@ export default function SubscriptionManagement() {
 
   // ─── Status config ──────────────────────────────────────────────────────────
   const isExpired = status === 'expired';
-  const canChoosePlan = isAdmin && status !== null && status !== 'active';
+  const canChoosePlan = isAdmin && status !== null && (status !== 'active' || showPlans);
+  const usableUntil = accessAllowed ? status === 'trial' ? trialEnd : currentPeriodEnd : null;
   const heading = status === 'active' ? `${planName ?? 'Your'} plan`
     : status === 'trial' ? trialDaysRemaining !== null ? `${trialDaysRemaining} ${trialDaysRemaining === 1 ? 'day' : 'days'} left` : 'Free trial'
       : isExpired ? `Your ${currentSub.onlyTrial ? 'free trial' : 'plan'} has ended` : status === 'cancelled' ? 'Your plan is cancelled' : 'No plan yet';
   const detail = status === 'active'
     ? [subscribedAmount ? `${formatCurrency(subscribedAmount)} a ${billingInterval}` : '', currentPeriodEnd ? `Paid until ${formatDate(currentPeriodEnd)}` : ''].filter(Boolean).join('. ')
     : status === 'trial' && trialEnd ? `Free until ${formatDate(trialEnd)}. Choose a plan before that to keep going.`
-      : status === 'cancelled' && currentPeriodEnd ? `You can use everything until ${formatDate(currentPeriodEnd)}.`
+      : status === 'cancelled' && accessAllowed && currentPeriodEnd ? `You can use everything until ${formatDate(currentPeriodEnd)}.`
       : 'You can still see and download your accounts. Choose a plan to add and change entries again.';
 
-  const pickSelectedPlan = (group: PlanGroup) => {
-    const plan = pickPlanForCycle(group, billingCycle);
-    if (plan) setSelectedPlanId(plan.id);
-  };
-
-  // With a single plan there is nothing to choose.
-  useEffect(() => {
-    if (visibleGroups.length === 1 && !selectedPlanId) pickSelectedPlan(visibleGroups[0]);
-  });
-
-  useEffect(() => {
-    if (!selectedPlanId) return;
-    const group = visibleGroups.find(
-      (g) => g.monthlyPlan?.id === selectedPlanId || g.yearlyPlan?.id === selectedPlanId
-    );
-    if (!group) return;
-    const plan = pickPlanForCycle(group, billingCycle);
-    if (plan && plan.id !== selectedPlanId) setSelectedPlanId(plan.id);
-  }, [billingCycle, visibleGroups, selectedPlanId]);
-
-  const handlePlanChoose = async (planId?: string) => {
-    if (!planId) return;
-    await initiatePayment(planId);
-  };
   return (
     <DashboardLayout title="Subscription">
       <div className="mx-auto max-w-4xl space-y-6">
@@ -201,7 +184,7 @@ export default function SubscriptionManagement() {
         {status !== null && (error || paymentError) && (
           <div role="alert" className="flex items-center justify-between gap-4 rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-[15px] text-red-800 dark:border-red-900 dark:bg-red-950/30 dark:text-red-200">
             {paymentError || error}
-            <Button variant="ghost" size="sm" onClick={() => { clearError(); setPaymentError(null); }}>Close</Button>
+            {!isWaiting && <Button variant="ghost" size="sm" onClick={() => { clearError(); clearProblem(); }}>Close</Button>}
           </div>
         )}
 
@@ -209,12 +192,13 @@ export default function SubscriptionManagement() {
           <div>
             <div className="flex items-center gap-3">
               <h2 className="text-xl font-semibold">{heading}</h2>
-              <Badge variant={status === 'active' ? 'success' : status === 'trial' ? 'info' : 'error'}>{status === 'active' ? 'Active' : status === 'trial' ? 'Free trial' : 'Not active'}</Badge>
+              <Badge variant={status === 'active' ? 'success' : status === 'trial' || accessAllowed ? 'info' : 'error'}>{status === 'active' ? 'Active' : status === 'trial' ? 'Free trial' : accessAllowed ? 'Ends soon' : 'Not active'}</Badge>
             </div>
             <p className="mt-1 text-[15px]">{detail}</p>
           </div>
           <div className="flex gap-2">
             {isAdmin && status === 'none' && <Button onClick={handleCreateTrial} disabled={loading}>Start free trial</Button>}
+            {isAdmin && status === 'active' && !showPlans && <Button onClick={() => setShowPlans(true)}>Pay early or change plan</Button>}
             {isAdmin && status === 'active' && <Button variant="ghost" onClick={() => setShowCancelConfirm(true)}>Cancel plan</Button>}
             <Button variant="ghost" onClick={handleRefreshStatus} disabled={loading || isRefreshing}>{isRefreshing ? 'Checking...' : 'Check again'}</Button>
           </div>
@@ -222,7 +206,8 @@ export default function SubscriptionManagement() {
 
         {canChoosePlan && (
           <section className="card">
-            <h2 className="mb-5 text-center text-xl font-semibold">Choose a plan</h2>
+            <h2 className="text-center text-xl font-semibold">Choose a plan</h2>
+            <p className="mb-5 mt-1 text-center text-[15px]">{usableUntil && `If you pay now, the new time is added after ${formatDate(usableUntil)}. You lose no days.`}</p>
             <BillingToggle billingCycle={billingCycle} setBillingCycle={setBillingCycle} yearlyLabel={savingsLabel} />
 
             {plansLoading && <LoadingSpinner centered />}
@@ -234,14 +219,14 @@ export default function SubscriptionManagement() {
                 const plan = pickPlanForCycle(group, billingCycle);
                 if (!plan) return null;
                 const { title } = resolvePlanDisplay(plan, group.key);
-                const isSelected = selectedPlanId === plan.id;
+                const isSelected = selectedGroup === group;
                 return (
                   <button
                     key={group.key}
                     type="button"
                     role="radio"
                     aria-checked={isSelected}
-                    onClick={() => pickSelectedPlan(group)}
+                    onClick={() => setChosenKey(group.key)}
                     className={cn('rounded-xl border p-5 text-left', isSelected ? 'border-primary bg-emerald-50 ring-1 ring-primary dark:bg-emerald-950/30' : 'border-slate-300 hover:border-slate-400 dark:border-slate-700')}
                   >
                     <span className="block text-base font-semibold text-slate-900 dark:text-white">{title}</span>
@@ -255,8 +240,8 @@ export default function SubscriptionManagement() {
             </div>
 
             <div className="mt-6 flex flex-col items-center gap-2">
-              <Button size="lg" onClick={() => void handlePlanChoose(selectedPlanId ?? undefined)} disabled={!selectedPlanId || loading || isPaymentLoading || isProcessing}>
-                {isPaymentLoading || isProcessing ? 'Opening payment...' : 'Pay and start'}
+              <Button size="lg" onClick={() => selectedPlan && void payForPlan(selectedPlan.id, user?.email)} disabled={!selectedPlan || loading || isPaying || isWaiting}>
+                {isPaying ? 'Opening payment...' : selectedPlan ? `Pay ${formatCurrency(selectedPlan.price)}` : 'Choose a plan'}
               </Button>
               <p className="text-sm text-slate-600 dark:text-slate-400">Paid safely through Razorpay with UPI, card or net banking. Cancel any time.</p>
             </div>

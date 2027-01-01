@@ -7,9 +7,11 @@ import { useApiErrorToast } from '../hooks/useApiErrorHandler';
 import { Link, useNavigate } from 'react-router-dom'
 import { BRAND_NAME, SUPPORT_EMAIL } from '../config/branding';
 import { PricingSection } from '../components/pricing/PricingSection';
+import { useAuth } from '../contexts/AuthProvider';
 
 export default function Subscription() {
   const navigate = useNavigate();
+  const { isAuthenticated } = useAuth();
   const [isActivating, setIsActivating] = useState(false);
   const { showToast } = useToast();
   const { showErrorToast } = useApiErrorToast();
@@ -68,7 +70,7 @@ export default function Subscription() {
       <section className="py-8 md:py-12 px-2 sm:px-4 lg:px-6">
         <div className="max-w-5xl mx-auto">
           <PricingSection
-            onChoosePlan={(planId) => navigate(`/payment?plan=${planId}`)}
+            onChoosePlan={(planId) => navigate(`${isAuthenticated ? '/subscription/manage' : '/signup'}?plan=${planId}`)}
             isBusy={isActivating}
           />
         </div>
