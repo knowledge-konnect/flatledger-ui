@@ -49,14 +49,17 @@ export default function Dashboard() {
   const { data: society } = useOwnSociety();
 
   const snap = data?.snapshot;
-  const pendingDues = snap?.total_member_outstanding ?? 0;
-  const dues = data?.top_defaulters ?? [];
   const recent = data?.recent_activity ?? [];
   const months = (data?.trends ?? []).map((t) => ({ label: t.label, income: t.income + (t.other_income ?? 0), expenses: t.expense }));
   const thisMonth = months[months.length - 1];
   const lastMonth = months[months.length - 2];
+  // What was due in the chosen month. The dashboard's own totals are always as of today.
+  const isNow = month === getCurrentYearMonth();
   const flats = maintenance?.flats ?? [];
-  const pendingFlats = flats.filter((f) => f.toPay > 0).length;
+  const unpaid = flats.filter((f) => f.toPay > 0).sort((a, b) => b.toPay - a.toPay);
+  const pendingFlats = unpaid.length;
+  const pendingDues = unpaid.reduce((sum, f) => sum + f.toPay, 0);
+  const unpaidSince = (flatNo: string) => isNow ? data?.top_defaulters?.find((d) => d.flat_no === flatNo)?.oldest_due_period : undefined;
   const balance = snap?.present_balance ?? snap?.bank_balance ?? 0;
 
   // Totals only: no flat is named in the society's group.
@@ -97,9 +100,9 @@ export default function Dashboard() {
             <Totals
               items={[
                 { label: 'Society balance', value: formatCurrency(balance), icon: Landmark, note: `At the end of ${formatPeriodLabel(month)}`, to: '/reports/fund-ledger' },
-                { label: 'Pending dues', value: formatCurrency(pendingDues), icon: Clock, note: pendingFlats > 0 ? `From ${pendingFlats} ${pendingFlats === 1 ? 'flat' : 'flats'}` : 'All flats have paid', tone: pendingDues > 0 ? 'due' : undefined, to: '/reports/defaulters' },
-                { label: 'Income this month', value: formatCurrency(thisMonth?.income ?? 0), icon: ArrowDownLeft, note: comparedTo(thisMonth?.income, lastMonth?.income, lastMonth?.label), to: '/reports/income-vs-expense' },
-                { label: 'Expenses this month', value: formatCurrency(snap.total_expense ?? 0), icon: ArrowUpRight, note: comparedTo(snap.total_expense, lastMonth?.expenses, lastMonth?.label), to: '/expenses' },
+                { label: 'Pending dues', value: maintenance ? formatCurrency(pendingDues) : '…', icon: Clock, note: !maintenance ? undefined : pendingFlats > 0 ? `From ${pendingFlats} ${pendingFlats === 1 ? 'flat' : 'flats'}` : 'All flats have paid', tone: pendingDues > 0 ? 'due' : undefined, to: '/reports/defaulters' },
+                { label: 'Income this month', value: formatCurrency(thisMonth?.income ?? 0), icon: ArrowDownLeft, note: comparedTo(isNow, thisMonth?.income, lastMonth?.income, lastMonth?.label), to: '/reports/income-vs-expense' },
+                { label: 'Expenses this month', value: formatCurrency(snap.total_expense ?? 0), icon: ArrowUpRight, note: comparedTo(isNow, snap.total_expense, lastMonth?.expenses, lastMonth?.label), to: '/expenses' },
               ]}
             />
 
@@ -132,9 +135,9 @@ export default function Dashboard() {
               </Section>
               <Section title="Highest pending dues" note="Old dues included" link={{ to: '/reports/defaulters', label: 'View all' }}>
                 <Rows empty="No pending dues. All flats have paid.">
-                  {dues.slice(0, 5).map((d) => (
-                    <Row key={d.flat_no} name={`Flat ${d.flat_no}`} note={d.oldest_due_period ? `Unpaid since ${formatPeriodLabel(d.oldest_due_period.slice(0, 7))}` : undefined}>
-                      <span className="text-red-700 dark:text-red-400">{formatCurrency(d.outstanding)}</span>
+                  {unpaid.slice(0, 5).map((f) => (
+                    <Row key={f.flatNo} name={`Flat ${f.flatNo}`} note={unpaidSince(f.flatNo) ? `Unpaid since ${formatPeriodLabel(unpaidSince(f.flatNo)!.slice(0, 7))}` : undefined}>
+                      <span className="text-red-700 dark:text-red-400">{formatCurrency(f.toPay)}</span>
                     </Row>
                   ))}
                 </Rows>
@@ -156,9 +159,10 @@ export default function Dashboard() {
   );
 }
 
-/** "12% more than Nov 2026", or nothing when last month is empty. */
-function comparedTo(now = 0, before = 0, label = '') {
+/** "12% more than Nov 2026". This month is not over yet, so it shows last month's amount instead. */
+function comparedTo(isNow: boolean, now = 0, before = 0, label = '') {
   if (!before) return label ? `Nothing in ${label}` : undefined;
+  if (isNow) return `${formatCurrency(before)} in ${label}`;
   const change = Math.round(((now - before) / before) * 100);
   return change === 0 ? `Same as ${label}` : `${Math.abs(change)}% ${change > 0 ? 'more' : 'less'} than ${label}`;
 }

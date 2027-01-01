@@ -26,7 +26,7 @@ import { useOpenFromLink } from '../hooks/useOpenFromLink';
 import { useSocietyPeriodBounds } from '../hooks/useSocietyPeriodBounds';
 import { axisLabelStyle, baseChartOptions, baseGrid, currencyK, currencyTooltip } from '../lib/chartOptions';
 import { getCurrentYearMonth } from '../lib/periodFilters';
-import { formatCurrency, formatDate, formatLocalDateInput, formatPeriodLabel, lastDayOf, shiftMonth } from '../lib/utils';
+import { formatCurrency, formatDate, formatLocalDateInput, formatPeriodLabel, lastDayOf, shiftMonth, pastMonthWarning } from '../lib/utils';
 import { amountField, dateError } from '../lib/validation';
 import { collectUserRoles, isAdminRole } from '../types/roles';
 
@@ -422,7 +422,7 @@ export default function Expenses() {
           >
             {deleteTarget && (
               <p className="text-[15px]">
-                Delete the {formatCurrency(deleteTarget.amount)} expense for {getCategoryLabel(deleteTarget.categoryCode)} on {formatDate(deleteTarget.dateIncurred)}? You cannot bring it back.
+                Delete the {formatCurrency(deleteTarget.amount)} expense for {getCategoryLabel(deleteTarget.categoryCode)} on {formatDate(deleteTarget.dateIncurred)}?{pastMonthWarning(deleteTarget.dateIncurred)}
               </p>
             )}
 

@@ -34,6 +34,7 @@ const Expenses = lazy(() => import('./pages/Expenses'));
 const Defaulters = lazy(() => import('./pages/reports/Defaulters'));
 const IncomeVsExpense = lazy(() => import('./pages/reports/IncomeVsExpense'));
 const FundLedger = lazy(() => import('./pages/reports/FundLedger'));
+const DeletedEntries = lazy(() => import('./pages/reports/DeletedEntries'));
 const DownloadReports = lazy(() => import('./pages/reports/DownloadReports'));
 const Users = lazy(() => import('./pages/Users'));
 const Settings = lazy(() => import('./pages/Settings'));
@@ -124,6 +125,7 @@ function UserRoutes() {
           <Route path="/reports/defaulters" element={<ProtectedRoute><Defaulters /></ProtectedRoute>} />
           <Route path="/reports/income-vs-expense" element={<ProtectedRoute><IncomeVsExpense /></ProtectedRoute>} />
           <Route path="/reports/fund-ledger" element={<ProtectedRoute><FundLedger /></ProtectedRoute>} />
+          <Route path="/reports/deleted-entries" element={<ProtectedRoute><DeletedEntries /></ProtectedRoute>} />
           {/* Reports that repeated the Maintenance page; old links go there */}
           <Route path="/reports/collection-summary" element={<Navigate to="/maintenance" replace />} />
           <Route path="/reports/payment-register" element={<Navigate to="/maintenance" replace />} />

@@ -85,6 +85,13 @@ export function formatLocalDateInput(date: Date): string {
  * Formats a billing period string `YYYY-MM` as a localized month + year label.
  * Returns `defaultLabel` when period is falsy or invalid.
  */
+/** Added to a delete question, because deleting an old entry changes the balances people already shared. */
+export function pastMonthWarning(date: string): string {
+  const month = date.slice(0, 7);
+  const now = new Date();
+  return month < `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}` ? ` The balance of ${formatPeriodLabel(month)} and every month after it will change.` : '';
+}
+
 export function formatPeriodLabel(
   period?: string,
   defaultLabel = 'Current Month',

@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { maintenanceApi, type PaymentReceipt } from '../../api/maintenanceApi';
-import { formatCurrency, formatDate, formatPeriodLabel } from '../../lib/utils';
+import { formatCurrency, formatDate, formatPeriodLabel, pastMonthWarning } from '../../lib/utils';
 import Button from '../ui/Button';
 import { PlanButton } from '../ui/PlanButton';
 import LoadingSpinner from '../ui/LoadingSpinner';
@@ -100,7 +100,7 @@ export default function ReceiptPanel({ receiptId, flatPublicId, onUndo, onClose 
           </div>
           {onUndo && confirming && (
             <div className="rounded-lg border border-slate-300 p-4 dark:border-slate-700">
-              <p className="text-[15px]">Undo this {formatCurrency(r.amount)} payment? The dues come back.</p>
+              <p className="text-[15px]">Undo this {formatCurrency(r.amount)} payment? The dues come back.{pastMonthWarning(r.paymentDate)}</p>
               <div className="mt-3 flex gap-2">
                 <Button variant="outline" size="sm" isLoading={busy} onClick={() => run(() => onUndo(receiptId))}>Yes, undo</Button>
                 <Button variant="ghost" size="sm" onClick={() => setConfirming(false)}>Keep it</Button>

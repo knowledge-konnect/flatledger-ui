@@ -67,6 +67,8 @@ export interface FundLedgerEntry {
   debit: number;
   running_balance: number;
   reference: string | null;
+  /** Name of the expense category, or the code of other income. */
+  category?: string | null;
   notes: string | null;
 }
 
@@ -80,6 +82,18 @@ export interface FundLedgerData {
   total_credits?: number;
   total_debits?: number;
   entries: FundLedgerEntry[];
+}
+
+export interface DeletedEntry {
+  direction: 'in' | 'out';
+  date: string;
+  amount: number;
+  flatNo?: string | null;
+  category: string;
+  categoryName?: string | null;
+  notes?: string | null;
+  deletedAt?: string | null;
+  deletedByName?: string | null;
 }
 
 /* =====================================================
@@ -201,6 +215,9 @@ const reportsApi = {
     const payload = res.data?.data ?? (res.data as unknown as FundLedgerData);
     return payload;
   },
+
+  getDeletedEntries: async (): Promise<DeletedEntry[]> =>
+    (await apiClient.get<{ data: DeletedEntry[] }>('/reports/deleted-entries')).data.data,
 
   getPaymentRegister: async (startDate?: string, endDate?: string, page = 1, pageSize = 50): Promise<PaymentRegisterPage> => {
     const params = new URLSearchParams();
