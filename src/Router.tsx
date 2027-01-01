@@ -41,9 +41,7 @@ const SubscriptionManagement = lazy(() => import('./pages/SubscriptionManagement
 const OpeningBalanceEntry = lazy(() => import('./components/OpeningBalance/OpeningBalanceEntry'));
 const Setup = lazy(() => import('./pages/Setup'));
 const Unauthorized = lazy(() => import('./pages/Unauthorized'));
-const Payment = lazy(() => import('./pages/Payment'));
-const PaymentSuccess = lazy(() => import('./pages/PaymentSuccess'));
-const PaymentGateways = lazy(() => import('./pages/PaymentGateways'));
+const Pay = lazy(() => import('./pages/Pay'));
 const Suggestions = lazy(() => import('./pages/Suggestions'));
 
 /**
@@ -73,7 +71,7 @@ function UserRoutes() {
   const { pathname } = useLocation();
 
   const protectedPaths = [
-    '/dashboard', '/flats', '/maintenance', '/expenses', '/reports', '/users', '/settings', '/setup', '/payment', '/subscription/manage', '/subscription/renew', '/flats/', '/reports/'
+    '/dashboard', '/flats', '/maintenance', '/expenses', '/reports', '/users', '/settings', '/setup', '/subscription/manage', '/subscription/renew', '/flats/', '/reports/'
   ];
   const wasManualLogout = sessionStorage.getItem('__flatledger_manual_logout') === '1';
 
@@ -136,9 +134,7 @@ function UserRoutes() {
           <Route path="/setup" element={<ProtectedRoute roles={[RoleCode.SOCIETY_ADMIN]}><Setup /></ProtectedRoute>} />
           <Route path="/subscription/manage" element={<ProtectedRoute roles={[RoleCode.SOCIETY_ADMIN]}><SubscriptionManagement /></ProtectedRoute>} />
           <Route path="/subscription/renew" element={<Navigate to="/subscription/manage" replace />} />
-          <Route path="/payment" element={<ProtectedRoute><Payment /></ProtectedRoute>} />
-          <Route path="/payment/success" element={<ProtectedRoute><PaymentSuccess /></ProtectedRoute>} />
-          <Route path="/payment-gateways" element={<PaymentGateways />} />
+          <Route path="/payment" element={<Navigate to="/subscription/manage" replace />} />
           <Route path="/suggestions" element={<Suggestions />} />
           <Route path="*" element={isAuthenticated ? <Navigate to="/dashboard" replace /> : <NotFound />} />
         </Routes>
@@ -152,6 +148,9 @@ export default function Router() {
     <Routes>
       {/* Admin panel — isolated with its own AdminAuthProvider and error boundary */}
       <Route path="/admin/*" element={<AdminApp />} />
+
+      {/* Payment page for the mobile app. Outside AuthProvider, because it never needs a login. */}
+      <Route path="/pay/:orderId" element={<ErrorBoundary variant="society"><Suspense fallback={<PageLoader />}><Pay /></Suspense></ErrorBoundary>} />
 
       {/*
        * All society-facing routes — wrapped in AuthProvider so auth state is

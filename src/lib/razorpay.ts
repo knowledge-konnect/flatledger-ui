@@ -1,113 +1,70 @@
-/**
- * Razorpay Payment Integration
- * Handles loading of Razorpay Checkout script and payment utilities
- */
+import { paymentApi, type RazorpayOrderResponse } from '../api/paymentApi';
+import { BRAND_NAME } from '../config/branding';
 
-let razorpayLoaded = false;
+const SCRIPT = 'https://checkout.razorpay.com/v1/checkout.js';
+let script: Promise<void> | null = null;
 
-/**
- * Load Razorpay Checkout Script
- * Dynamically loads the script only once
- * @returns Promise that resolves when script is loaded
- */
-export const loadRazorpayScript = (): Promise<void> => {
-  return new Promise((resolve, reject) => {
-    // Check if already loaded
-    if (razorpayLoaded || (window as any).Razorpay) {
-      resolve();
-      return;
-    }
-
-    // Check if script is already in DOM
-    const existingScript = document.getElementById('razorpay-checkout-js');
-    if (existingScript) {
-      razorpayLoaded = true;
-      resolve();
-      return;
-    }
-
-    // Create and append script
-    const script = document.createElement('script');
-    script.id = 'razorpay-checkout-js';
-    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
-    script.async = true;
-
-    script.onload = () => {
-      razorpayLoaded = true;
-      resolve();
+/** Loads Razorpay once. After a failure it can be tried again. */
+function loadRazorpay(): Promise<void> {
+  script ??= new Promise<void>((resolve, reject) => {
+    const tag = document.createElement('script');
+    tag.src = SCRIPT;
+    tag.onload = () => resolve();
+    tag.onerror = () => {
+      tag.remove();
+      script = null;
+      reject(new Error('Payment could not be opened. Check your internet and try again.'));
     };
-
-    script.onerror = () => {
-      reject(new Error('Failed to load Razorpay Checkout script'));
-    };
-
-    document.body.appendChild(script);
+    document.body.appendChild(tag);
   });
-};
-
-/**
- * Razorpay Payment Configuration
- */
-export interface RazorpayPaymentConfig {
-  key: string; // Razorpay Key ID
-  order_id: string; // Order ID from backend
-  amount: number; // Amount in paise (e.g., ₹100 = 10000)
-  currency: string; // Currency code (e.g., 'INR')
-  name: string; // Organization name
-  description: string; // Payment description
-  prefill?: {
-    email: string;
-    contact: string;
-    name: string;
-  };
-  notes?: Record<string, string>;
+  return script;
 }
 
-/**
- * Razorpay Payment Response
- */
-export interface RazorpayPaymentResponse {
+interface Paid {
   razorpay_payment_id: string;
   razorpay_order_id: string;
   razorpay_signature: string;
 }
 
 /**
- * Open Razorpay Checkout Modal
- * @param config Payment configuration
- * @param onSuccess Callback on successful payment
- * @param onError Callback on payment error or dismissal
+ * - paid: the plan is active
+ * - waiting: the money was paid but the server did not answer. Razorpay tells the server too, so the plan starts by itself
+ * - closed: the payment window was closed without paying
  */
-export const openRazorpayCheckout = async (
-  config: RazorpayPaymentConfig,
-  onSuccess: (response: RazorpayPaymentResponse) => void,
-  onError: (error: any) => void
-) => {
-  try {
-    await loadRazorpayScript();
+export type PaymentResult = 'paid' | 'waiting' | 'closed';
 
-    const options = {
-      key: config.key,
-      order_id: config.order_id,
-      amount: config.amount,
-      currency: config.currency,
-      name: config.name,
-      description: config.description,
-      prefill: config.prefill || {},
-      notes: config.notes || {},
-      handler: (response: RazorpayPaymentResponse) => {
-        onSuccess(response);
-      },
-      modal: {
-        ondismiss: () => {
-          onError(new Error('Payment cancelled by user'));
-        },
-      },
-    };
+export const PAYMENT_WAITING = 'Your payment was received. Your plan will start in a few minutes. Please do not pay again.';
 
-    const razorpay = new (window as any).Razorpay(options);
-    razorpay.open();
-  } catch (error) {
-    onError(error);
+/** Opens Razorpay for an order and confirms the payment with the server. */
+export async function payOrder(order: RazorpayOrderResponse, email?: string): Promise<PaymentResult> {
+  await loadRazorpay();
+  const paid = await new Promise<Paid | null>((resolve) => {
+    new (window as any).Razorpay({
+      key: order.keyId,
+      order_id: order.orderId,
+      amount: Math.round(order.amount * 100), // in paise
+      currency: order.currency,
+      name: BRAND_NAME,
+      description: 'FlatLedger plan',
+      prefill: email ? { email } : {},
+      handler: resolve,
+      modal: { ondismiss: () => resolve(null) },
+    }).open();
+  });
+  if (!paid) return 'closed';
+
+  // Confirming twice is safe: the server counts a payment only once.
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      const { isValid } = await paymentApi.verifyPayment({
+        orderId: paid.razorpay_order_id,
+        paymentId: paid.razorpay_payment_id,
+        signature: paid.razorpay_signature,
+      });
+      return isValid ? 'paid' : 'waiting';
+    } catch {
+      if (attempt < 3) await new Promise((resolve) => setTimeout(resolve, 3000));
+    }
   }
-};
+  return 'waiting';
+}

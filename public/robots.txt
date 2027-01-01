@@ -8,7 +8,7 @@ Disallow: /expenses
 Disallow: /reports
 Disallow: /users
 Disallow: /setup
-Disallow: /payment
+Disallow: /pay
 Disallow: /subscription
 Allow: /
 Allow: /login

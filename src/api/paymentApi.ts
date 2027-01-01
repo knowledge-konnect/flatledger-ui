@@ -64,6 +64,13 @@ export interface RazorpayOrderResponse {
   keyId: string;
 }
 
+/** An order with its plan, for the payment page. GET /payments/orders/{orderId} */
+export interface PaymentOrder extends RazorpayOrderResponse {
+  maxFlats: number;
+  durationMonths: number;
+  isPaid: boolean;
+}
+
 /**
  * Payment Verification Request
  * POST /payments/verify-payment
@@ -100,6 +107,11 @@ export const paymentApi = {
     if (!response.data || !response.data.data) {
       throw new Error('Failed to create payment order');
     }
+    return response.data.data;
+  },
+
+  async getOrder(orderId: string): Promise<PaymentOrder> {
+    const response = await apiClient.get<ApiResponse<PaymentOrder>>(`/payments/orders/${encodeURIComponent(orderId)}`);
     return response.data.data;
   },
 
