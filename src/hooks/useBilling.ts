@@ -3,6 +3,7 @@ import { createActivityLog } from '../api/activityLogsApi';
 import {
   CreateMaintenancePaymentDto,
   CreateMaintenancePaymentResponse,
+  CreateManyPaymentsDto,
   incomeApi,
   maintenanceApi,
   MaintenancePaymentDto,
@@ -138,6 +139,26 @@ export function useCreateMaintenancePayment() {
         }
       }
     }
+  });
+}
+
+/** Everything that shows payments or what a flat owes. */
+const PAYMENT_QUERIES = ['maintenance-payments', 'maintenance-summary', 'flat-ledger', 'flat-financial-summary', 'flat-financial-summary-bulk', 'dashboard'];
+
+/** Payments of many flats, saved together. */
+export function useCreateManyPayments() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ payload, idempotencyKey }: { payload: CreateManyPaymentsDto; idempotencyKey: string }) => maintenanceApi.createMany(payload, idempotencyKey),
+    onSuccess: () => PAYMENT_QUERIES.forEach((key) => qc.invalidateQueries({ queryKey: [key] })),
+  });
+}
+
+export function useUndoManyPayments() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: maintenanceApi.undoMany,
+    onSuccess: () => PAYMENT_QUERIES.forEach((key) => qc.invalidateQueries({ queryKey: [key] })),
   });
 }
 

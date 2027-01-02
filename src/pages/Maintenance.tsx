@@ -5,7 +5,7 @@ import type { MaintenancePaymentDto, MonthFlat } from '../api/maintenanceApi';
 import DashboardLayout from '../components/layout/DashboardLayout';
 import { PlanButton, PlanLink } from '../components/ui/PlanButton';
 import PaymentPanel, { type SavedPayment } from '../components/maintenance/PaymentPanel';
-import ManyPaymentsPanel from '../components/maintenance/ManyPaymentsPanel';
+import ManyPaymentsPanel, { type SavedMany } from '../components/maintenance/ManyPaymentsPanel';
 import ReceiptPanel, { shareReceipt } from '../components/maintenance/ReceiptPanel';
 import Badge from '../components/ui/Badge';
 import Button from '../components/ui/Button';
@@ -18,7 +18,7 @@ import SearchBox from '../components/ui/SearchBox';
 import { useToast } from '../components/ui/Toast';
 import Totals from '../components/ui/Totals';
 import { useAuth } from '../contexts/AuthProvider';
-import { useDeleteMaintenancePayment, useMaintenanceMonth, useMaintenancePayments } from '../hooks/useBilling';
+import { useDeleteMaintenancePayment, useMaintenanceMonth, useMaintenancePayments, useUndoManyPayments } from '../hooks/useBilling';
 import { useBillingStatus, useGenerateBilling } from '../hooks/useBillingStatus';
 import { useOpenFromLink } from '../hooks/useOpenFromLink';
 import { useOwnSociety } from '../hooks/useSocieties';
@@ -52,11 +52,13 @@ export default function Maintenance() {
   const [payMany, setPayMany] = useState(false);
   const [receiptOf, setReceiptOf] = useState<{ receiptId: string; flatPublicId?: string } | null>(null);
   const [saved, setSaved] = useState<SavedPayment | null>(null);
+  const [savedMany, setSavedMany] = useState<SavedMany | null>(null);
 
   const { data: month, isLoading, isError, refetch } = useMaintenanceMonth(period);
   const { data: billing } = useBillingStatus(period);
   const makeBills = useGenerateBilling();
   const deletePayment = useDeleteMaintenancePayment();
+  const undoPayments = useUndoManyPayments();
 
   const flats = useMemo(() => {
     const list = [...(month?.flats ?? [])];
@@ -93,9 +95,17 @@ export default function Maintenance() {
     `maintenance-${period}.csv`,
   );
 
+  const closeSaved = () => { setSaved(null); setSavedMany(null); };
+
+  const undoMany = async (receiptIds: string[]) => {
+    await undoPayments.mutateAsync(receiptIds);
+    closeSaved();
+    showToast(receiptIds.length === 1 ? 'Payment undone' : 'Payments undone', 'success');
+  };
+
   const undo = async (receiptId: string) => {
     await deletePayment.mutateAsync(receiptId);
-    setSaved(null);
+    closeSaved();
     setReceiptOf(null);
     showToast('Payment undone', 'success');
   };
@@ -123,11 +133,11 @@ export default function Maintenance() {
         <PageHeader
           title="Maintenance"
           description="Monthly bills and payments of every flat"
-          beside={<MonthSwitcher month={period} min={minMonth} max={maxMonth} onChange={(m) => { setPeriod(m); setSaved(null); }} />}
+          beside={<MonthSwitcher month={period} min={minMonth} max={maxMonth} onChange={(m) => { setPeriod(m); closeSaved(); }} />}
           actions={(
             <>
               <Button variant="outline" onClick={download} disabled={flats.length === 0}><Download className="h-4 w-4" />Download</Button>
-              {isAdmin && <PlanButton variant="outline" onClick={() => setPayMany(true)} disabled={pendingDues === 0}><CheckCheck className="h-4 w-4" />Mark several paid</PlanButton>}
+              {isAdmin && <PlanButton variant="outline" onClick={() => setPayMany(true)} disabled={pendingDues === 0}><CheckCheck className="h-4 w-4" />Add many payments</PlanButton>}
               {isAdmin && <PlanButton onClick={() => setPayFor('')} disabled={flats.length === 0}><Plus className="h-4 w-4" />Add payment</PlanButton>}
             </>
           )}
@@ -274,24 +284,27 @@ export default function Maintenance() {
           period={period}
           minDate={minDate}
           onClose={() => setPayFor(null)}
-          onSaved={(payment) => { setPayFor(null); setSaved(payment); }}
+          onSaved={(payment) => { setPayFor(null); closeSaved(); setSaved(payment); }}
         />
       )}
-      {payMany && <ManyPaymentsPanel flats={[...flats].sort((a, b) => a.flatNo.localeCompare(b.flatNo, undefined, { numeric: true }))} minDate={minDate} onClose={() => setPayMany(false)} />}
+      {payMany && <ManyPaymentsPanel flats={[...flats].sort((a, b) => a.flatNo.localeCompare(b.flatNo, undefined, { numeric: true }))} minDate={minDate} onClose={() => setPayMany(false)} onSaved={(payments) => { setPayMany(false); closeSaved(); setSavedMany(payments); }} />}
       {receiptOf && (
         <ReceiptPanel receiptId={receiptOf.receiptId} flatPublicId={receiptOf.flatPublicId} onUndo={isAdmin ? undo : undefined} onClose={() => setReceiptOf(null)} />
       )}
 
-      {saved && (
+      {(saved || savedMany) && (
         <div role="status" className="fixed bottom-6 left-1/2 z-40 flex w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 flex-wrap items-center gap-2 rounded-xl bg-emerald-950 py-2.5 pl-5 pr-2.5 text-[15px] text-white shadow-xl lg:left-[calc(50%+8rem)]">
-          <span className="mr-3 font-medium">{formatCurrency(saved.amount)} saved for Flat {saved.flatNo}</span>
-          {saved.receiptId && (
+          <span className="mr-3 font-medium">
+            {savedMany ? `${savedMany.receiptIds.length} ${savedMany.receiptIds.length === 1 ? 'payment' : 'payments'} saved, ${formatCurrency(savedMany.amount)}` : saved && `${formatCurrency(saved.amount)} saved for Flat ${saved.flatNo}`}
+          </span>
+          {savedMany && <button type="button" className="rounded-lg px-3 py-1.5 font-medium hover:bg-white/10" disabled={undoPayments.isPending} onClick={() => tryAction(() => undoMany(savedMany.receiptIds))}>Undo</button>}
+          {saved?.receiptId && (
             <>
               <button type="button" className="rounded-lg bg-white px-3 py-1.5 font-medium text-emerald-950" onClick={() => tryAction(() => shareReceipt(saved.receiptId!))}>Share receipt</button>
               <button type="button" className="rounded-lg px-3 py-1.5 font-medium hover:bg-white/10" disabled={deletePayment.isPending} onClick={() => tryAction(() => undo(saved.receiptId!))}>Undo</button>
             </>
           )}
-          <button type="button" className="rounded-lg px-3 py-1.5 text-emerald-200 hover:bg-white/10" onClick={() => setSaved(null)}>Close</button>
+          <button type="button" className="rounded-lg px-3 py-1.5 text-emerald-200 hover:bg-white/10" onClick={closeSaved}>Close</button>
         </div>
       )}
     </DashboardLayout>

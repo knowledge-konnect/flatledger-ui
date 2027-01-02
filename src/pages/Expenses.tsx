@@ -1,10 +1,11 @@
 ﻿import { zodResolver } from '@hookform/resolvers/zod';
-import { Plus, Tag, Trash2, TrendingDown, TrendingUp, Wallet } from 'lucide-react';
+import { History, Plus, Tag, Trash2, TrendingDown, TrendingUp, Wallet } from 'lucide-react';
 import { useState } from 'react';
 import ReactApexChart from 'react-apexcharts';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { ExpenseResponse } from '../api/expensesApi';
+import SameExpensesPanel from '../components/expenses/SameExpensesPanel';
 import CategoryDonut from '../components/charts/CategoryDonut';
 import DashboardLayout from '../components/layout/DashboardLayout';
 import { PlanButton } from '../components/ui/PlanButton';
@@ -47,6 +48,7 @@ export default function Expenses() {
   const isAdmin = isAdminRole(collectUserRoles(user));
   const [showAddModal, setShowAddModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [showSame, setShowSame] = useState(false);
   const [month, setMonth] = useState(getCurrentYearMonth);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategoryFilter, setSelectedCategoryFilter] = useState('');
@@ -96,6 +98,10 @@ export default function Expenses() {
   const lastSixMonths = Array.from({ length: 6 }, (_, i) => shiftMonth(month, i - 5)).map((m) => ({ month: m, amount: sum(inMonth(m)) }));
   const previous = lastSixMonths[4];
   const change = previous.amount > 0 ? Math.round(((total - previous.amount) / previous.amount) * 100) : null;
+
+  // Last month's expenses that are not added this month yet
+  const notAddedYet = month !== getCurrentYearMonth() ? [] : inMonth(previous.month).filter((old) => !monthExpenses.some((e) =>
+    e.categoryCode === old.categoryCode && (e.vendor ?? '') === (old.vendor ?? '') && (e.description ?? '') === (old.description ?? '')));
 
   const shown = monthExpenses
     .filter((e) => (!selectedCategoryFilter || e.categoryCode === selectedCategoryFilter)
@@ -279,7 +285,12 @@ export default function Expenses() {
           title="Expenses"
           description="Everything the society has spent"
           beside={<MonthSwitcher month={month} min={minMonth} max={maxMonth} onChange={setMonth} />}
-          actions={isAdmin && <PlanButton onClick={() => openAddExpenseModal()}><Plus className="h-4 w-4" />Add expense</PlanButton>}
+          actions={isAdmin && (
+            <>
+              {notAddedYet.length > 0 && <PlanButton variant="outline" onClick={() => setShowSame(true)}><History className="h-4 w-4" />Same as last month</PlanButton>}
+              <PlanButton onClick={() => openAddExpenseModal()}><Plus className="h-4 w-4" />Add expense</PlanButton>
+            </>
+          )}
         />
 
         {isLoading && <LoadingSpinner centered />}
@@ -372,6 +383,16 @@ export default function Expenses() {
               </div>
             </div>
           </>
+        )}
+
+        {showSame && (
+          <SameExpensesPanel
+            expenses={notAddedYet}
+            nameOf={getCategoryLabel}
+            minDate={minDate}
+            onClose={() => setShowSame(false)}
+            onSaved={(count) => { setShowSame(false); showToast(count === 1 ? '1 expense saved' : `${count} expenses saved`, 'success'); }}
+          />
         )}
 
         {isAdmin && (
