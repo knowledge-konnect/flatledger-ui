@@ -122,6 +122,18 @@ export function useCreateExpense() {
   });
 }
 
+/** Many expenses, saved together. */
+export function useCreateManyExpenses() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (expenses: CreateExpenseRequest[]) => expensesApi.createMany(expenses),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['expenses'] });
+      qc.invalidateQueries({ queryKey: ['dashboard'] });
+    },
+  });
+}
+
 /**
  * Hook: useUpdateExpense
  * Purpose: Updates an expense record. Detects status changes (approved/rejected)

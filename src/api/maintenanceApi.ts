@@ -70,6 +70,14 @@ export interface CreateMaintenancePaymentDto {
   allowDuplicate?: boolean;
 }
 
+/** POST /maintenance-payments/many: flats that paid on the same day in the same way */
+export interface CreateManyPaymentsDto {
+  paymentDate: string;
+  paymentModeCode: string;
+  flats: { flatPublicId: string; amount: number }[];
+  allowDuplicate?: boolean;
+}
+
 export interface PaymentAllocationDto {
   billPublicId: string;
   allocatedAmount: number;
@@ -206,6 +214,16 @@ export const maintenanceApi = {
         : undefined,
     });
     return response.data.data;
+  },
+
+  /** Saves all of them, or none. */
+  async createMany(payload: CreateManyPaymentsDto, idempotencyKey: string): Promise<{ receiptId: string; flatPublicId: string; amount: number }[]> {
+    const response = await apiClient.post('/maintenance-payments/many', payload, { headers: { 'Idempotency-Key': idempotencyKey } });
+    return response.data.data;
+  },
+
+  async undoMany(receiptIds: string[]): Promise<void> {
+    await apiClient.post('/maintenance-payments/many/undo', { receiptIds });
   },
 
   /**

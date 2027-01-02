@@ -89,6 +89,11 @@ export const expensesApi = {
     return { ...response.data.data, __message: response.data.message } as ExpenseResponse;
   },
 
+  /** Saves all of them, or none. */
+  async createMany(expenses: CreateExpenseRequest[]): Promise<void> {
+    await apiClient.post('/expenses/many', { expenses });
+  },
+
   /**
    * Get all expenses for the current society
    * GET /expenses
